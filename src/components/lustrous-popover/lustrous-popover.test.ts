@@ -123,4 +123,196 @@ describe("lustrous-popover", () => {
       await setViewport(1200, 800);
     }
   });
+
+  it("exempts [data-lustrous-snackbar-viewport], <lustrous-snackbar>, and their ancestors across Shadow DOM during modal lock", async () => {
+    await import("../lustrous-snackbar/lustrous-snackbar.js");
+    const shadowTag = "test-snackbar-shadow-host";
+    if (!customElements.get(shadowTag)) {
+      customElements.define(
+        shadowTag,
+        class extends HTMLElement {
+          constructor() {
+            super();
+            const root = this.attachShadow({ mode: "open" });
+            root.innerHTML = `<div id="shadow-peer"><button>Shadow peer</button></div><div id="shadow-snack-wrap"><lustrous-snackbar id="shadow-sb"></lustrous-snackbar></div>`;
+          }
+        },
+      );
+    }
+
+    const wrap = await fixture<HTMLElement>(`
+      <div>
+        <div id="layout">
+          <main id="outside-main"><button id="outside-btn">Outside</button></main>
+          <div id="snack-ancestor">
+            <lustrous-snackbar id="sb"></lustrous-snackbar>
+          </div>
+          <div id="custom-snack-ancestor">
+            <div data-lustrous-snackbar-viewport id="custom-vp"><button id="toast-action">Undo</button></div>
+          </div>
+          <div id="shadow-host-ancestor">
+            <test-snackbar-shadow-host id="shadow-host"></test-snackbar-shadow-host>
+          </div>
+        </div>
+        <lustrous-popover id="modal-pop" close-label="Close" heading="Settings">
+          <button id="pop-trigger">Settings</button>
+          <div slot="content"><button id="inside-btn">Save</button></div>
+        </lustrous-popover>
+      </div>
+    `);
+
+    const pop = wrap.querySelector<LustrousPopover>("#modal-pop")!;
+    const layout = wrap.querySelector<HTMLElement>("#layout")!;
+    const outsideMain = wrap.querySelector<HTMLElement>("#outside-main")!;
+    const snackAncestor = wrap.querySelector<HTMLElement>("#snack-ancestor")!;
+    const sb = wrap.querySelector<HTMLElement>("#sb")!;
+    const customAncestor = wrap.querySelector<HTMLElement>("#custom-snack-ancestor")!;
+    const customVp = wrap.querySelector<HTMLElement>("#custom-vp")!;
+    const shadowHostAncestor = wrap.querySelector<HTMLElement>("#shadow-host-ancestor")!;
+    const shadowHost = wrap.querySelector<HTMLElement>("#shadow-host")!;
+    const shadowPeer = shadowHost.shadowRoot!.querySelector<HTMLElement>("#shadow-peer")!;
+    const shadowSnackWrap = shadowHost.shadowRoot!.querySelector<HTMLElement>("#shadow-snack-wrap")!;
+    const shadowSb = shadowHost.shadowRoot!.querySelector<HTMLElement>("#shadow-sb")!;
+
+    pop.open = true;
+    await pop.updateComplete;
+
+    // Non-snackbar outside peers (both light DOM and inside the shadow host) are locked.
+    expect(outsideMain.inert).toBe(true);
+    expect(outsideMain.getAttribute("aria-hidden")).toBe("true");
+    expect(shadowPeer.inert).toBe(true);
+    expect(shadowPeer.getAttribute("aria-hidden")).toBe("true");
+
+    // Snackbar viewports, <lustrous-snackbar> elements, and all their ancestors remain interactive.
+    for (const liveEl of [
+      layout,
+      snackAncestor,
+      sb,
+      customAncestor,
+      customVp,
+      shadowHostAncestor,
+      shadowHost,
+      shadowSnackWrap,
+      shadowSb,
+    ]) {
+      expect(liveEl.inert).toBe(false);
+      expect(liveEl.getAttribute("aria-hidden")).toBeNull();
+    }
+
+    // Closing restores locked outside peers cleanly.
+    pop.open = false;
+    await pop.updateComplete;
+    expect(outsideMain.inert).toBe(false);
+    expect(outsideMain.getAttribute("aria-hidden")).toBeNull();
+    expect(shadowPeer.inert).toBe(false);
+    expect(shadowPeer.getAttribute("aria-hidden")).toBeNull();
+  });
+
+  it("renders a passive coachmark when interactive=false without dialog semantics, focus capture, modal lock, or pointer interception", async () => {
+    const { el, wrap, btn } = await make('interactive="false" close-label="Close"');
+    const outside = wrap.querySelector<HTMLButtonElement>("#after")!;
+    const outsideClick = vi.fn();
+    outside.addEventListener("click", outsideClick);
+    expect(el.interactive).toBe(false);
+    expect(el.getAttribute("interactive")).toBe("false");
+    expect(btn.hasAttribute("aria-haspopup")).toBe(false);
+
+    btn.focus();
+    el.open = true;
+    await el.updateComplete;
+    await tick(30);
+
+    const p = panel(el);
+    expect(p.matches(":popover-open")).toBe(true);
+    expect(p.popover).toBe("manual");
+    expect(p.classList.contains("non-interactive")).toBe(true);
+    expect(css(p, "pointer-events")).toBe("none");
+    expect(p.inert).toBe(true);
+    expect(p.hasAttribute("role")).toBe(false);
+    expect(p.hasAttribute("tabindex")).toBe(false);
+    expect(p.hasAttribute("aria-label")).toBe(false);
+    expect(p.hasAttribute("aria-labelledby")).toBe(false);
+    expect(p.hasAttribute("aria-modal")).toBe(false);
+    expect(p.getAttribute("aria-hidden")).toBe("true");
+    expect(el.shadowRoot!.querySelector("[part=close-button]")).toBeNull();
+    expect(outside.inert).toBe(false);
+    expect(document.activeElement).toBe(btn);
+
+    // Clicking outside activates the target control and dismisses the passive coachmark without stealing focus back.
+    await userEvent.click(outside);
+    await el.updateComplete;
+    expect(outsideClick).toHaveBeenCalledTimes(1);
+    expect(el.open).toBe(false);
+    expect(document.activeElement).not.toBe(btn);
+  });
+
+  it("stays open and syncs popover mode, inert, close button, and modal lock when interactive toggles live while open", async () => {
+    // Auto <-> manual popover transition (non-modal popover without close-label).
+    const nonModal = await make("");
+    const nonModalPanel = panel(nonModal.el);
+    nonModal.el.open = true;
+    await nonModal.el.updateComplete;
+    await tick(40);
+    expect(nonModalPanel.matches(":popover-open")).toBe(true);
+    expect(nonModalPanel.popover).toBe("auto");
+
+    nonModal.el.interactive = false;
+    await nonModal.el.updateComplete;
+    await tick(40);
+    expect(nonModal.el.open).toBe(true);
+    expect(nonModalPanel.matches(":popover-open")).toBe(true);
+    expect(nonModalPanel.popover).toBe("manual");
+    expect(nonModalPanel.inert).toBe(true);
+
+    nonModal.el.interactive = true;
+    await nonModal.el.updateComplete;
+    await tick(40);
+    expect(nonModal.el.open).toBe(true);
+    expect(nonModalPanel.matches(":popover-open")).toBe(true);
+    expect(nonModalPanel.popover).toBe("auto");
+    expect(nonModalPanel.inert).toBe(false);
+    nonModal.el.hide();
+    await nonModal.el.updateComplete;
+
+    // Modal popover with close-label toggling interactive live.
+    const { el, wrap } = await make('close-label="Close"');
+    const outside = wrap.querySelector<HTMLButtonElement>("#after")!;
+    const p = panel(el);
+
+    el.open = true;
+    await el.updateComplete;
+    await tick(40);
+    expect(el.open).toBe(true);
+    expect(p.matches(":popover-open")).toBe(true);
+    expect(p.inert).toBe(false);
+    expect(outside.inert).toBe(true);
+    expect(el.shadowRoot!.querySelector("[part=close-button]")).toBeTruthy();
+
+    el.interactive = false;
+    await el.updateComplete;
+    await tick(40);
+    expect(el.open).toBe(true);
+    expect(p.matches(":popover-open")).toBe(true);
+    expect(p.popover).toBe("manual");
+    expect(p.inert).toBe(true);
+    expect(outside.inert).toBe(false);
+    expect(el.shadowRoot!.querySelector("[part=close-button]")).toBeNull();
+
+    el.interactive = true;
+    await el.updateComplete;
+    await tick(40);
+    expect(el.open).toBe(true);
+    expect(p.matches(":popover-open")).toBe(true);
+    expect(p.inert).toBe(false);
+    expect(outside.inert).toBe(true);
+
+    const closeBtn = el.shadowRoot!.querySelector<HTMLElement>("[part=close-button]")!;
+    expect(closeBtn).toBeTruthy();
+    closeBtn.shadowRoot!.querySelector("button")!.click();
+    await el.updateComplete;
+    await tick(40);
+    expect(el.open).toBe(false);
+    expect(p.matches(":popover-open")).toBe(false);
+    expect(outside.inert).toBe(false);
+  });
 });

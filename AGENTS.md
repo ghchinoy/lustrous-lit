@@ -77,7 +77,7 @@ This project's Baseline target is Baseline 2024.
 ```text
 lustrous-lit/
 ├── src/
-│   ├── index.ts                        # Root barrel registering all 51 components + re-exporting ./theme
+│   ├── index.ts                        # Root barrel registering all 52 components + re-exporting ./theme
 │   ├── theme/                          # Side-effect-free entry (@ghchinoy/lustrous-lit/theme)
 │   │   ├── tokens.ts                   # Single source of truth for all colors, spacing, radius, fonts, breakpoints, typography, icons & motion
 │   │   ├── theme.ts                    # @layer lustrous CSS generator, installLustrousTheme, setLustrousTheme, lustrousBase, lustrousStateLayer, lustrousFocusRing
@@ -95,7 +95,7 @@ lustrous-lit/
 │   │   ├── motion.ts                   # Reduced-motion & animation helpers
 │   │   └── style-gen.ts                # Static responsive attribute CSS rule generators for box/flex/grid
 │   └── components/
-│       ├── lustrous-<name>/            # 51 self-contained component folders:
+│       ├── lustrous-<name>/            # 52 self-contained component folders:
 │       │   ├── lustrous-<name>.ts      #   Custom element class + HTMLElementTagNameMap augmentation
 │       │   ├── lustrous-<name>.test.ts #   Vitest Browser Mode unit/interaction tests
 │       │   ├── lustrous-<name>.stories.ts # Storybook stories (used by docs, visual & a11y suites)

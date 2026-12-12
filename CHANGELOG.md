@@ -8,6 +8,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **New component: `<lustrous-live-region>`:** Always-mounted, SSR-safe visually hidden polite live region (`aria-live="polite" aria-atomic="true"`, `part="region"`) with `message`, `announcement-key` empty-commit re-announcement gap, `clear-after-ms` + `lustrous-clear`, and `region-role="status" | ""`.
+- **Focus-ring tokens & `<lustrous-box>` / `<lustrous-scrollable-box>` `focus-ring`:**
+  - Exported `focusRing` (`--lustrous-focus-ring-{width,offset,inset-offset}`) and `menuCompactItem` (`--lustrous-menu-compact-*`) tokens plus `breakpoints.aboveMobile`, `--lustrous-link-underline-{color,thickness}`, `--lustrous-snackbar-{top,bottom}-offset`, and `--lustrous-tooltip-max-width`.
+  - Added reflected `focus-ring="true | outset | inset | false"` and `[animate="fade"][data-ending-style]` exit fade on `<lustrous-box>`.
+  - Inherited `focus-ring` in `<lustrous-scrollable-box>` via `:state(viewport-focus-visible)` so edge scrims never fade focus rings, plus `mobile-scrim-size`, `scroll-padding-top` / `scroll-padding-bottom`, sticky-start scrim coordination (`notifyStickyStart`, `LUSTROUS_STICKY_START_ATTR`, `suppress-start-scrim`), automatic vertical scrim suppression at `max-height: 480px`, `overflow-edge-threshold` default `2`, and explicit host `dir` handling.
+- **`<lustrous-text>` & `<lustrous-prose-text>` `shimmer` + `lustrousTextShimmer`:** RTL-aware `mask-image` alpha shimmer sweep automatically disabled under `prefers-reduced-motion: reduce` and `forced-colors: active`.
+- **`<lustrous-icon>` `filled` variants, `collapseEnd`, & 107 curated UI icons (`197 → 304`):** Added `filled` on `<lustrous-icon>` / `<lustrous-chevron-icon>` / `renderIcon()` and `icon-filled` on `<lustrous-icon-button>` backed by 24 explicit `LUSTROUS_FILLED_ICON_NAMES` paths, `LUSTROUS_INLINE_END_ICONS` (`collapseEnd`), and `formatListBulleted` RTL mirroring.
+- **Overlay lifecycle, motion & semantics:**
+  - Exported `LustrousOpenChangeCompleteEvent` (`lustrous-open-change-complete`) from `@ghchinoy/lustrous-lit/theme`.
+  - Added `keep-mounted`, `full-screen`, `dialog-role="dialog" | "alertdialog"`, widened `.returnFocus` / `.finalFocus`, and enter/exit scale & scrim fade motion on `<lustrous-modal>`.
+  - Added SSR-safe `slot="header-banner"`, optional `heading`, bidi heading `<lustrous-prose-direction-scope>` wrapping, and `primary-aria-disabled` / `secondary-aria-disabled` on `<lustrous-dialog>`.
+  - Added `root-tag="aside" | "div"`, `panel-role="complementary" | "main" | "region"`, `close-on-escape`, and split `border-radius` on `<lustrous-side-panel>`.
+  - Added `captureLightboxOriginRect()`, `.originRect` WAAPI FLIP enter/reverse-exit transitions, and `cross-origin` / `ambient-cross-origin` on `<lustrous-photo-lightbox>` and `<lustrous-video-lightbox>`.
+  - Added passive `interactive="false"` coachmark mode on `<lustrous-popover>`.
+- **`<lustrous-menu>` upgrades:** `density="responsive" | "compact"` with Shadow DOM–crossing `data-menu-density`, `min-width`, RTL-aware `align-offset`, `collision-avoidance` (backed by `FloatingCollisionAvoidance`), cancelable `lustrous-open-change`, `initial-focus-target`, widened `.returnFocus`, `return-focus-on-escape`, `.companionElement` toolbar focus bridging, `onOpenChange` + `lustrous-submenu-open-change`, `badgeTone`, `ariaHasPopup`, `ariaCurrent`, opt-in `closeOnClick` on toggles, and `<lustrous-switch decorative>` switch items.
+- **`<lustrous-sidebar>` subcomponents & enhancements:** Added `<lustrous-sidebar-collapse>`, `<lustrous-sidebar-icon-button>`, `<lustrous-sidebar-group>`, `0fr`/`1fr` grid collapse, `<lustrous-sidebar as="aside" | "div">`, header `hide-logo` / `dismiss-variant="leading-menu"` / `logo-label` / `.anchorElement`, sticky `header-replacement` scrim coordination, item `leading` slot / `as="div"` / tri-state `pressed` / `badge-placement` / `has-pending-icon` / lazy detached actions menu / `lustrous-actions-open-change` & `lustrous-items-open-change`, `<bdi>` isolation on `<lustrous-sidebar-message>`, and `<lustrous-sidebar-drawer>` `data-lustrous-prose-direction-reset` + `reconnectProseScopes()`.
+- **Control & display enhancements:** `<lustrous-badge>` `variant="inverse"` and `size="compact"`; `<lustrous-banner>` `slot="leading-media"`, action variants & `aria-description` forwarding, `mobile-layout="column"`, `row-alignment`, and `title-as`; `<lustrous-tabs>` `align="start" | "center"`, focus-ring bleed padding, `48px` tab min-width, and `44px` mobile min-height; `<lustrous-switch decorative>`; `<lustrous-snackbar>` top/bottom offset tokens, mobile full-width layout, `thumbnail`, and `data-position`; `<lustrous-timeline-item compact>`; `LustrousButtonBase` & `<lustrous-pressable>` focusable `aria-disabled="true"` and `aria-description` forwarding.
+
+### Changed
+
+- **Pooled `MediaQueryList` listeners (`src/theme/media.ts`):** `LustrousMediaController` and `LustrousViewportController` now share a single `MediaQueryList` and `"change"` listener per query string across connected elements.
+- **`<lustrous-sidebar-section>` non-landmark headings:** Changed section heading markup from `<header>` to `<div class="section-header">` to avoid nested `banner` landmarks when `<lustrous-sidebar as="div">` is used.
+- **`<lustrous-menu>` ancestor-only `MutationObserver`:** Replaced open-menu `subtree: true` observation on `document.body` and shadow roots with ancestor-only attribute and direct-parent childList observation.
+
+### Fixed
+
+- **Modal & bottom-sheet Escape and `aria-modal` handling:** Emitted `aria-modal="true"` only while `open` is true across modal dialogs, bottom sheets, lightboxes, and sidebar drawers; guarded `Escape` against `event.defaultPrevented` from nested popups; unclipped resting vertical overflow on `<lustrous-bottom-sheet>` `.sheet-scroll` and added compact short-landscape (`480px`/`400px`) layout.
+- **`<lustrous-popover>` snackbar exemption:** Exempted `[data-lustrous-snackbar-viewport]`, `<lustrous-snackbar>`, and their ancestors across Shadow DOM in `applyModalLock()`.
+- **`<lustrous-tooltip>` `aria-describedby` merging:** Preserved existing `aria-describedby` tokens on triggers when opening, closing, or disconnecting tooltips.
+- **RTL & forced-colors polish:** Restricted `dir="auto"` on `<lustrous-text-input>` and `<lustrous-text-area>` to non-empty values; added `min-width: 0` on `LustrousButtonBase` `.btn` and slotted children; added `forced-color-adjust: none` on selected buttons and checked checkboxes, `Highlight` specificity on toned `<lustrous-progress-bar>`, `LinkText` on `<lustrous-link>`, `GrayText` on disabled menu items, active hover `::after` suppression on `<lustrous-segmented-control>`, and `prefers-reduced-transparency: reduce` fallback for `scrim-blur`.
+
 ## [0.2.0] - 2026-11-23
 
 ### Added

@@ -5,20 +5,25 @@ import { composedContains } from "../../internal/floating.js";
 import { attrRules, paddingValues, toCss } from "../../internal/style-gen.js";
 import "../../theme/events.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
-import { hasOpenModalDialog, LustrousShortcutScopeController } from "../../theme/shortcuts.js";
+import { LustrousShortcutScopeController } from "../../theme/shortcuts.js";
 import { lustrousBase } from "../../theme/theme.js";
+import { radius, type LustrousRadiusToken } from "../../theme/tokens.js";
 import type { LustrousPaddingValue } from "../lustrous-box/lustrous-box.js";
 import "../lustrous-scrollable-box/lustrous-scrollable-box.js";
 import type { LustrousScrollableBoxScrim } from "../lustrous-scrollable-box/lustrous-scrollable-box.js";
 
 export type LustrousSidePanelPresentation = "split" | "takeover";
 export type LustrousSidePanelSide = "inline-end" | "inline-start";
+export type LustrousSidePanelRootTag = "aside" | "div";
+/** Landmark role override when `root-tag="div"` (named `panelRole` to avoid shadowing `HTMLElement.role`). */
+export type LustrousSidePanelRole = "complementary" | "main" | "region";
 
 /**
- * `<lustrous-side-panel>` — Persistent complementary `<aside>` panel beside or over main content.
+ * `<lustrous-side-panel>` — Persistent complementary panel beside or over main content:
+ * an `<aside aria-label>` landmark by default, or a `<div>` (`root-tag="div"`) with an optional `panel-role`.
  *
  * - `presentation="split"` (desktop): framed `surface-bright` card with `border`, `margin`,
- *   optional `shadow`, and directional lateral entrance animation.
+ *   `border-radius`, optional `shadow`, and directional lateral entrance animation.
  * - `presentation="takeover"` (mobile): edge-to-edge surface activating a `LustrousShortcutScopeController`
  *   so Escape requests dismissal from anywhere in the document while yielding to open modal dialogs.
  *
@@ -26,7 +31,8 @@ export type LustrousSidePanelSide = "inline-end" | "inline-start";
  * @slot - Panel body content.
  * @slot footer - Fixed footer below the scrolling body.
  * @fires lustrous-close-request - `CustomEvent<{ reason: "escape" }>` (cancelable). Host controls `open`.
- * @csspart aside - The `<aside>` landmark element.
+ * @csspart aside - Backward-compatible alias for the root `<aside>` / `<div>` container.
+ * @csspart panel - The root `<aside>` / `<div>` container.
  * @csspart card - The panel card surface.
  * @csspart body - The body container (`<lustrous-scrollable-box>` or unscrolled `<div>`).
  */
@@ -44,14 +50,14 @@ export class LustrousSidePanel extends LustrousElement {
       :host(:not([open])) {
         display: none;
       }
-      aside {
+      .panel {
         display: flex;
         flex-direction: column;
         height: 100%;
         width: 100%;
         outline: none;
       }
-      aside:focus-visible .card {
+      .panel:focus-visible .card {
         outline: 2.5px solid var(--lustrous-color-on-surface);
         outline-offset: 2px;
       }
@@ -173,13 +179,30 @@ export class LustrousSidePanel extends LustrousElement {
         Object.fromEntries(Object.entries(paddingValues()).map(([k, v]) => [k, `margin: ${v};`])),
         ".split .card",
       ),
+      attrRules(
+        "border-radius",
+        Object.fromEntries(Object.keys(radius).map((k) => [k, `border-radius: var(--lustrous-radius-${k});`])),
+        ".split .card",
+      ),
     ),
   ];
 
   @property({ type: Boolean, reflect: true }) open = false;
+  /**
+   * Element tag for the side panel root container. Pass `"div"` when swapping landmark roles
+   * dynamically or nesting inside an enclosing `<main>` landmark. When `"div"`, `aria-label` is
+   * attached only if `panel-role` is set. @default "aside"
+   */
+  @property({ reflect: true, attribute: "root-tag" }) rootTag: LustrousSidePanelRootTag = "aside";
+  /**
+   * Optional landmark role override when `root-tag="div"` (named `panel-role` to avoid shadowing
+   * `HTMLElement.role`). Ignored when `root-tag="aside"`.
+   */
+  @property({ reflect: true, attribute: "panel-role" }) panelRole?: LustrousSidePanelRole;
   @property({ reflect: true }) presentation: LustrousSidePanelPresentation = "split";
   @property({ type: Boolean, attribute: "focus-on-open" }) focusOnOpen = false;
   @property({ reflect: true }) side: LustrousSidePanelSide = "inline-end";
+  /** Accessible name applied as `aria-label` on `<aside>` (or on `root-tag="div"` when `panel-role` is set) and as the default polite `announcement`. */
   @property() label = "";
   @property() announcement?: string;
   @property({ attribute: false }) returnFocus?: HTMLElement | null;
@@ -195,6 +218,18 @@ export class LustrousSidePanel extends LustrousElement {
 
   @property({ reflect: true }) shadow?: "" | "1" | "2";
   @property({ reflect: true }) margin?: LustrousPaddingValue;
+  /** Corner radius of the card in `split` (radius token). Ignored in `takeover`. @default "2xl" */
+  @property({ reflect: true, attribute: "border-radius" }) borderRadius?: LustrousRadiusToken;
+  /** Whether pressing Escape fires `lustrous-close-request`. Set `close-on-escape="false"` to disable. @default true */
+  @property({
+    reflect: true,
+    attribute: "close-on-escape",
+    converter: {
+      fromAttribute: (v: string | null) => v !== "false",
+      toAttribute: (v: boolean) => (v ? null : "false"),
+    },
+  })
+  closeOnEscape = true;
 
   @property({
     reflect: true,
@@ -207,18 +242,14 @@ export class LustrousSidePanel extends LustrousElement {
 
   @property({ reflect: true }) scrim: LustrousScrollableBoxScrim | "true" | "false" = "both";
 
-  @query("aside") private aside?: HTMLElement;
+  @query(".panel") private panelEl?: HTMLElement;
   @state() private liveMessage = "";
-  @state() private hasHeader = false;
-  @state() private hasFooter = false;
   private previousFocus: HTMLElement | null = null;
   private escapeOwnedByModal = false;
   private readonly shortcutScope = new LustrousShortcutScopeController(this, { active: false });
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.hasHeader = !!this.querySelector(":scope > [slot=header]");
-    this.hasFooter = !!this.querySelector(":scope > [slot=footer]");
     this.shortcutScope.setActive(this.open && this.presentation === "takeover");
     document.addEventListener("keydown", this.onEscapeCapture, true);
     document.addEventListener("keydown", this.onDocumentKeydown);
@@ -255,7 +286,7 @@ export class LustrousSidePanel extends LustrousElement {
   }
 
   private focusInside(): boolean {
-    return this.matches(":focus-within");
+    return this.matches(":focus-within") || composedContains(this, LustrousSidePanel.activeElement());
   }
 
   private requestClose(e: KeyboardEvent): void {
@@ -270,18 +301,29 @@ export class LustrousSidePanel extends LustrousElement {
 
   private onEscapeCapture = (e: KeyboardEvent): void => {
     if (e.key === "Escape") {
-      this.escapeOwnedByModal = this.open && hasOpenModalDialog();
+      this.escapeOwnedByModal = this.open && LustrousSidePanel.modalOpen();
     }
   };
 
   private onDocumentKeydown = (e: KeyboardEvent): void => {
-    if (!this.open || e.key !== "Escape" || e.defaultPrevented || this.escapeOwnedByModal || hasOpenModalDialog()) {
+    if (!this.open || !this.closeOnEscape || e.key !== "Escape" || e.defaultPrevented || this.escapeOwnedByModal) {
       return;
     }
     if ((this.presentation === "takeover" || this.focusInside()) && this.shortcutScope.canHandleEscape(e)) {
       this.requestClose(e);
     }
   };
+
+  /** Whether any non-exiting modal `<dialog>` or modal top-layer popover is open (light DOM or inside shadow roots). */
+  private static modalOpen(): boolean {
+    if (typeof document === "undefined") return false;
+    const walk = (root: Document | ShadowRoot): boolean => {
+      if (root.querySelector('dialog:modal:not([data-ending-style]), [aria-modal="true"]:popover-open')) return true;
+      for (const el of root.querySelectorAll("*")) if (el.shadowRoot && walk(el.shadowRoot)) return true;
+      return false;
+    };
+    return walk(document);
+  }
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
@@ -311,39 +353,53 @@ export class LustrousSidePanel extends LustrousElement {
         const a = LustrousSidePanel.activeElement();
         this.previousFocus = a instanceof HTMLElement ? a : null;
       }
-      if (this.focusOnOpen) this.aside?.focus({ preventScroll: true });
+      if (this.focusOnOpen) this.panelEl?.focus({ preventScroll: true });
     } else if (!this.open && was) {
       this.restoreFocus();
     }
   }
 
-  private onHeaderSlotChange(e: Event): void {
-    this.hasHeader = (e.target as HTMLSlotElement).assignedElements().length > 0;
+  private get hasHeader(): boolean {
+    return typeof this.querySelector === "function" && !!this.querySelector(":scope > [slot=header]");
   }
 
-  private onFooterSlotChange(e: Event): void {
-    this.hasFooter = (e.target as HTMLSlotElement).assignedElements().length > 0;
+  private get hasFooter(): boolean {
+    return typeof this.querySelector === "function" && !!this.querySelector(":scope > [slot=footer]");
   }
 
   protected override render() {
-    const cls = `${this.presentation} ${this.side === "inline-start" ? "start" : "end"}`;
+    const cls = `panel ${this.presentation} ${this.side === "inline-start" ? "start" : "end"}`;
+    const isDiv = this.rootTag === "div";
+    const resolvedRole = isDiv && this.panelRole ? this.panelRole : undefined;
+    const resolvedAriaLabel = !isDiv || resolvedRole !== undefined ? this.label || nothing : nothing;
+    const card = html`<div part="card" class="card">
+      <div class="header" ?hidden=${!this.hasHeader}>
+        <slot name="header" @slotchange=${() => this.requestUpdate()}></slot>
+      </div>
+      ${this.scrollable
+        ? html`<lustrous-scrollable-box part="body" height="full" scrim=${this.scrim}
+            ><slot></slot
+          ></lustrous-scrollable-box>`
+        : html`<div part="body" class="body-unscrolled"><slot></slot></div>`}
+      <div class="footer" ?hidden=${!this.hasFooter}>
+        <slot name="footer" @slotchange=${() => this.requestUpdate()}></slot>
+      </div>
+    </div>`;
     return html`<div class="sr-only" role="status" aria-live="polite" aria-atomic="true">${this.liveMessage}</div>
       ${this.open
-        ? html`<aside part="aside" class=${cls} aria-label=${this.label || nothing} tabindex="-1">
-            <div part="card" class="card">
-              <div class="header" ?hidden=${!this.hasHeader}>
-                <slot name="header" @slotchange=${this.onHeaderSlotChange}></slot>
-              </div>
-              ${this.scrollable
-                ? html`<lustrous-scrollable-box part="body" height="full" scrim=${this.scrim}
-                    ><slot></slot
-                  ></lustrous-scrollable-box>`
-                : html`<div part="body" class="body-unscrolled"><slot></slot></div>`}
-              <div class="footer" ?hidden=${!this.hasFooter}>
-                <slot name="footer" @slotchange=${this.onFooterSlotChange}></slot>
-              </div>
-            </div>
-          </aside>`
+        ? isDiv
+          ? html`<div
+              part="aside panel"
+              class=${cls}
+              role=${resolvedRole ?? nothing}
+              aria-label=${resolvedAriaLabel}
+              tabindex="-1"
+            >
+              ${card}
+            </div>`
+          : html`<aside part="aside panel" class=${cls} aria-label=${this.label || nothing} tabindex="-1">
+              ${card}
+            </aside>`
         : nothing}`;
   }
 }

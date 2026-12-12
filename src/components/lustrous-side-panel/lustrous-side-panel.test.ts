@@ -40,6 +40,7 @@ describe("lustrous-side-panel", () => {
     el.open = true;
     await el.updateComplete;
     expect(aside(el)!.getAttribute("aria-label")).toBe("Inspector");
+    expect(aside(el)!.getAttribute("part")).toBe("aside panel");
     expect(css(card(el), "border-top-left-radius")).toBe("28px");
     expect(css(card(el), "margin-top")).toBe("12px");
   });
@@ -76,7 +77,7 @@ describe("lustrous-side-panel", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("yields Escape when hasOpenModalDialog() is true", async () => {
+  it("yields Escape while a modal opened on top is active", async () => {
     const { el } = await layout(`open presentation="takeover"`);
     const modal = document.createElement("lustrous-modal") as HTMLElement & {
       open: boolean;
@@ -95,15 +96,100 @@ describe("lustrous-side-panel", () => {
     modal.remove();
   });
 
-  it("supports framing attributes (border, shadow, margin, scrollable, scrim)", async () => {
-    const { el } = await layout('open border="false" shadow="2" margin="l" scrim="none" scrollable="false"');
+  it("supports framing attributes (border, shadow, margin, border-radius, scrollable, scrim) and close-on-escape=false", async () => {
+    const { el } = await layout(
+      'open focus-on-open close-on-escape="false" border="false" shadow="2" margin="l" border-radius="m" scrim="none" scrollable="false"',
+    );
+    expect(el.closeOnEscape).toBe(false);
     expect(css(card(el), "border-top-width")).toBe("0px");
     expect(css(card(el), "box-shadow")).not.toBe("none");
     expect(css(card(el), "margin-top")).toBe("16px");
+    expect(css(card(el), "border-top-left-radius")).toBe("10px");
     expect(el.shadowRoot!.querySelector("lustrous-scrollable-box")).toBeNull();
 
+    await userEvent.keyboard("{Escape}");
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+
+    el.presentation = "takeover";
     el.scrollable = true;
     await el.updateComplete;
+    expect(css(card(el), "border-top-left-radius")).toBe("0px");
     expect(el.shadowRoot!.querySelector("lustrous-scrollable-box")!.getAttribute("scrim")).toBe("none");
+  });
+
+  it("does not treat an exiting modal dialog (data-ending-style) as blocking Escape", async () => {
+    const { el } = await layout("open focus-on-open");
+    const modal = document.createElement("lustrous-modal") as HTMLElement & {
+      open: boolean;
+      updateComplete: Promise<unknown>;
+    };
+    modal.innerHTML = `<button>Inside modal</button>`;
+    el.append(modal);
+    modal.open = true;
+    await modal.updateComplete;
+    modal.open = false;
+    await modal.updateComplete;
+    const innerDialog = modal.shadowRoot!.querySelector("dialog")!;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      expect(innerDialog.matches(":modal")).toBe(true);
+      expect(innerDialog.hasAttribute("data-ending-style")).toBe(true);
+    }
+    await userEvent.keyboard("{Escape}");
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+    modal.remove();
+  });
+
+  it("supports root-tag='div' with optional panel-role, omitting aria-label when unroled and preserving part='aside panel'", async () => {
+    // Default root-tag="aside" ignores panel-role and keeps aria-label.
+    const defaultAside = await layout(`open panel-role="region"`);
+    const asideEl = defaultAside.el.shadowRoot!.querySelector<HTMLElement>("[part~=panel]")!;
+    expect(asideEl.tagName).toBe("ASIDE");
+    expect(asideEl.getAttribute("part")).toBe("aside panel");
+    expect(asideEl.hasAttribute("role")).toBe(false);
+    expect(asideEl.getAttribute("aria-label")).toBe("Inspector");
+
+    // root-tag="div" without panel-role renders non-landmark div without aria-label and focuses on open.
+    const { el, opener } = await layout(`root-tag="div" focus-on-open`);
+    opener.focus();
+    el.open = true;
+    await el.updateComplete;
+    const panelDiv = el.shadowRoot!.querySelector<HTMLElement>(".panel")!;
+    expect(panelDiv.tagName).toBe("DIV");
+    expect(el.shadowRoot!.querySelector("aside")).toBeNull();
+    expect(panelDiv.getAttribute("part")).toBe("aside panel");
+    expect(panelDiv.hasAttribute("role")).toBe(false);
+    expect(panelDiv.hasAttribute("aria-label")).toBe(false);
+    expect(el.shadowRoot!.activeElement).toBe(panelDiv);
+
+    // Swapping panel-role updates role & aria-label in-place without remounting.
+    el.panelRole = "complementary";
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".panel")).toBe(panelDiv);
+    expect(panelDiv.getAttribute("role")).toBe("complementary");
+    expect(panelDiv.getAttribute("aria-label")).toBe("Inspector");
+
+    el.panelRole = "main";
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".panel")).toBe(panelDiv);
+    expect(panelDiv.getAttribute("role")).toBe("main");
+    expect(panelDiv.getAttribute("aria-label")).toBe("Inspector");
+
+    el.panelRole = "region";
+    await el.updateComplete;
+    expect(panelDiv.getAttribute("role")).toBe("region");
+    expect(panelDiv.getAttribute("aria-label")).toBe("Inspector");
+
+    el.panelRole = undefined;
+    await el.updateComplete;
+    expect(panelDiv.hasAttribute("role")).toBe(false);
+    expect(panelDiv.hasAttribute("aria-label")).toBe(false);
+
+    // Automatic open with root-tag="div" still announces label politely.
+    const auto = await layout(`root-tag="div"`);
+    auto.el.open = true;
+    await auto.el.updateComplete;
+    expect(status(auto.el).textContent).toBe("Inspector");
   });
 });

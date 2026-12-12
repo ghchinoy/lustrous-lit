@@ -372,12 +372,12 @@ export class LustrousTextInput extends LustrousElement {
   private scrimObserver?: ResizeObserver;
 
   static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, "aria-label"];
+    return [...super.observedAttributes, "aria-label", "dir"];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
-    if (name === "aria-label") this.requestUpdate();
+    if (name === "aria-label" || name === "dir") this.requestUpdate();
   }
 
   protected get isDisabled(): boolean {
@@ -520,6 +520,11 @@ export class LustrousTextInput extends LustrousElement {
     return !this.label && this.getAttribute("aria-label") ? this.getAttribute("aria-label")! : undefined;
   }
 
+  /** Explicit host `dir`, `"auto"` when non-empty, or omitted while empty so direction inherits in RTL contexts. */
+  protected get controlDir(): string | undefined {
+    return this.getAttribute("dir") || (this.value ? "auto" : undefined);
+  }
+
   protected renderControl(msg: string): TemplateResult {
     return html`<span class="control-wrap"
       ><input
@@ -528,7 +533,7 @@ export class LustrousTextInput extends LustrousElement {
         id="input"
         .value=${live(this.value)}
         type=${this.type}
-        dir="auto"
+        dir=${this.controlDir ?? nothing}
         placeholder=${this.placeholder || nothing}
         ?disabled=${this.isDisabled}
         ?required=${this.required}

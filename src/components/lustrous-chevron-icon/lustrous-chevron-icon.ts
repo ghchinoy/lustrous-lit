@@ -41,8 +41,9 @@ export function renderChevron(
   size: LustrousIconSize = "s",
   direction: LustrousChevronDirection = "down",
   label?: string,
+  filled = false,
 ): TemplateResult {
-  return html`<span class="lustrous-chevron ${direction} ${expanded ? "expanded" : ""}">${renderIcon("chevronDown", size, label)}</span>`;
+  return html`<span class="lustrous-chevron ${direction} ${expanded ? "expanded" : ""}">${renderIcon("chevronDown", size, label, filled)}</span>`;
 }
 
 /**
@@ -68,12 +69,14 @@ export class LustrousChevronIcon extends LustrousElement {
   @property({ type: Boolean, reflect: true }) expanded = false;
   @property({ reflect: true }) direction: LustrousChevronDirection = "down";
   @property({ reflect: true }) size: LustrousIconSize = "s";
+  /** Forwarded to the underlying `chevronDown` icon renderer (falls back to the stroked chevron path). */
+  @property({ type: Boolean, reflect: true }) filled = false;
   @property({ reflect: true }) tone?: LustrousIconTone;
   @property({ type: Boolean, reflect: true }) muted = false;
   @property() label = "";
 
   protected override render() {
-    return renderChevron(this.expanded, this.size, this.direction, this.label || undefined);
+    return renderChevron(this.expanded, this.size, this.direction, this.label || undefined, this.filled);
   }
 }
 

@@ -10,6 +10,7 @@
  * - `--lustrous-radius-<token>`
  * - `--lustrous-elevation-level<1|2>`
  * - `--lustrous-z-<token>`
+ * - `--lustrous-focus-ring-<token>`
  * - `--lustrous-font-<family>`
  * - `--lustrous-duration-<token>`, `--lustrous-easing-<token>`, `--lustrous-motion-<token>`
  */
@@ -282,6 +283,14 @@ export const zIndex = {
 } as const;
 export type LustrousZIndexToken = keyof typeof zIndex;
 
+/** Focus-ring width and offsets (`--lustrous-focus-ring-*`). */
+export const focusRing = {
+  width: "2.5px",
+  offset: "2px",
+  "inset-offset": "-2.5px",
+} as const;
+export type LustrousFocusRingToken = keyof typeof focusRing;
+
 /** Font stacks (`--lustrous-font-*`). Bundled OFL-1.1 Google Sans Flex + Google Sans Code. */
 export const fonts = {
   display:
@@ -294,6 +303,7 @@ export const fonts = {
 /** Media queries for CSS generation, `matchMedia`, and responsive controllers. */
 export const breakpoints = {
   mobile: "(max-width: 768px)",
+  aboveMobile: "(width > 768px)",
   desktop: "(min-width: 769px)",
   shellMobile: "(max-width: 959.98px)",
   shellDesktop: "(min-width: 960px)",
@@ -463,6 +473,16 @@ export const mobileTypographySteps = {
 } as const;
 
 export type LustrousTextVariant = keyof typeof typography;
+
+/** Fixed sizing and spacing tokens for compact menu rows (`--lustrous-menu-compact-*`). */
+export const menuCompactItem = {
+  labelSize: "13px",
+  labelLineHeight: "17px",
+  paddingInline: "8px",
+  contentGap: "8px",
+  badgePaddingInline: "8px",
+} as const;
+export type LustrousMenuCompactItemToken = keyof typeof menuCompactItem;
 
 /** Icon size scale in px. */
 export const iconSizes = { xs: 16, s: 20, m: 24, l: 32, xl: 40 } as const;

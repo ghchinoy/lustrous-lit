@@ -53,18 +53,27 @@ export class LustrousPressable extends LustrousBox {
       :host([selected]) {
         background-color: light-dark(var(--lustrous-color-surface-dim), var(--lustrous-color-surface-container-high));
       }
-      :host([disabled]) {
+      :host([disabled]),
+      :host([aria-disabled="true"]) {
         opacity: 0.38;
       }
       :host([disabled]) .inner {
         cursor: default;
         pointer-events: none;
       }
+      :host([aria-disabled="true"]:not([disabled])) .inner {
+        cursor: default;
+      }
+      :host([aria-disabled="true"]:not([disabled])) .inner:focus-visible::after {
+        background-color: var(--lustrous-color-state-focus);
+        opacity: 1;
+      }
       @media (forced-colors: active) {
         :host([selected]) {
           border: 1px solid Highlight;
         }
-        :host([disabled]) {
+        :host([disabled]),
+        :host([aria-disabled="true"]) {
           opacity: 1;
           color: GrayText;
         }
@@ -86,18 +95,26 @@ export class LustrousPressable extends LustrousBox {
   @property({ reflect: true }) download?: string;
 
   static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, "aria-label", "aria-current"];
+    return [...super.observedAttributes, "aria-label", "aria-current", "aria-disabled"];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
-    if (name === "aria-label" || name === "aria-current") this.requestUpdate();
+    if (name === "aria-label" || name === "aria-current" || name === "aria-disabled") this.requestUpdate();
+  }
+
+  private get isAriaDisabled(): boolean {
+    return this.getAttribute("aria-disabled") === "true";
   }
 
   private handleClick(e: MouseEvent) {
     if (this.disabled) {
       e.preventDefault();
       e.stopImmediatePropagation();
+      return;
+    }
+    if (this.isAriaDisabled) {
+      e.preventDefault();
     }
   }
 
@@ -105,6 +122,7 @@ export class LustrousPressable extends LustrousBox {
     const cls = ["inner", "state-layer", this.focusable ? "focus-ring" : ""].filter(Boolean).join(" ");
     const label = this.getAttribute("aria-label") || nothing;
     const current = this.getAttribute("aria-current") || nothing;
+    const ariaDisabled = this.disabled || this.isAriaDisabled ? "true" : (this.getAttribute("aria-disabled") ?? nothing);
     const tabindex = this.focusable ? nothing : "-1";
 
     if (this.href) {
@@ -116,7 +134,7 @@ export class LustrousPressable extends LustrousBox {
         rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
         download=${ifDefined(this.download)}
         role=${this.disabled ? "link" : nothing}
-        aria-disabled=${this.disabled ? "true" : nothing}
+        aria-disabled=${ariaDisabled}
         aria-label=${label}
         aria-current=${current}
         tabindex=${this.disabled ? "-1" : tabindex}
@@ -130,6 +148,7 @@ export class LustrousPressable extends LustrousBox {
       class=${cls}
       type="button"
       ?disabled=${this.disabled}
+      aria-disabled=${this.disabled ? (this.isAriaDisabled ? "true" : nothing) : (this.getAttribute("aria-disabled") ?? nothing)}
       aria-label=${label}
       aria-current=${current}
       tabindex=${tabindex}

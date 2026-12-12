@@ -27,12 +27,20 @@ ${selector} {${origin ? `\n  transform-origin: ${origin};` : ""}
 }`;
 }
 
+/** Returns true when the user has requested reduced motion (SSR-safe). */
+export function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 /**
  * Plays expand-in via the Web Animations API on elements outside a component's
  * shadow root (such as a light-DOM tooltip bubble). No-op under reduced motion.
  */
 export function playExpandIn(el: HTMLElement): void {
   if (typeof el.animate !== "function") return;
-  if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (prefersReducedMotion()) return;
   el.animate(EXPAND_IN_KEYFRAMES, { duration: EXPAND_IN_DURATION, easing: EXPAND_IN_EASING });
 }

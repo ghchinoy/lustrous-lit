@@ -8,7 +8,7 @@
 
 **[Interactive Storybook](https://ghchinoy.github.io/lustrous-lit/)** · **[Meridian Studio Demo](https://ghchinoy.github.io/lustrous-lit/example/)** · **[Theme & Brand Studio](https://ghchinoy.github.io/lustrous-lit/example/#theming)** · **[npm Package](https://www.npmjs.com/package/@ghchinoy/lustrous-lit)**
 
-`@ghchinoy/lustrous-lit` is a Lit 3 Web Components design system providing 51 accessible custom elements, `@layer lustrous` Mineral Slate and Sapphire tokens, bundled OFL-1.1 Google Sans Flex and Google Sans Code fonts, `ElementInternals` form controls, and native Popover/`<dialog>` overlays. It runs in plain HTML, modern frontend frameworks, embedded Go/Rust/Python binaries, strict `style-src 'self'` CSP environments, and `@lit-labs/ssr` pipelines with no runtime dependencies beyond `lit`.
+`@ghchinoy/lustrous-lit` is a Lit 3 Web Components design system providing 52 accessible custom elements, `@layer lustrous` Mineral Slate and Sapphire tokens, bundled OFL-1.1 Google Sans Flex and Google Sans Code fonts, `ElementInternals` form controls, and native Popover/`<dialog>` overlays. It runs in plain HTML, modern frontend frameworks, embedded Go/Rust/Python binaries, strict `style-src 'self'` CSP environments, and `@lit-labs/ssr` pipelines with no runtime dependencies beyond `lit`.
 
 ## Contents
 
@@ -17,7 +17,7 @@
 - [Local Development Setup](#local-development-setup)
 - [Browser Support](#browser-support)
 - [Core Primitives Quick Reference](#core-primitives-quick-reference)
-- [Component Catalog (51 Components)](#component-catalog-51-components)
+- [Component Catalog (52 Components)](#component-catalog-52-components)
 - [Styling & Customization](#styling--customization)
 - [Architecture Guides](#architecture-guides)
 - [Release & Deployment](#release--deployment)
@@ -96,7 +96,7 @@ For single-file HTML prototypes or sandboxes without a bundler, load the theme a
 
 1. **Load fonts (`@ghchinoy/lustrous-lit/fonts.css`):** Declares document-level `@font-face` rules for bundled OFL-1.1 Google Sans Flex and Google Sans Code.
 2. **Load theme tokens (`@ghchinoy/lustrous-lit/theme.css` or `installLustrousTheme()`):** Emits `--lustrous-*` custom properties and `.lustrous-*` typography classes inside `@layer lustrous`. Every `LustrousElement` also calls `installLustrousTheme()` idempotently on connect, while linking `theme.css` in `<head>` prevents FOUC before scripts run.
-3. **Import components:** Import individual custom elements via `@ghchinoy/lustrous-lit/components/<tag>` for tree-shaking, or import `@ghchinoy/lustrous-lit` to register all 51 components.
+3. **Import components:** Import individual custom elements via `@ghchinoy/lustrous-lit/components/<tag>` for tree-shaking, or import `@ghchinoy/lustrous-lit` to register all 52 components.
 4. **Set the document root:** Add `class="lustrous-root"` and `data-theme="system"` (`"light" | "dark" | "system"`) on `<html>`.
 
 ### Entry Module (`src/main.ts`)
@@ -174,7 +174,7 @@ document.querySelector("#deploy-form")?.addEventListener("submit", (event) => {
 
 | Export Path | Description |
 | :-- | :-- |
-| `@ghchinoy/lustrous-lit` | Registers all 51 component modules and re-exports `@ghchinoy/lustrous-lit/theme` |
+| `@ghchinoy/lustrous-lit` | Registers all 52 component modules and re-exports `@ghchinoy/lustrous-lit/theme` |
 | `@ghchinoy/lustrous-lit/theme` | Side-effect-free tokens, theme helpers, localization, media/shortcut controllers, and `LustrousElement` |
 | `@ghchinoy/lustrous-lit/components/*` | Individual component entry points (for example `@ghchinoy/lustrous-lit/components/lustrous-button`) |
 | `@ghchinoy/lustrous-lit/theme.css` | Prebuilt `@layer lustrous` token and typography stylesheet (`dist/lustrous-theme.css`) |
@@ -303,7 +303,7 @@ registerLustrousIcons({
 
 ---
 
-## Component Catalog (51 Components)
+## Component Catalog (52 Components)
 
 ### Layout & Typography (6)
 
@@ -342,7 +342,7 @@ registerLustrousIcons({
 | `<lustrous-radio-group>` | `<lustrous-radio>` | Roving-tabindex radio group with vertical/horizontal layouts, validation, and item descriptions | [README](./src/components/lustrous-radio-group/README.md) |
 | `<lustrous-switch>` | `LustrousSwitch` | Form-associated `role="switch"` toggle (`m` / `s`) with thumb icons and `44×44px` touch target | [README](./src/components/lustrous-switch/README.md) |
 
-### Top-Layer Overlays, Dialogs & Notifications (9)
+### Top-Layer Overlays, Dialogs & Notifications (10)
 
 | Component | Sub-elements / Helpers | Summary | Docs |
 | :-- | :-- | :-- | :-- |
@@ -353,6 +353,7 @@ registerLustrousIcons({
 | `<lustrous-dialog>` | `LustrousDialog` | Structured dialog card (`s` / `m` / `l`) usable inline or as a top-layer `modal` confirmation | [README](./src/components/lustrous-dialog/README.md) |
 | `<lustrous-bottom-sheet>` | `LustrousBottomSheet` | Mobile-first modal sheet with `0.5` peek / `1` full snap points and pointer swipe-to-dismiss | [README](./src/components/lustrous-bottom-sheet/README.md) |
 | `<lustrous-snackbar>` | `showSnack`, `dismissSnack` | Top-layer toast notification stack with semantic variants, hover/focus timer pause, and action button | [README](./src/components/lustrous-snackbar/README.md) |
+| `<lustrous-live-region>` | `LustrousLiveRegion` | Always-mounted visually hidden polite live region for screen-reader announcements | [README](./src/components/lustrous-live-region/README.md) |
 | `<lustrous-banner>` | `LustrousBanner` | Inline or floating status/announcement banner with semantic tones, badge, and actions | [README](./src/components/lustrous-banner/README.md) |
 | `<lustrous-action-bar>` | `LustrousActionBar` | Pill `role="toolbar"` container (`flat` / `floating`) for grouped icon and text actions | [README](./src/components/lustrous-action-bar/README.md) |
 
@@ -360,7 +361,7 @@ registerLustrousIcons({
 
 | Component | Sub-elements / Helpers | Summary | Docs |
 | :-- | :-- | :-- | :-- |
-| `<lustrous-sidebar>` | `<lustrous-sidebar-header>`, `-nav`, `-scroll-area`, `-section`, `-item`, `-message`, `-footer`, `-drawer` | Collapsible `272px` ↔ `56px` navigation rail and mobile modal drawer shell | [README](./src/components/lustrous-sidebar/README.md) |
+| `<lustrous-sidebar>` | `<lustrous-sidebar-header>`, `-collapse`, `-icon-button`, `-group`, `-nav`, `-scroll-area`, `-section`, `-item`, `-message`, `-footer`, `-drawer` | Collapsible `272px` ↔ `56px` navigation rail and mobile modal drawer shell | [README](./src/components/lustrous-sidebar/README.md) |
 | `<lustrous-side-panel>` | `LustrousSidePanel` | Complementary `<aside>` inspector supporting desktop `split` and mobile `takeover` modes | [README](./src/components/lustrous-side-panel/README.md) |
 | `<lustrous-tabs>` | `LustrousTabs` | `pill` and `underline` tablist with roving arrow navigation and optional slotted panels | [README](./src/components/lustrous-tabs/README.md) |
 | `<lustrous-segmented-control>` | `LustrousSegmentedControl` | Equal-width 2–5 option view switcher with sliding pill indicator | [README](./src/components/lustrous-segmented-control/README.md) |

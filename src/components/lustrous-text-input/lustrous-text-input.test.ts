@@ -123,4 +123,29 @@ describe("lustrous-text-input", () => {
     await el.updateComplete;
     expect(input(el).disabled).toBe(true);
   });
+
+  it("inherits direction when empty in RTL contexts, uses dir='auto' when non-empty, and respects explicit host dir", async () => {
+    const wrap = await fixture<HTMLElement>(
+      `<div dir="rtl"><lustrous-text-input label="Name" placeholder="الاسم"></lustrous-text-input></div>`,
+    );
+    const el = wrap.querySelector<LustrousTextInput>("lustrous-text-input")!;
+    await el.updateComplete;
+    expect(input(el).hasAttribute("dir")).toBe(false);
+    expect(css(input(el), "direction")).toBe("rtl");
+
+    el.value = "Ada";
+    await el.updateComplete;
+    expect(input(el).getAttribute("dir")).toBe("auto");
+
+    el.value = "";
+    await el.updateComplete;
+    expect(input(el).hasAttribute("dir")).toBe(false);
+
+    el.setAttribute("dir", "ltr");
+    await el.updateComplete;
+    expect(input(el).getAttribute("dir")).toBe("ltr");
+    el.value = "مرحبا";
+    await el.updateComplete;
+    expect(input(el).getAttribute("dir")).toBe("ltr");
+  });
 });

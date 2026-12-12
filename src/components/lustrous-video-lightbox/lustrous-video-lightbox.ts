@@ -1,14 +1,32 @@
 import { html, nothing, type PropertyValues } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
-import { LustrousLightboxBase, type LustrousLightboxNavigation } from "../lustrous-lightbox/lightbox-base.js";
-export type { LustrousLightboxNavigation };
+import { repeat } from "lit/directives/repeat.js";
+import {
+  LustrousLightboxBase,
+  captureLightboxOriginRect,
+  type LightboxNavigation,
+  type LightboxOriginRect,
+  type LustrousLightboxCrossOrigin,
+  type LustrousLightboxNavigation,
+  type LustrousLightboxOriginRect,
+} from "../lustrous-lightbox/lightbox-base.js";
+
+export {
+  captureLightboxOriginRect,
+  type LightboxNavigation,
+  type LightboxOriginRect,
+  type LustrousLightboxCrossOrigin,
+  type LustrousLightboxNavigation,
+  type LustrousLightboxOriginRect,
+};
 
 /**
  * `<lustrous-video-lightbox>` — Full-screen immersive video player lightbox built on `LustrousLightboxBase`.
  *
  * Renders a native `<video controls playsinline>` over a dark immersive backdrop with optional `poster`,
- * WebVTT `captions-src` track, `autoplay` when opened, and automatic `pause()` on close.
+ * WebVTT `captions-src` track, WAAPI FLIP `originRect` motion, `autoplay` when opened, and automatic
+ * `pause()` on close.
  *
  * @slot trigger - Optional trigger element that opens the lightbox on click.
  * @slot actions - Optional contextual controls below the stage (e.g. `<lustrous-action-bar>`).
@@ -16,6 +34,7 @@ export type { LustrousLightboxNavigation };
  * @fires error - Fired if video playback/loading fails.
  * @fires lustrous-close-request - `CustomEvent<{ reason: "escape" | "scrim" | "dismiss" }>` (cancelable).
  * @fires lustrous-toggle - `CustomEvent<{ open: boolean }>`.
+ * @fires lustrous-open-change-complete - `CustomEvent<{ open: boolean }>` after enter or exit transitions settle.
  * @csspart stage - The media stage container.
  * @csspart actions - The actions slot wrapper.
  */
@@ -61,16 +80,19 @@ export class LustrousVideoLightbox extends LustrousLightboxBase {
     if (changed.has("src")) {
       this.loaded = false;
       this.failed = false;
+    } else if (changed.has("open") && this.open && this.failed) {
+      this.failed = false;
     }
   }
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    if (changed.has("open")) {
-      const v = this.video;
-      if (!v) return;
-      if (!this.open) v.pause();
-      else if (this.autoplay) void v.play().catch(() => {});
+    const v = this.video;
+    if (!v) return;
+    if (changed.has("open") && !this.open) {
+      v.pause();
+    } else if ((changed.has("open") || changed.has("src")) && this.open && this.autoplay) {
+      void v.play().catch(() => {});
     }
   }
 
@@ -84,30 +106,34 @@ export class LustrousVideoLightbox extends LustrousLightboxBase {
 
   protected override renderMedia() {
     if (!this.src || this.failed) return nothing;
-    return html`<video
-      class=${this.loaded || this.poster ? "" : "hidden"}
-      src=${this.src}
-      poster=${ifDefined(this.poster)}
-      aria-label=${this.label}
-      controls
-      playsinline
-      preload="metadata"
-      @loadeddata=${() => this.markLoaded()}
-      @error=${() => {
-        this.failed = true;
-        this.dispatchEvent(new Event("error"));
-      }}
-    >
-      ${this.captionsSrc
-        ? html`<track
-            kind="captions"
-            src=${this.captionsSrc}
-            srclang=${this.captionsSrclang}
-            label=${this.captionsLabel}
-            default
-          />`
-        : nothing}
-    </video>`;
+    return html`${repeat(
+      [this.src],
+      (src) => src,
+      (src) => html`<video
+        class=${this.loaded || this.poster ? "" : "hidden"}
+        src=${src}
+        poster=${ifDefined(this.poster)}
+        aria-label=${this.label}
+        controls
+        playsinline
+        preload="metadata"
+        @loadeddata=${() => this.markLoaded()}
+        @error=${() => {
+          this.failed = true;
+          this.dispatchEvent(new Event("error"));
+        }}
+      >
+        ${this.captionsSrc
+          ? html`<track
+              kind="captions"
+              src=${this.captionsSrc}
+              srclang=${this.captionsSrclang}
+              label=${this.captionsLabel}
+              default
+            />`
+          : nothing}
+      </video>`,
+    )}`;
   }
 }
 

@@ -119,6 +119,12 @@ export class LustrousSegmentedControl extends LustrousElement {
       .seg[aria-selected="true"] {
         color: var(--lustrous-color-on-surface);
       }
+      .seg[aria-selected="true"]::after,
+      .seg[aria-selected="true"]:hover::after,
+      .seg[aria-selected="true"]:active::after {
+        transition: none;
+        opacity: 0;
+      }
       .seg:disabled {
         cursor: default;
         color: var(--lustrous-color-state-disabled-label);

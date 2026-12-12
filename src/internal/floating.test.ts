@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computePosition } from "./floating.js";
+import { autoPosition, computePosition } from "./floating.js";
 
 const rect = (left: number, top: number, width: number, height: number): DOMRect =>
   ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
@@ -28,5 +28,74 @@ describe("floating positioning", () => {
     const rtlEnd = computePosition(rect(300, 200, 60, 36), { width: 120, height: 40 }, vp, true, { side: "inline-end" });
     expect(ltrEnd.side).toBe("right");
     expect(rtlEnd.side).toBe("left");
+  });
+
+  it("supports collisionAvoidance presets and per-axis side/align overrides", () => {
+    const vp = { width: 800, height: 600 };
+
+    // "none" disables both flipping and viewport clamping on both axes.
+    const noAvoid = computePosition(rect(740, 520, 80, 36), { width: 200, height: 120 }, vp, false, {
+      side: "bottom",
+      align: "start",
+      collisionAvoidance: "none",
+    });
+    expect(noAvoid.side).toBe("bottom");
+    expect(noAvoid.x).toBe(740);
+    expect(noAvoid.y).toBe(562);
+
+    // { side: "shift", align: "shift" } keeps requested side without flipping, but clamps both axes.
+    const shiftOnly = computePosition(rect(740, 520, 80, 36), { width: 200, height: 120 }, vp, false, {
+      side: "bottom",
+      align: "start",
+      collisionAvoidance: { side: "shift", align: "shift" },
+    });
+    expect(shiftOnly.side).toBe("bottom");
+    expect(shiftOnly.x).toBe(592);
+    expect(shiftOnly.y).toBe(472);
+
+    // { side: "flip", align: "none" } flips on the main axis while leaving the alignment axis unclamped.
+    const flipUnclampedAlign = computePosition(rect(740, 520, 80, 36), { width: 200, height: 120 }, vp, false, {
+      side: "bottom",
+      align: "start",
+      collisionAvoidance: { side: "flip", align: "none" },
+    });
+    expect(flipUnclampedAlign.side).toBe("top");
+    expect(flipUnclampedAlign.x).toBe(740);
+
+    // Horizontal main axis maps side avoidance to X and align avoidance to Y.
+    const horiz = computePosition(rect(740, 550, 40, 36), { width: 200, height: 120 }, vp, false, {
+      side: "right",
+      align: "start",
+      collisionAvoidance: { side: "none", align: "shift" },
+    });
+    expect(horiz.side).toBe("right");
+    expect(horiz.x).toBe(786);
+    expect(horiz.y).toBe(472);
+  });
+
+  it("respects collisionAvoidance: 'none' in autoPosition without flipping data-side", () => {
+    const anchor = document.createElement("button");
+    const floating = document.createElement("div");
+    anchor.style.position = "fixed";
+    anchor.style.left = "100px";
+    anchor.style.bottom = "8px";
+    anchor.style.width = "80px";
+    anchor.style.height = "36px";
+    floating.style.position = "fixed";
+    floating.style.width = "160px";
+    floating.style.height = "120px";
+    document.body.append(anchor, floating);
+    try {
+      const cleanup = autoPosition(anchor, floating, () => ({
+        side: "bottom",
+        align: "start",
+        collisionAvoidance: "none",
+      }));
+      expect(floating.dataset.side).toBe("bottom");
+      cleanup();
+    } finally {
+      anchor.remove();
+      floating.remove();
+    }
   });
 });

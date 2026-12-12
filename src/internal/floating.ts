@@ -6,6 +6,22 @@
 export type FloatingSide = "top" | "bottom" | "left" | "right" | "inline-start" | "inline-end";
 export type FloatingAlign = "start" | "center" | "end";
 
+/** Per-axis collision-avoidance configuration for floating surfaces. */
+export interface FloatingCollisionAvoidance {
+  side?: "flip" | "shift" | "none";
+  align?: "shift" | "none";
+  /** Accepted for option-shape compatibility; alternate-axis fallback is not performed. */
+  fallbackAxisSide?: "none" | "start" | "end";
+}
+
+function resolveCollisionAvoidance(
+  value: FloatingOptions["collisionAvoidance"],
+): { side: "flip" | "shift" | "none"; align: "shift" | "none" } {
+  if (value === "none") return { side: "none", align: "none" };
+  if (!value || value === "flip") return { side: "flip", align: "shift" };
+  return { side: value.side ?? "flip", align: value.align ?? "shift" };
+}
+
 export interface FloatingOptions {
   side?: FloatingSide;
   align?: FloatingAlign;
@@ -17,6 +33,8 @@ export interface FloatingOptions {
   padding?: number;
   /** Minimum distance of transform-origin from floating edges, px. @default 5 */
   originPadding?: number;
+  /** Controls flipping along the side axis and shifting/clamping along the alignment axis. @default "flip" */
+  collisionAvoidance?: "flip" | "none" | FloatingCollisionAvoidance;
 }
 
 export interface FloatingPosition {
@@ -42,13 +60,14 @@ export function computePosition(
   else if (raw === "inline-end") side = rtl ? "left" : "right";
   else side = raw;
 
+  const avoidance = resolveCollisionAvoidance(opts.collisionAvoidance);
   const fits = (s: typeof side) => {
     if (s === "top") return anchor.top - offset - floating.height >= padding;
     if (s === "bottom") return anchor.bottom + offset + floating.height <= viewport.height - padding;
     if (s === "left") return anchor.left - offset - floating.width >= padding;
     return anchor.right + offset + floating.width <= viewport.width - padding;
   };
-  if (!fits(side) && fits(OPPOSITE[side])) side = OPPOSITE[side];
+  if (avoidance.side === "flip" && !fits(side) && fits(OPPOSITE[side])) side = OPPOSITE[side];
 
   const align = opts.align ?? "center";
   const alignOffset = typeof opts.alignOffset === "function" ? opts.alignOffset({ side, anchor }) : (opts.alignOffset ?? 0);
@@ -66,8 +85,11 @@ export function computePosition(
     y += alignOffset;
   }
   const wantedY = y;
-  x = Math.min(Math.max(x, padding), Math.max(padding, viewport.width - floating.width - padding));
-  y = Math.min(Math.max(y, padding), Math.max(padding, viewport.height - floating.height - padding));
+  const horizontalMain = side === "left" || side === "right";
+  const clampX = horizontalMain ? avoidance.side !== "none" : avoidance.align !== "none";
+  const clampY = horizontalMain ? avoidance.align !== "none" : avoidance.side !== "none";
+  if (clampX) x = Math.min(Math.max(x, padding), Math.max(padding, viewport.width - floating.width - padding));
+  if (clampY) y = Math.min(Math.max(y, padding), Math.max(padding, viewport.height - floating.height - padding));
   x = Math.round(x);
   y = Math.round(y);
   return { x, y, side, origin: transformOrigin(anchor, floating, { x, y, side }, offset, originPadding, Math.abs(y - wantedY)) };
@@ -126,20 +148,23 @@ export function autoPosition(
       return viewport.width - padding * 2;
     };
 
+    const avoidance = resolveCollisionAvoidance(opts.collisionAvoidance);
     let sideHint = resolvedSide;
-    if (resolvedSide === "top" || resolvedSide === "bottom") {
-      const opp = OPPOSITE[resolvedSide];
-      const availPrimary = availFor(resolvedSide);
-      const availOpp = availFor(opp);
-      if (rawH > availPrimary && (rawH <= availOpp || availOpp > availPrimary)) {
-        sideHint = opp;
-      }
-    } else {
-      const opp = OPPOSITE[resolvedSide];
-      const availPrimary = availWidthFor(resolvedSide);
-      const availOpp = availWidthFor(opp);
-      if (rawW > availPrimary && (rawW <= availOpp || availOpp > availPrimary)) {
-        sideHint = opp;
+    if (avoidance.side === "flip") {
+      if (resolvedSide === "top" || resolvedSide === "bottom") {
+        const opp = OPPOSITE[resolvedSide];
+        const availPrimary = availFor(resolvedSide);
+        const availOpp = availFor(opp);
+        if (rawH > availPrimary && (rawH <= availOpp || availOpp > availPrimary)) {
+          sideHint = opp;
+        }
+      } else {
+        const opp = OPPOSITE[resolvedSide];
+        const availPrimary = availWidthFor(resolvedSide);
+        const availOpp = availWidthFor(opp);
+        if (rawW > availPrimary && (rawW <= availOpp || availOpp > availPrimary)) {
+          sideHint = opp;
+        }
       }
     }
     floating.style.setProperty("--_lustrous-available-height", `${Math.max(0, Math.floor(availFor(sideHint)))}px`);
@@ -215,13 +240,14 @@ const FOCUSABLE_SELECTOR = [
   "lustrous-button:not([disabled]):not([tabindex='-1'])",
   "lustrous-split-button:not([disabled]):not([tabindex='-1'])",
   "lustrous-icon-button:not([disabled]):not([tabindex='-1'])",
+  "lustrous-sidebar-icon-button:not([disabled]):not([tabindex='-1'])",
   "lustrous-text-input:not([disabled]):not([tabindex='-1'])",
   "lustrous-text-area:not([disabled]):not([tabindex='-1'])",
   "lustrous-search-bar:not([disabled]):not([tabindex='-1'])",
   "lustrous-select:not([disabled]):not([tabindex='-1'])",
   "lustrous-checkbox:not([disabled]):not([tabindex='-1'])",
   "lustrous-radio:not([disabled]):not([tabindex='-1'])",
-  "lustrous-switch:not([disabled]):not([tabindex='-1'])",
+  "lustrous-switch:not([disabled]):not([decorative]):not([tabindex='-1'])",
   "lustrous-pressable:not([disabled]):not([tabindex='-1'])",
   "lustrous-togglable-button:not([disabled]):not([tabindex='-1'])",
   "lustrous-togglable-icon-button:not([disabled]):not([tabindex='-1'])",

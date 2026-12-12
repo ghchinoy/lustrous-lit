@@ -24,4 +24,34 @@ describe("lustrous-icon-button", () => {
     await expect.poll(() => parseFloat(css(btn, "height"))).toBeGreaterThanOrEqual(44);
     await setViewport(1200, 800);
   });
+
+  it("reflects icon-filled and supports aria-disabled='true' via LustrousButtonBase", async () => {
+    const el = await fixture<LustrousIconButton>(
+      `<lustrous-icon-button icon="stop" icon-filled aria-label="Stop"></lustrous-icon-button>`,
+    );
+    expect(el.iconFilled).toBe(true);
+    expect(el.hasAttribute("icon-filled")).toBe(true);
+    expect(el.shadowRoot!.querySelector("svg")).not.toBeNull();
+
+    el.iconFilled = false;
+    await el.updateComplete;
+    expect(el.hasAttribute("icon-filled")).toBe(false);
+
+    const disabledBtn = await fixture<LustrousIconButton>(
+      `<lustrous-icon-button icon="settings" aria-disabled="true" aria-label="Settings"></lustrous-icon-button>`,
+    );
+    const btn = disabledBtn.shadowRoot!.querySelector<HTMLButtonElement>("button")!;
+    expect(btn.disabled).toBe(false);
+    expect(btn.getAttribute("aria-disabled")).toBe("true");
+    expect(css(btn, "cursor")).toBe("default");
+    expect(css(btn, "pointer-events")).toBe("auto");
+    disabledBtn.focus();
+    expect(disabledBtn.shadowRoot!.activeElement).toBe(btn);
+    let prevented: boolean | undefined;
+    disabledBtn.addEventListener("click", (e) => {
+      prevented = e.defaultPrevented;
+    });
+    btn.click();
+    expect(prevented).toBe(true);
+  });
 });

@@ -13,6 +13,7 @@ export type {
   LustrousChangeEvent,
   LustrousCloseReason,
   LustrousCloseRequestEvent,
+  LustrousOpenChangeCompleteEvent,
   LustrousToggleEvent,
 } from "./events.js";
 export { LustrousElement } from "./lustrous-element.js";

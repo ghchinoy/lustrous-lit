@@ -25,3 +25,10 @@ Inline hyperlink (`<a>` when `href` is provided) or link-styled action (`<button
 | `underline` | `underline` | `"always" \| "hover" \| "none"` | `"always"` | Underline display mode. |
 | `external` | `external` | `boolean` | `false` | Renders a trailing outward-arrow icon. |
 | `disabled` | `disabled` | `boolean` | `false` | Disables navigation and interaction. |
+
+## CSS Custom Properties
+
+| Token | Default | Description |
+| :-- | :-- | :-- |
+| `--lustrous-link-underline-color` | `currentColor` | Underline decoration color (overridden to `LinkText` in `forced-colors`). |
+| `--lustrous-link-underline-thickness` | `0.08em` | Underline decoration thickness. |

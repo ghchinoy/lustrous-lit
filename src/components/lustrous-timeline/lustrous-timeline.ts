@@ -79,6 +79,9 @@ export class LustrousTimelineItem extends LustrousElement {
         display: flex;
         gap: var(--lustrous-space-l);
       }
+      :host([compact]) .row {
+        gap: var(--lustrous-space-m);
+      }
       :host(:not(:last-child):is([status="past"], [status="active"], [status="future"])) .row {
         min-height: 80px;
       }
@@ -178,6 +181,8 @@ export class LustrousTimelineItem extends LustrousElement {
   @property({ attribute: "marker-label" }) markerLabel = "";
   /** Optional icon rendered in place of the status dot. */
   @property({ reflect: true }) icon?: LustrousIconName;
+  /** Uses compact horizontal spacing (`m`, 12px instead of `l`, 16px) between marker and content. @default false */
+  @property({ type: Boolean, reflect: true }) compact = false;
   /** Hides the vertical connector below this item. */
   @property({ type: Boolean, reflect: true, attribute: "hide-connector" }) hideConnector = false;
 

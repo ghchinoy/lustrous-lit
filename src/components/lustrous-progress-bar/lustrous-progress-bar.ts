@@ -55,7 +55,11 @@ export class LustrousProgressBar extends LustrousElement {
         .track {
           border: 1px solid ButtonText;
         }
-        .fill {
+        .fill,
+        :host([tone="accent"]) .fill,
+        :host([tone="positive"]) .fill,
+        :host([tone="warning"]) .fill,
+        :host([tone="error"]) .fill {
           forced-color-adjust: none;
           border: 1px solid Highlight;
           background-color: Highlight;

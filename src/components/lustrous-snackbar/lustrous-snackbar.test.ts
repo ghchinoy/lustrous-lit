@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { css, fixture } from "../../test/fixture.js";
+import { css, fixture, setViewport } from "../../test/fixture.js";
 import { DEFAULT_LUSTROUS_LABELS, setLustrousLabels } from "../../theme/labels.js";
 import "./lustrous-snackbar.js";
 import { dismissSnack, showSnack, type LustrousSnackbar } from "./lustrous-snackbar.js";
@@ -100,5 +100,86 @@ describe("lustrous-snackbar", () => {
     expect(snacks(el)).toHaveLength(1);
     expect(snacks(el)[0]!.textContent).toContain("Second");
     expect(el.shadowRoot!.querySelector("[aria-modal]")).toBeNull();
+  });
+
+  it("stamps viewport data attributes, respects --lustrous-snackbar-bottom-offset, and handles thumbnail load/error/reset", async () => {
+    const thumbOk = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#1d4ed8"/></svg>')}`;
+    const el = await fixture<LustrousSnackbar>(`<lustrous-snackbar></lustrous-snackbar>`);
+    expect(el.position).toBe("bottom-start");
+    const viewport = el.shadowRoot!.querySelector<HTMLElement>("[part=viewport]")!;
+    expect(viewport.hasAttribute("data-lustrous-snackbar-viewport")).toBe(true);
+    expect(viewport.getAttribute("data-position")).toBe("bottom-start");
+
+    el.style.setProperty("--lustrous-snackbar-bottom-offset", "48px");
+    el.show("Saved image", { id: "img", duration: 0, thumbnail: { src: `  ${thumbOk}  ` } });
+    await el.updateComplete;
+    await frame();
+    expect(css(viewport, "bottom")).toBe("48px");
+
+    const snack = snacks(el)[0]!;
+    expect(snack.classList.contains("has-thumbnail")).toBe(true);
+    expect(css(snack, "padding-inline-start")).toBe("12px");
+    const img = snack.querySelector<HTMLImageElement>('img[part="thumbnail"].thumbnail')!;
+    expect(img).toBeTruthy();
+    expect(img.alt).toBe("");
+    expect(img.getAttribute("aria-hidden")).toBe("true");
+    expect(img.width).toBe(40);
+    expect(img.height).toBe(40);
+
+    // Failed thumbnail hides cleanly and restores default start padding.
+    el.show("Broken image", { id: "img", duration: 0, thumbnail: { src: "data:image/png;base64,broken" } });
+    await el.updateComplete;
+    await expect.poll(() => snacks(el)[0]!.querySelector("img.thumbnail")).toBeNull();
+    expect(snacks(el)[0]!.classList.contains("has-thumbnail")).toBe(false);
+    expect(css(snacks(el)[0]!, "padding-inline-start")).toBe("24px");
+
+    // Updating the same id with a valid src resets the error state and renders the thumbnail again.
+    el.show("Recovered image", { id: "img", duration: 0, thumbnail: { src: thumbOk } });
+    await el.updateComplete;
+    expect(snacks(el)[0]!.querySelector("img.thumbnail")).toBeTruthy();
+    expect(snacks(el)[0]!.classList.contains("has-thumbnail")).toBe(true);
+  });
+
+  it("clears the prior auto-dismiss timer when replacing a snack with the same id", async () => {
+    const el = await fixture<LustrousSnackbar>(`<lustrous-snackbar></lustrous-snackbar>`);
+    el.show("First", { id: "same", duration: 60 });
+    await el.updateComplete;
+    el.show("Second", { id: "same", duration: 400 });
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 120));
+    expect(snacks(el).map((n) => n.querySelector(".message")?.textContent)).toEqual(["Second"]);
+    el.dismiss();
+  });
+
+  it("respects --lustrous-snackbar-top-offset and stretches viewport + snack full-width on mobile", async () => {
+    try {
+      await setViewport(1200, 800);
+      const el = await fixture<LustrousSnackbar>(`<lustrous-snackbar position="top-start"></lustrous-snackbar>`);
+      const viewport = el.shadowRoot!.querySelector<HTMLElement>("[part=viewport]")!;
+      expect(viewport.getAttribute("data-position")).toBe("top-start");
+
+      el.show("Top notice", { duration: 0 });
+      await el.updateComplete;
+      await frame();
+
+      expect(css(viewport, "top")).toBe("0px");
+      el.style.setProperty("--lustrous-snackbar-top-offset", "64px");
+      expect(css(viewport, "top")).toBe("64px");
+
+      const snack = snacks(el)[0]!;
+      snack.getAnimations().forEach((a) => a.finish());
+
+      // Desktop (> 768px): viewport and snack stay auto/content-sized.
+      await expect.poll(() => viewport.getBoundingClientRect().width).toBeLessThan(600);
+      await expect.poll(() => Math.round(snack.getBoundingClientRect().width)).toBeGreaterThanOrEqual(344);
+      expect(snack.getBoundingClientRect().width).toBeLessThan(520);
+
+      // Mobile (<= 768px): viewport spans 100% (420px) and snack spans available width (420 - 32 = 388px).
+      await setViewport(420, 800);
+      await expect.poll(() => Math.round(viewport.getBoundingClientRect().width)).toBe(420);
+      await expect.poll(() => Math.round(snack.getBoundingClientRect().width)).toBe(388);
+    } finally {
+      await setViewport(1200, 800);
+    }
   });
 });

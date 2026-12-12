@@ -1,6 +1,6 @@
 # `<lustrous-timeline>` & `<lustrous-timeline-item>`
 
-Vertical sequence (`role="list"` / `role="listitem"`) for project roadmaps, CI/CD deployment pipelines, and audit logs. Supports status dots (`default`, `past`, `active`, `future`), accessible `marker-label` descriptions, icons, custom `slot="marker"` elements, and `forced-colors` dot/connector contrast.
+Vertical sequence (`role="list"` / `role="listitem"`) for project roadmaps, CI/CD deployment pipelines, and audit logs. Supports status dots (`default`, `past`, `active`, `future`), accessible `marker-label` descriptions, icons, custom `slot="marker"` elements, `compact` marker-to-content spacing, and `forced-colors` dot/connector contrast.
 
 ```html
 <lustrous-timeline label="Release pipeline">
@@ -11,3 +11,16 @@ Vertical sequence (`role="list"` / `role="listitem"`) for project roadmaps, CI/C
   <lustrous-timeline-item status="future" marker-label="Queued" heading="Global promotion" time-label="Pending"></lustrous-timeline-item>
 </lustrous-timeline>
 ```
+
+## `<lustrous-timeline-item>` Attributes
+
+| Attribute | Values | Default |
+| :-- | :-- | :-- |
+| `heading` | Primary milestone or event title | `""` |
+| `heading-variant` | `LustrousTextVariant` | `"body-large-emphasized"` |
+| `time-label` | Secondary timestamp or phase label | `""` |
+| `status` | `default` · `past` · `active` · `future` | `"default"` |
+| `marker-label` | Accessible name for non-default status dot (`role="img"`) | `""` |
+| `icon` | Optional `LustrousIconName` replacing the status dot | |
+| `compact` | Tightens marker-to-content gap from `16px` (`l`) to `12px` (`m`) | `false` |
+| `hide-connector` | Hides the dotted vertical connector below this item | `false` |

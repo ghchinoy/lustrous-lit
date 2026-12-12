@@ -41,4 +41,30 @@ describe("lustrous-link", () => {
     da.click();
     expect(onClick).not.toHaveBeenCalled();
   });
+
+  it("consumes --lustrous-link-underline-color and --lustrous-link-underline-thickness with auto underline position and forced-colors LinkText", async () => {
+    const el = await fixture<LustrousLink>(
+      `<lustrous-link href="/docs" style="--lustrous-link-underline-color: rgb(29, 78, 216); --lustrous-link-underline-thickness: 2px;">Docs</lustrous-link>`,
+    );
+    const a = el.shadowRoot!.querySelector<HTMLAnchorElement>("a.link")!;
+    expect(css(a, "text-decoration-color")).toBe("rgb(29, 78, 216)");
+    expect(css(a, "text-decoration-thickness")).toBe("2px");
+    expect(css(a, "text-underline-position")).toBe("auto");
+
+    const rules = el.shadowRoot!.adoptedStyleSheets
+      .flatMap((s) => [...s.cssRules].map((r) => r.cssText))
+      .join("\n")
+      .toLowerCase();
+    expect(rules).toContain("forced-colors: active");
+    expect(rules).toContain("color: linktext");
+    expect(rules).toContain("text-decoration-color: linktext");
+  });
+
+  it("keeps display: inline on both host and inner button in button mode", async () => {
+    const el = await fixture<LustrousLink>(`<lustrous-link>Action link</lustrous-link>`);
+    const b = el.shadowRoot!.querySelector<HTMLButtonElement>("button.link")!;
+    expect(b.tagName).toBe("BUTTON");
+    expect(css(el, "display")).toBe("inline");
+    expect(css(b, "display")).toBe("inline");
+  });
 });

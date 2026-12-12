@@ -9,19 +9,22 @@ import { html, unsafeStatic } from "lit/static-html.js";
 
 // Attributes that exercise willUpdate paths (dimensions, values) during SSR.
 const ATTRS = {
-  "lustrous-box": 'padding="m" width="200" top="s" background="surface-container"',
+  "lustrous-box": 'padding="m" width="200" top="s" background="surface-container" focus-ring="outset"',
   "lustrous-flex": 'gap="s" mobile-direction="column" width="full"',
   "lustrous-grid": 'columns="3" mobile-columns="1"',
-  "lustrous-progress-bar": 'value="40" label="Upload"',
+  "lustrous-text": 'variant="body-medium" shimmer',
+  "lustrous-live-region": 'message="Saved" region-role="status"',
+  "lustrous-progress-bar": 'value="40" tone="warning" label="Upload"',
   "lustrous-popover": 'heading="H" content="C" max-height="200px" padding="m"',
+  "lustrous-modal": 'keep-mounted dialog-role="alertdialog" label="Notice"',
   "lustrous-sidebar": 'width="280"',
   "lustrous-text-input": 'label="Name" value="Sam"',
   "lustrous-select": 'label="Role" value="admin"',
   "lustrous-radio-group": 'label="Plan" value="pro"',
-  "lustrous-icon-button": 'icon="info" badge aria-label="Info"',
+  "lustrous-icon-button": 'icon="info" badge icon-filled aria-label="Info"',
   "lustrous-kbd": 'keys="Mod+K"',
   "lustrous-keyboard-shortcuts-modal": "open",
-  "lustrous-side-panel": 'open label="Panel" margin="l"',
+  "lustrous-side-panel": 'open label="Panel" margin="l" root-tag="div" panel-role="region"',
 };
 
 const root = new URL("../dist/components/", import.meta.url);

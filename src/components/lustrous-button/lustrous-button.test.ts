@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { css, fixture, setViewport } from "../../test/fixture.js";
-import type { LustrousButton } from "./lustrous-button.js";
+import { lustrousButtonStyles, type LustrousButton } from "./lustrous-button.js";
 import "./lustrous-button.js";
 
 describe("lustrous-button", () => {
@@ -34,5 +34,104 @@ describe("lustrous-button", () => {
     await setViewport(400, 800);
     await expect.poll(() => parseFloat(css(btn, "height"))).toBeGreaterThanOrEqual(44);
     await setViewport(1200, 800);
+  });
+
+  it("supports aria-disabled='true' on buttons, submit buttons, and links while keeping focus and observable default-prevented clicks", async () => {
+    const form = await fixture<HTMLFormElement>(
+      `<form><lustrous-button type="submit" aria-disabled="true">Send</lustrous-button></form>`,
+    );
+    const onSubmit = vi.fn((e: Event) => e.preventDefault());
+    form.addEventListener("submit", onSubmit);
+    const el = form.querySelector<LustrousButton>("lustrous-button")!;
+    await el.updateComplete;
+    const btn = el.shadowRoot!.querySelector<HTMLButtonElement>("[part=button]")!;
+    expect(btn.disabled).toBe(false);
+    expect(btn.getAttribute("aria-disabled")).toBe("true");
+    expect(css(btn, "cursor")).toBe("default");
+    expect(css(btn, "pointer-events")).toBe("auto");
+    el.focus();
+    expect(el.shadowRoot!.activeElement).toBe(btn);
+
+    let prevented: boolean | undefined;
+    el.addEventListener("click", (e) => {
+      prevented = e.defaultPrevented;
+    });
+    btn.click();
+    expect(prevented).toBe(true);
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    const link = await fixture<LustrousButton>(`<lustrous-button href="/docs" aria-disabled="true">Docs</lustrous-button>`);
+    const a = link.shadowRoot!.querySelector<HTMLAnchorElement>("[part=button]")!;
+    expect(a.getAttribute("href")).toBe("/docs");
+    expect(a.hasAttribute("tabindex")).toBe(false);
+    expect(a.hasAttribute("role")).toBe(false);
+    expect(a.getAttribute("aria-disabled")).toBe("true");
+    let linkPrevented: boolean | undefined;
+    link.addEventListener("click", (e) => {
+      linkPrevented = e.defaultPrevented;
+    });
+    a.click();
+    expect(linkPrevented).toBe(true);
+
+    // Native disabled does not emit a contradictory aria-disabled="false".
+    const both = await fixture<LustrousButton>(`<lustrous-button disabled aria-disabled="false">Off</lustrous-button>`);
+    const bothBtn = both.shadowRoot!.querySelector<HTMLButtonElement>("[part=button]")!;
+    expect(bothBtn.disabled).toBe(true);
+    expect(bothBtn.hasAttribute("aria-disabled")).toBe(false);
+    both.setAttribute("aria-disabled", "true");
+    await both.updateComplete;
+    expect(bothBtn.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("allows slotted labels to shrink and truncate inside constrained flex buttons via min-width: 0", async () => {
+    const el = await fixture<LustrousButton>(
+      `<lustrous-button style="max-width: 120px"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">A very long button label that should truncate cleanly</span></lustrous-button>`,
+    );
+    const btn = el.shadowRoot!.querySelector<HTMLElement>("[part=button]")!;
+    const label = el.querySelector<HTMLElement>("span")!;
+    expect(css(btn, "min-width")).toBe("0px");
+    expect(css(label, "min-width")).toBe("0px");
+    expect(btn.getBoundingClientRect().width).toBeLessThanOrEqual(120.5);
+  });
+
+  it("forwards aria-description to the inner button and link via a shadow-local sr-only aria-describedby span", async () => {
+    const el = await fixture<LustrousButton>(
+      `<lustrous-button aria-description="Opens in a new window">Continue</lustrous-button>`,
+    );
+    const btn = el.shadowRoot!.querySelector<HTMLElement>("[part=button]")!;
+    expect(btn.getAttribute("aria-describedby")).toBe("btn-desc");
+    const desc = el.shadowRoot!.getElementById("btn-desc")!;
+    expect(desc).toBeTruthy();
+    expect(desc.classList.contains("sr-only")).toBe(true);
+    expect(desc.textContent).toBe("Opens in a new window");
+
+    el.ariaDescription = "  Starts export  ";
+    await el.updateComplete;
+    expect(el.shadowRoot!.getElementById("btn-desc")!.textContent).toBe("Starts export");
+
+    el.setAttribute("aria-description", "   ");
+    await el.updateComplete;
+    expect(btn.hasAttribute("aria-describedby")).toBe(false);
+    expect(el.shadowRoot!.getElementById("btn-desc")).toBeNull();
+
+    el.setAttribute("aria-description", "External docs");
+    el.href = "/docs";
+    await el.updateComplete;
+    const a = el.shadowRoot!.querySelector<HTMLElement>("[part=button]")!;
+    expect(a.tagName).toBe("A");
+    expect(a.getAttribute("aria-describedby")).toBe("btn-desc");
+    expect(el.shadowRoot!.getElementById("btn-desc")!.textContent).toBe("External docs");
+
+    el.removeAttribute("aria-description");
+    await el.updateComplete;
+    expect(a.hasAttribute("aria-describedby")).toBe(false);
+    expect(el.shadowRoot!.getElementById("btn-desc")).toBeNull();
+  });
+
+  it("sets forced-color-adjust: none on selected buttons under forced-colors: active", () => {
+    const rawStyles = lustrousButtonStyles.map((s) => s.cssText).join("\n").toLowerCase();
+    expect(rawStyles).toMatch(
+      /@media\s*\(forced-colors:\s*active\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\.btn\.selected\s*\{[^}]*forced-color-adjust:\s*none\b/,
+    );
   });
 });

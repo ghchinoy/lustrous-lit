@@ -72,4 +72,29 @@ describe("lustrous-text-area", () => {
     await el.updateComplete;
     expect(el.value).toBe("Initial");
   });
+
+  it("inherits direction when empty in RTL contexts, uses dir='auto' when non-empty, and respects explicit host dir", async () => {
+    const wrap = await fixture<HTMLElement>(
+      `<div dir="rtl"><lustrous-text-area label="Notes" placeholder="ملاحظات"></lustrous-text-area></div>`,
+    );
+    const el = wrap.querySelector<LustrousTextArea>("lustrous-text-area")!;
+    await el.updateComplete;
+    expect(ta(el).hasAttribute("dir")).toBe(false);
+    expect(css(ta(el), "direction")).toBe("rtl");
+
+    el.value = "Hello";
+    await el.updateComplete;
+    expect(ta(el).getAttribute("dir")).toBe("auto");
+
+    el.value = "";
+    await el.updateComplete;
+    expect(ta(el).hasAttribute("dir")).toBe(false);
+
+    el.setAttribute("dir", "ltr");
+    await el.updateComplete;
+    expect(ta(el).getAttribute("dir")).toBe("ltr");
+    el.value = "مرحبا";
+    await el.updateComplete;
+    expect(ta(el).getAttribute("dir")).toBe("ltr");
+  });
 });

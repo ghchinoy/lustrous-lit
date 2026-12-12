@@ -1,10 +1,47 @@
-import { css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, unsafeCSS, type PropertyValues } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { keywordRules, spacingRules, toCss } from "../../internal/style-gen.js";
+import { breakpoints } from "../../theme/tokens.js";
 import { LustrousBox, lustrousBoxStyles } from "../lustrous-box/lustrous-box.js";
 
 export type LustrousScrollableBoxScrim = "both" | "start" | "end" | "none";
 export type LustrousScrollbarVisibility = "hover" | "always" | "hidden";
+
+/** Composed bubbling event dispatched by sticky descendants to suppress the start vertical scrim. */
+export const LUSTROUS_STICKY_START_EVENT = "lustrous-sticky-start";
+/** Light-DOM attribute marker checked on slotted content to suppress the start vertical scrim. */
+export const LUSTROUS_STICKY_START_ATTR = "data-lustrous-sticky-start";
+
+/**
+ * Notifies the nearest enclosing `<lustrous-scrollable-box>` whether a sticky header
+ * or element is pinned at its start edge so the top vertical scrim can be suppressed
+ * across shadow and slot boundaries.
+ */
+export function notifyStickyStart(source: Element, active: boolean): void {
+  source.dispatchEvent(
+    new CustomEvent<{ active: boolean; source: Element }>(LUSTROUS_STICKY_START_EVENT, {
+      detail: { active, source },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+}
+
+function flatContains(root: Node, node: Node | null | undefined): boolean {
+  for (let n: Node | null | undefined = node; n; ) {
+    if (n === root) return true;
+    n = (n instanceof Element ? n.assignedSlot : null) ?? n.parentNode ?? (n as ShadowRoot).host ?? null;
+  }
+  return false;
+}
+
+function formatScrollPadding(value: number | string | undefined): string {
+  if (value === undefined || value === null) return "auto";
+  if (typeof value === "number") return Number.isFinite(value) ? `${value}px` : "auto";
+  const trimmed = value.trim();
+  if (!trimmed) return "auto";
+  return /^-?\d+(?:\.\d+)?$/.test(trimmed) ? `${trimmed}px` : trimmed;
+}
 
 const SCRIM = "var(--_lustrous-scrim-size, 36px)";
 const fadeY = (start: boolean, end: boolean) =>
@@ -25,6 +62,7 @@ const OVERFLOW = ["auto", "hidden", "scroll", "visible"] as const;
  * @slot - Scrollable content.
  * @csspart viewport - The scrolling element.
  * @csspart content - The padded flex-column content wrapper.
+ * @fires scroll - Native-style `scroll` event re-dispatched from the viewport (not bubbling).
  */
 @customElement("lustrous-scrollable-box")
 export class LustrousScrollableBox extends LustrousBox {
@@ -39,6 +77,12 @@ export class LustrousScrollableBox extends LustrousBox {
         min-height: 0;
       }
       .viewport {
+        --_lustrous-scrim-size: 36px;
+        --_x-dir: right;
+        --_scroll-pad-top: auto;
+        --_scroll-pad-bottom: auto;
+        scroll-padding-top: var(--_scroll-pad-top);
+        scroll-padding-bottom: var(--_scroll-pad-bottom);
         flex: 1 1 auto;
         min-height: 0;
         width: 100%;
@@ -51,9 +95,27 @@ export class LustrousScrollableBox extends LustrousBox {
         transition: scrollbar-color 150ms ease-in-out;
         border-radius: inherit;
       }
-      .viewport:focus-visible {
-        outline: 2.5px solid var(--lustrous-color-on-surface);
-        outline-offset: -2.5px;
+      .viewport.scrim-responsive {
+        --_lustrous-scrim-size: var(--_lustrous-scrim-size-desktop, 36px);
+      }
+      @media ${unsafeCSS(breakpoints.mobile)} {
+        .viewport.scrim-responsive {
+          --_lustrous-scrim-size: var(--_lustrous-scrim-size-mobile, 36px);
+        }
+      }
+      /* Route focus-ring to the outer host when the scrollable viewport matches :focus-visible
+         so dynamic edge scrims on .viewport never fade the ring. */
+      :host([focus-ring]:not([focus-ring="false"]):state(viewport-focus-visible)) {
+        outline: var(--lustrous-focus-ring-width) solid currentColor;
+      }
+      :host([focus-ring]:not([focus-ring="false"]):not([focus-ring="inset"]):state(viewport-focus-visible)) {
+        outline-offset: var(--lustrous-focus-ring-offset);
+      }
+      :host([focus-ring="inset"]:state(viewport-focus-visible)) {
+        outline-offset: var(--lustrous-focus-ring-inset-offset);
+      }
+      :host([focus-ring="false"]:state(viewport-focus-visible)) {
+        outline: none;
       }
       :host(:hover) .viewport,
       .viewport:focus-within,
@@ -86,9 +148,18 @@ export class LustrousScrollableBox extends LustrousBox {
       :host(:dir(rtl)) .viewport {
         --_x-dir: left;
       }
+      :host([dir="ltr"]) .viewport {
+        --_x-dir: right;
+      }
+      :host([dir="rtl"]) .viewport {
+        --_x-dir: left;
+      }
       @media (forced-colors: active) {
         .viewport {
           scrollbar-color: auto;
+        }
+        :host([focus-ring]:not([focus-ring="false"]):state(viewport-focus-visible)) {
+          outline-color: Highlight;
         }
       }
     `,
@@ -105,50 +176,180 @@ export class LustrousScrollableBox extends LustrousBox {
        .viewport.scrim-x-end { mask-image: ${fadeX(false, true)}; }
        .viewport.scrim-xy-both { mask-image: ${fadeY(true, true)}, ${fadeX(true, true)}; mask-composite: intersect; }
        .viewport.scrim-xy-start { mask-image: ${fadeY(true, false)}, ${fadeX(true, false)}; mask-composite: intersect; }
-       .viewport.scrim-xy-end { mask-image: ${fadeY(false, true)}, ${fadeX(false, true)}; mask-composite: intersect; }`,
+       .viewport.scrim-xy-end { mask-image: ${fadeY(false, true)}, ${fadeX(false, true)}; mask-composite: intersect; }
+       .viewport.scrim-y-both.sticky-start { mask-image: ${fadeY(false, true)}; }
+       .viewport.scrim-y-start.sticky-start { mask-image: none; }
+       .viewport.scrim-xy-both.sticky-start { mask-image: ${fadeY(false, true)}, ${fadeX(true, true)}; mask-composite: intersect; }
+       .viewport.scrim-xy-start.sticky-start { mask-image: ${fadeX(true, false)}; mask-composite: add; }
+       @media (max-height: 480px) {
+         .viewport.scrim-y-both,
+         .viewport.scrim-y-both.sticky-start,
+         .viewport.scrim-y-start,
+         .viewport.scrim-y-start.sticky-start,
+         .viewport.scrim-y-end { mask-image: none; }
+         .viewport.scrim-xy-both,
+         .viewport.scrim-xy-both.sticky-start { mask-image: ${fadeX(true, true)}; mask-composite: add; }
+         .viewport.scrim-xy-start,
+         .viewport.scrim-xy-start.sticky-start { mask-image: ${fadeX(true, false)}; mask-composite: add; }
+         .viewport.scrim-xy-end { mask-image: ${fadeX(false, true)}; mask-composite: add; }
+       }`,
     ),
   ];
 
+  /** Edge fade: `both` (default), `start`, `end`, `none`. `"true"`/`"false"` are accepted as `both`/`none`. */
   @property({ reflect: true }) scrim: LustrousScrollableBoxScrim | "true" | "false" = "both";
   /** Edge scrim fade length in pixels; scoped per viewport so nested scroll boxes do not inherit it. @default 36 */
   @property({ type: Number, reflect: true, attribute: "scrim-size" }) scrimSize = 36;
+  /** Optional edge scrim fade length in pixels on mobile viewports (`<= 768px`). */
+  @property({ type: Number, reflect: true, attribute: "mobile-scrim-size" }) mobileScrimSize?: number;
+  /** Scroll distance threshold in pixels treated as flush with an edge. @default 2 */
+  @property({ type: Number, attribute: "overflow-edge-threshold" }) overflowEdgeThreshold = 2;
+  /** Top `scroll-padding-top` on the inner viewport (px when numeric, or CSS length / `var(...)`). */
+  @property({ attribute: "scroll-padding-top" }) scrollPaddingTop?: number | string;
+  /** Bottom `scroll-padding-bottom` on the inner viewport (px when numeric, or CSS length / `var(...)`). */
+  @property({ attribute: "scroll-padding-bottom" }) scrollPaddingBottom?: number | string;
+  /** Suppresses the top vertical edge scrim (e.g. while a sticky header is pinned at the start edge). */
+  @property({ type: Boolean, reflect: true, attribute: "suppress-start-scrim" }) suppressStartScrim = false;
+  /** Scrollbar visibility: `hover` (default), `always`, `hidden`. */
   @property({ reflect: true }) scrollbar: LustrousScrollbarVisibility = "hover";
+  /** Compact scrollbar hint. */
   @property({ type: Boolean, reflect: true }) compact = false;
+  /** Accessible name; when set, the viewport is a named `region`. */
   @property() label = "";
+
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, "dir"];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (name === "dir" && old !== value) this.measure();
+  }
 
   @query(".viewport") private viewport!: HTMLDivElement;
   @state() private canScrollX = false;
   @state() private canScrollY = false;
+  @state() private stickyStartActive = false;
+  private readonly internals: ElementInternals | undefined =
+    typeof this.attachInternals === "function" ? this.attachInternals() : undefined;
+  private readonly stickySources = new Set<Element>();
+  private hasSlottedStickyStart = false;
   private ro?: ResizeObserver;
 
+  private setViewportFocusVisible(active: boolean): void {
+    const states = this.internals?.states;
+    if (!states) return;
+    if (active) states.add("viewport-focus-visible");
+    else states.delete("viewport-focus-visible");
+  }
+
+  private syncViewportFocusVisible = () => {
+    const v = this.viewport;
+    this.setViewportFocusVisible(Boolean(v && v.matches(":focus-visible")));
+  };
+
+  private onViewportBlur = () => {
+    this.setViewportFocusVisible(false);
+  };
+
+  /** The element that scrolls (for `scrollTo`, `scrollTop`, etc.). */
   get scrollElement(): HTMLElement {
     return this.viewport;
   }
 
+  private containsOwnStickyAttr(root: Element): boolean {
+    if (root.hasAttribute(LUSTROUS_STICKY_START_ATTR)) return true;
+    if (root.tagName === "LUSTROUS-SCROLLABLE-BOX") return false;
+    for (const child of root.children) {
+      if (this.containsOwnStickyAttr(child)) return true;
+    }
+    return false;
+  }
+
+  private syncStickyStartState(): void {
+    for (const el of this.stickySources) {
+      if (!el.isConnected || !flatContains(this, el)) this.stickySources.delete(el);
+    }
+    this.stickyStartActive = this.stickySources.size > 0 || this.hasSlottedStickyStart;
+  }
+
+  private onStickyStartChange = (e: Event) => {
+    const ev = e as CustomEvent<{ active: boolean; source?: Element }>;
+    ev.stopPropagation();
+    const source = ev.detail?.source ?? (e.target instanceof Element ? e.target : null);
+    if (!source) return;
+    if (ev.detail.active && source.isConnected) this.stickySources.add(source);
+    else this.stickySources.delete(source);
+    this.syncStickyStartState();
+  };
+
+  private scanSlottedStickyStart(slot: HTMLSlotElement | null): void {
+    const assigned = slot?.assignedElements({ flatten: true }) ?? [];
+    this.hasSlottedStickyStart = assigned.some((el) => this.containsOwnStickyAttr(el));
+    this.syncStickyStartState();
+  }
+
+  private onSlotChange = (e: Event) => {
+    this.scanSlottedStickyStart(e.currentTarget as HTMLSlotElement | null);
+  };
+
+  private syncScrimVars(): void {
+    const v = this.viewport;
+    if (!v?.style) return;
+    const desktopPx = Number.isFinite(this.scrimSize) ? Math.max(0, this.scrimSize) : 36;
+    if (this.mobileScrimSize !== undefined && Number.isFinite(this.mobileScrimSize)) {
+      const mobilePx = Math.max(0, this.mobileScrimSize);
+      v.style.removeProperty("--_lustrous-scrim-size");
+      v.style.setProperty("--_lustrous-scrim-size-desktop", `${desktopPx}px`);
+      v.style.setProperty("--_lustrous-scrim-size-mobile", `${mobilePx}px`);
+    } else {
+      v.style.removeProperty("--_lustrous-scrim-size-desktop");
+      v.style.removeProperty("--_lustrous-scrim-size-mobile");
+      v.style.setProperty("--_lustrous-scrim-size", `${desktopPx}px`);
+    }
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.addEventListener(LUSTROUS_STICKY_START_EVENT, this.onStickyStartChange);
+  }
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.removeEventListener(LUSTROUS_STICKY_START_EVENT, this.onStickyStartChange);
+    this.setViewportFocusVisible(false);
     this.ro?.disconnect();
   }
 
   protected override firstUpdated(changed: PropertyValues): void {
     super.firstUpdated(changed);
-    this.syncScrimSize();
+    this.syncScrimVars();
     this.ro = new ResizeObserver(() => this.measure());
     this.ro.observe(this.viewport);
     this.ro.observe(this.renderRoot.querySelector(".content")!);
+    this.scanSlottedStickyStart(this.renderRoot.querySelector<HTMLSlotElement>("slot:not([name])"));
     this.measure();
   }
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    if (changed.has("scrimSize")) this.syncScrimSize();
-    if (changed.has("overflow") || changed.has("overflowX") || changed.has("overflowY")) this.measure();
-  }
-
-  private syncScrimSize() {
-    if (!this.viewport?.style) return;
-    const px = Number.isFinite(this.scrimSize) ? Math.max(0, this.scrimSize) : 36;
-    this.viewport.style.setProperty("--_lustrous-scrim-size", `${px}px`);
+    if ((changed.has("scrimSize") || changed.has("mobileScrimSize")) && this.viewport) {
+      this.syncScrimVars();
+    }
+    if (changed.has("scrollPaddingTop") && this.viewport?.style) {
+      this.viewport.style.setProperty("--_scroll-pad-top", formatScrollPadding(this.scrollPaddingTop));
+    }
+    if (changed.has("scrollPaddingBottom") && this.viewport?.style) {
+      this.viewport.style.setProperty("--_scroll-pad-bottom", formatScrollPadding(this.scrollPaddingBottom));
+    }
+    if (
+      changed.has("overflow") ||
+      changed.has("overflowX") ||
+      changed.has("overflowY") ||
+      changed.has("overflowEdgeThreshold")
+    ) {
+      this.measure();
+    }
   }
 
   private onScroll() {
@@ -158,19 +359,22 @@ export class LustrousScrollableBox extends LustrousBox {
 
   private measure() {
     const v = this.viewport;
-    if (!v) return;
+    if (!v?.style) return;
+    this.syncStickyStartState();
     const style = getComputedStyle(v);
     const scrollsY = style.overflowY === "auto" || style.overflowY === "scroll";
     const scrollsX = style.overflowX === "auto" || style.overflowX === "scroll";
+    const threshold = Math.max(0, Number.isFinite(this.overflowEdgeThreshold) ? this.overflowEdgeThreshold : 2);
     const maxY = v.scrollHeight - v.clientHeight;
     const maxX = v.scrollWidth - v.clientWidth;
-    this.canScrollY = scrollsY && maxY > 1;
-    this.canScrollX = scrollsX && maxX > 1;
+    this.canScrollY = scrollsY && maxY > threshold;
+    this.canScrollX = scrollsX && maxX > threshold;
+    const snap = (distance: number) => (distance <= threshold ? 0 : distance);
     const x = Math.abs(v.scrollLeft);
-    v.style.setProperty("--_ys", `${Math.max(0, v.scrollTop)}px`);
-    v.style.setProperty("--_ye", `${Math.max(0, maxY - v.scrollTop)}px`);
-    v.style.setProperty("--_xs", `${x}px`);
-    v.style.setProperty("--_xe", `${Math.max(0, maxX - x)}px`);
+    v.style.setProperty("--_ys", `${snap(Math.max(0, v.scrollTop))}px`);
+    v.style.setProperty("--_ye", `${snap(Math.max(0, maxY - v.scrollTop))}px`);
+    v.style.setProperty("--_xs", `${snap(x)}px`);
+    v.style.setProperty("--_xe", `${snap(Math.max(0, maxX - x))}px`);
   }
 
   private get scrimMode(): LustrousScrollableBoxScrim {
@@ -183,16 +387,22 @@ export class LustrousScrollableBox extends LustrousBox {
     const mode = this.scrimMode;
     const axes = `${this.canScrollX ? "x" : ""}${this.canScrollY ? "y" : ""}`;
     const scrimClass = mode !== "none" && axes ? `scrim-${axes}-${mode}` : "";
+    const responsiveScrim = this.mobileScrimSize !== undefined && Number.isFinite(this.mobileScrimSize) ? "scrim-responsive" : "";
+    const stickyClass = this.suppressStartScrim || this.stickyStartActive ? "sticky-start" : "";
     const named = !!this.label;
     return html`<div
       part="viewport"
-      class="viewport ${scrimClass} ${this.canScrollX ? "scroll-x" : ""}"
+      class="viewport ${scrimClass} ${responsiveScrim} ${stickyClass} ${this.canScrollX ? "scroll-x" : ""}"
       role=${named ? "region" : nothing}
       aria-label=${named ? this.label : nothing}
       tabindex=${this.canScrollX || this.canScrollY ? "0" : nothing}
       @scroll=${this.onScroll}
+      @focus=${this.syncViewportFocusVisible}
+      @blur=${this.onViewportBlur}
+      @keydown=${this.syncViewportFocusVisible}
+      @pointerdown=${this.syncViewportFocusVisible}
     >
-      <div part="content" class="content"><slot></slot></div>
+      <div part="content" class="content"><slot @slotchange=${this.onSlotChange}></slot></div>
     </div>`;
   }
 }

@@ -18,6 +18,8 @@ export type LustrousLinkUnderline = "always" | "hover" | "none";
  * @slot - Link label text.
  * @csspart link - The native `<a>` or `<button>` element.
  * @csspart external-icon - Optional trailing external indicator wrapper.
+ * @cssprop --lustrous-link-underline-color - Underline color (default `currentColor`).
+ * @cssprop --lustrous-link-underline-thickness - Underline thickness (default `0.08em`).
  */
 @customElement("lustrous-link")
 export class LustrousLink extends LustrousElement {
@@ -38,8 +40,10 @@ export class LustrousLink extends LustrousElement {
         color: var(--lustrous-color-primary);
         cursor: pointer;
         border-radius: var(--lustrous-radius-xs);
+        text-decoration-color: var(--lustrous-link-underline-color);
+        text-decoration-thickness: var(--lustrous-link-underline-thickness);
         text-underline-offset: 0.22em;
-        text-decoration-thickness: 0.08em;
+        text-underline-position: auto;
         transition: color var(--lustrous-duration-short150) var(--lustrous-easing-linear);
       }
       :host([variant="primary"]) .link {
@@ -88,12 +92,18 @@ export class LustrousLink extends LustrousElement {
       }
 
       @media (forced-colors: active) {
-        .link {
+        .link,
+        :host([variant="primary"]) .link,
+        :host([variant="default"]) .link,
+        :host([variant="muted"]) .link,
+        :host([variant="muted"]) .link:hover:not(.disabled) {
           color: LinkText;
+          text-decoration-color: LinkText;
         }
         :host([disabled]) .link,
         .link.disabled {
           color: GrayText;
+          text-decoration-color: GrayText;
         }
       }
     `,

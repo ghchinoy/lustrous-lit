@@ -9,6 +9,7 @@ import {
   getDocumentDirection,
   type LustrousProseDirectionScope,
   type LustrousProseText,
+  reconnectProseScopes,
   resolveDirection,
   resolveLanguageDirection,
 } from "./lustrous-prose-text.js";
@@ -285,5 +286,51 @@ describe("lustrous-prose-text and lustrous-prose-direction-scope", () => {
     expect(outerBox.getAttribute("dir")).toBe("rtl");
     expect(innerBox.getAttribute("dir")).toBe("rtl");
     expect(leaf.getAttribute("dir")).toBe("rtl");
+  });
+
+  it("stops flat-tree direction scope traversal at data-lustrous-prose-direction-reset while keeping trigger slots attached", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <lustrous-prose-direction-scope id="outer" fallback-dir="rtl">
+        <div id="outer-box">
+          <lustrous-prose-text block>פיתוח מתקדם בעברית מלאה כדי לקבוע כיוון ראשי</lustrous-prose-text>
+          <div id="overlay-host">
+            <lustrous-prose-text slot="trigger" id="trigger-prose">123</lustrous-prose-text>
+            <div id="overlay-body">
+              <lustrous-prose-text id="overlay-neutral" block>456</lustrous-prose-text>
+              <lustrous-prose-text id="overlay-ltr" block>English overlay message that must not change outer scope word counts</lustrous-prose-text>
+            </div>
+          </div>
+        </div>
+      </lustrous-prose-direction-scope>
+    `);
+    const host = wrap.querySelector<HTMLElement>("#overlay-host")!;
+    const triggerProse = wrap.querySelector<LustrousProseText>("#trigger-prose")!;
+    const overlayNeutral = wrap.querySelector<LustrousProseText>("#overlay-neutral")!;
+    const overlayBody = wrap.querySelector<HTMLElement>("#overlay-body")!;
+    const outerBox = wrap.querySelector<HTMLElement>("#outer-box")!;
+
+    // Attach a shadow root with a trigger slot outside the reset boundary and a default slot inside it.
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.innerHTML = `<slot name="trigger"></slot><div data-lustrous-prose-direction-reset><slot></slot></div>`;
+    reconnectProseScopes([triggerProse, overlayBody]);
+
+    await triggerProse.updateComplete;
+    await overlayNeutral.updateComplete;
+
+    expect(overlayNeutral.getAttribute("dir")).toBe("ltr");
+    expect(triggerProse.getAttribute("dir")).toBe("rtl");
+    expect(outerBox.getAttribute("dir")).toBe("rtl");
+  });
+
+  it("skips synchronous CSR performUpdate on lustrous-prose-direction-scope while defer-hydration is set", async () => {
+    const wrap = await fixture<HTMLDivElement>(`<div></div>`);
+    const scope = document.createElement("lustrous-prose-direction-scope") as LustrousProseDirectionScope;
+    scope.setAttribute("defer-hydration", "");
+    scope.innerHTML = "<div>Hi</div>";
+    wrap.append(scope);
+    expect(scope.hasUpdated).toBe(false);
+    scope.removeAttribute("defer-hydration");
+    await scope.updateComplete;
+    expect(scope.hasUpdated).toBe(true);
   });
 });

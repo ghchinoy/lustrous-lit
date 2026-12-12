@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
+import "../lustrous-flex/lustrous-flex.js";
 import "./lustrous-text.js";
 
 const meta: Meta = {
@@ -17,5 +18,15 @@ export const Scale: StoryObj = {
       <lustrous-text variant="body-medium" block>Body medium (15px / 22px) is the default UI text variant.</lustrous-text>
       <lustrous-text variant="code" block>const theme = "lustrous";</lustrous-text>
     </div>
+  `,
+};
+
+export const Shimmer: StoryObj = {
+  tags: ["skip-visual"],
+  render: () => html`
+    <lustrous-flex direction="column" gap="xs">
+      <lustrous-text shimmer variant="body-medium">Thinking through your request…</lustrous-text>
+      <lustrous-text shimmer muted variant="body-small">Searching sources…</lustrous-text>
+    </lustrous-flex>
   `,
 };

@@ -44,6 +44,7 @@ export * from "./components/lustrous-modal/lustrous-modal.js";
 export * from "./components/lustrous-dialog/lustrous-dialog.js";
 export * from "./components/lustrous-bottom-sheet/lustrous-bottom-sheet.js";
 export * from "./components/lustrous-snackbar/lustrous-snackbar.js";
+export * from "./components/lustrous-live-region/lustrous-live-region.js";
 export * from "./components/lustrous-banner/lustrous-banner.js";
 export * from "./components/lustrous-action-bar/lustrous-action-bar.js";
 
@@ -68,6 +69,13 @@ export * from "./components/lustrous-code-block/lustrous-code-block.js";
 export * from "./components/lustrous-kbd/lustrous-kbd.js";
 export * from "./components/lustrous-keyboard-shortcuts-modal/lustrous-keyboard-shortcuts-modal.js";
 export * from "./components/lustrous-image/lustrous-image.js";
-export { LustrousLightboxBase, type LustrousLightboxNavigation } from "./components/lustrous-lightbox/lightbox-base.js";
+export {
+  LustrousLightboxBase,
+  captureLightboxOriginRect,
+  type LustrousLightboxCrossOrigin,
+  type LustrousLightboxNavigation,
+  type LightboxOriginRect,
+  type LustrousLightboxOriginRect,
+} from "./components/lustrous-lightbox/lightbox-base.js";
 export * from "./components/lustrous-photo-lightbox/lustrous-photo-lightbox.js";
 export * from "./components/lustrous-video-lightbox/lustrous-video-lightbox.js";

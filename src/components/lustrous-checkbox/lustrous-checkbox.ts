@@ -58,11 +58,11 @@ export class LustrousCheckbox extends LustrousCheckBase {
         border-radius: var(--lustrous-radius-full);
         transition: background-color 150ms ease-in-out;
       }
+      .standalone:has(input:focus-visible):not(:hover):not(:active) .target {
+        background-color: var(--lustrous-color-state-focus);
+      }
       .standalone:hover .target {
         background-color: var(--lustrous-color-state-hover);
-      }
-      .standalone:has(input:focus-visible) .target {
-        background-color: var(--lustrous-color-state-focus);
       }
       .standalone:active .target {
         background-color: var(--lustrous-color-state-pressed);
@@ -95,11 +95,11 @@ export class LustrousCheckbox extends LustrousCheckBase {
         transition: opacity 150ms ease-in-out;
         pointer-events: none;
       }
-      .row:hover::after {
+      .row:has(input:focus-visible):not(:hover):not(:active)::after {
+        background-color: var(--lustrous-color-state-focus);
         opacity: 1;
       }
-      .row:has(input:focus-visible)::after {
-        background-color: var(--lustrous-color-state-focus);
+      .row:hover::after {
         opacity: 1;
       }
       .row:active::after {
@@ -146,6 +146,7 @@ export class LustrousCheckbox extends LustrousCheckBase {
           border-color 150ms ease;
       }
       label:hover .box,
+      label:active .box,
       label:has(input:focus-visible) .box {
         border-color: var(--lustrous-color-on-surface);
       }
@@ -174,10 +175,13 @@ export class LustrousCheckbox extends LustrousCheckBase {
           border-color: ButtonText;
         }
         label:hover .box,
+        label:active .box,
+        label:has(input:focus-visible) .box,
         .box.on {
           border-color: Highlight;
         }
         .box.on {
+          forced-color-adjust: none;
           background-color: Highlight;
           color: HighlightText;
         }

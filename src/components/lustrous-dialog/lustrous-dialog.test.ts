@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { css, fixture, setViewport } from "../../test/fixture.js";
+import "../lustrous-prose-text/lustrous-prose-text.js";
 import "../lustrous-tooltip/lustrous-tooltip.js";
 import type { LustrousDialog } from "./lustrous-dialog.js";
 import "./lustrous-dialog.js";
@@ -72,10 +73,14 @@ describe("lustrous-dialog", () => {
     expect(closeBtn.getAttribute("aria-label")).toBe("Close");
 
     const reasons: string[] = [];
-    el.addEventListener("lustrous-close-request", (e) => {
-      reasons.push(e.detail.reason);
-      e.preventDefault();
-    }, { once: true });
+    el.addEventListener(
+      "lustrous-close-request",
+      (e) => {
+        reasons.push(e.detail.reason);
+        e.preventDefault();
+      },
+      { once: true },
+    );
 
     closeBtn.shadowRoot!.querySelector("button")!.click();
     await el.updateComplete;
@@ -85,6 +90,8 @@ describe("lustrous-dialog", () => {
     el.closeDisabled = true;
     await el.updateComplete;
     expect(closeBtn.disabled).toBe(true);
+    el.open = false;
+    await el.updateComplete;
   });
 
   it("supports mobile-drawer at <=768px, scrim-blur, and focus-heading", async () => {
@@ -106,5 +113,151 @@ describe("lustrous-dialog", () => {
     el.open = false;
     await el.updateComplete;
     await setViewport(1200, 800);
+  });
+
+  it("omits header when heading, heading slot, and dismissible are absent, and aligns close-only header to flex-end", async () => {
+    const bare = await fixture<LustrousDialog>(
+      `<lustrous-dialog aria-label="Confirm action" primary-action="Continue">Body only</lustrous-dialog>`,
+    );
+    await bare.updateComplete;
+    const bareCard = card(bare);
+    expect(bare.shadowRoot!.querySelector(".heading")).toBeNull();
+    expect(bare.shadowRoot!.querySelector("h2")).toBeNull();
+    expect(bareCard.classList.contains("no-header")).toBe(true);
+    expect(bareCard.hasAttribute("aria-labelledby")).toBe(false);
+    expect(bareCard.getAttribute("aria-label")).toBe("Confirm action");
+    expect(css(bare.shadowRoot!.querySelector("[part=body]")!, "padding-top")).toBe("24px");
+
+    const closeOnly = await fixture<LustrousDialog>(
+      `<lustrous-dialog aria-label="Notice" dismissible>Body</lustrous-dialog>`,
+    );
+    await closeOnly.updateComplete;
+    const hdr = closeOnly.shadowRoot!.querySelector<HTMLElement>(".heading")!;
+    expect(hdr.classList.contains("close-only")).toBe(true);
+    expect(["flex-end", "flow-end"]).toContain(css(hdr, "justify-content"));
+    expect(closeOnly.shadowRoot!.querySelector("h2")).toBeNull();
+    expect(card(closeOnly).hasAttribute("aria-labelledby")).toBe(false);
+
+    const slotted = document.createElement("span");
+    slotted.slot = "heading";
+    slotted.textContent = "Dynamic title";
+    bare.append(slotted);
+    await expect.poll(() => bare.shadowRoot!.querySelector("h2")).not.toBeNull();
+    expect(card(bare).getAttribute("aria-labelledby")).toBe("heading");
+  });
+
+  it("isolates RTL slotted prose heading inside lustrous-prose-direction-scope without flipping dialog header chrome", async () => {
+    const el = await fixture<LustrousDialog>(`
+      <lustrous-dialog dismissible>
+        <lustrous-prose-text slot="heading">מחיקת שיחה זו לצמיתות מהחשבון</lustrous-prose-text>
+        English body content.
+      </lustrous-dialog>
+    `);
+    await el.updateComplete;
+    const h2 = el.shadowRoot!.querySelector<HTMLHeadingElement>("h2")!;
+    const headingRow = el.shadowRoot!.querySelector<HTMLElement>(".heading")!;
+    await expect.poll(() => h2.getAttribute("dir")).toBe("rtl");
+    expect(css(headingRow, "direction")).toBe("ltr");
+  });
+
+  it("forwards dialog-role, finalFocus, re-dispatches lustrous-open-change-complete, and supports primary/secondary-aria-disabled", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div>
+        <button id="after">After</button>
+        <lustrous-dialog
+          modal
+          dialog-role="alertdialog"
+          aria-label="Warning"
+          primary-action="Confirm"
+          secondary-action="Back"
+          primary-aria-disabled
+          secondary-aria-disabled
+        >
+          Are you sure?
+        </lustrous-dialog>
+      </div>
+    `);
+    const el = wrap.querySelector<LustrousDialog>("lustrous-dialog")!;
+    const after = wrap.querySelector<HTMLButtonElement>("#after")!;
+    el.finalFocus = after;
+    const completed: boolean[] = [];
+    el.addEventListener("lustrous-open-change-complete", (e) => {
+      if (e.target === el) completed.push(e.detail.open);
+    });
+    el.open = true;
+    await el.updateComplete;
+    const innerModal = el.shadowRoot!.querySelector("lustrous-modal")!;
+    await innerModal.updateComplete;
+    const innerDialog = innerModal.shadowRoot!.querySelector("dialog")!;
+    expect(innerDialog.getAttribute("role")).toBe("alertdialog");
+    expect(innerDialog.getAttribute("aria-label")).toBe("Warning");
+
+    const [secondary, primary] = buttons(el);
+    expect(primary.getAttribute("aria-disabled")).toBe("true");
+    expect(secondary.getAttribute("aria-disabled")).toBe("true");
+    expect(primary.shadowRoot!.querySelector("button")!.getAttribute("aria-disabled")).toBe("true");
+
+    const actions: string[] = [];
+    el.addEventListener("lustrous-action", (e) => actions.push(e.detail.action));
+    primary.shadowRoot!.querySelector("button")!.click();
+    secondary.shadowRoot!.querySelector("button")!.click();
+    await el.updateComplete;
+    expect(actions).toEqual(["primary", "secondary"]);
+    expect(el.open).toBe(true);
+
+    await expect.poll(() => completed).toEqual([true]);
+    el.open = false;
+    await el.updateComplete;
+    await expect.poll(() => completed).toEqual([true, false]);
+    expect(document.activeElement).toBe(after);
+
+    const inlineAlert = await fixture<LustrousDialog>(`<lustrous-dialog dialog-role="alertdialog" heading="Alert">Text</lustrous-dialog>`);
+    expect(card(inlineAlert).getAttribute("role")).toBe("alertdialog");
+  });
+
+  it("renders slot='header-banner' above h2 in inline, modal, and mobile-drawer layouts without leaking into h2", async () => {
+    const el = await fixture<LustrousDialog>(`
+      <lustrous-dialog heading="Connect service" primary-action="Allow" secondary-action="Cancel" dismissible>
+        <div slot="header-banner" id="lockup"><img alt="Partner logo" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" /></div>
+        Review permissions before continuing.
+      </lustrous-dialog>
+    `);
+    await el.updateComplete;
+    const stack = el.shadowRoot!.querySelector<HTMLElement>(".header-stack")!;
+    const bannerWrap = el.shadowRoot!.querySelector<HTMLElement>("[part=header-banner]")!;
+    const h2 = el.shadowRoot!.querySelector<HTMLHeadingElement>("h2")!;
+    const headingRow = el.shadowRoot!.querySelector<HTMLElement>(".heading")!;
+    expect(stack).toBeTruthy();
+    expect(bannerWrap).toBeTruthy();
+    expect(css(stack, "flex-direction")).toBe("column");
+    expect(css(stack, "row-gap")).toBe("12px");
+    expect(card(el).classList.contains("no-header")).toBe(false);
+    expect(bannerWrap.getBoundingClientRect().bottom).toBeLessThanOrEqual(headingRow.getBoundingClientRect().top + 1);
+    expect(h2.contains(bannerWrap)).toBe(false);
+    expect(h2.textContent).toBe("Connect service");
+
+    // Mobile drawer renders header-banner above title row with 12px gap and zero card padding.
+    await setViewport(390, 844);
+    try {
+      const drawer = await fixture<LustrousDialog>(`
+        <lustrous-dialog modal open mobile-drawer heading="Connect service" primary-action="Allow">
+          <div slot="header-banner" id="drawer-lockup">Partner lockup</div>
+          Review permissions.
+        </lustrous-dialog>
+      `);
+      await drawer.updateComplete;
+      const drawerStack = drawer.shadowRoot!.querySelector<HTMLElement>(".drawer-content .header-stack")!;
+      expect(drawerStack).toBeTruthy();
+      expect(css(drawerStack, "row-gap")).toBe("12px");
+      expect(css(drawerStack, "padding-top")).toBe("0px");
+      const drawerBanner = drawerStack.querySelector<HTMLElement>("[part=header-banner]")!;
+      const drawerH2 = drawerStack.querySelector<HTMLHeadingElement>("h2")!;
+      expect(drawerH2.contains(drawerBanner)).toBe(false);
+      expect(drawerBanner.getBoundingClientRect().bottom).toBeLessThanOrEqual(drawerH2.getBoundingClientRect().top + 1);
+      drawer.open = false;
+      await drawer.updateComplete;
+    } finally {
+      await setViewport(1200, 800);
+    }
   });
 });

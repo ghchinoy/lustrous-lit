@@ -1,16 +1,22 @@
-import { css, html, nothing } from "lit";
+import { css, html, nothing, unsafeCSS } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import { lustrousSrOnly } from "../../internal/a11y.js";
 import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
+import { breakpoints } from "../../theme/tokens.js";
 import "../lustrous-button/lustrous-button.js";
 import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
 import "../lustrous-icon-button/lustrous-icon-button.js";
 
 export type LustrousSnackbarPosition = "bottom-start" | "bottom-end" | "top-start" | "top-end";
 export type LustrousSnackVariant = "default" | "positive" | "warning" | "error";
+
+/** Optional leading decorative thumbnail rendered inside a snack notification. */
+export interface LustrousSnackThumbnail {
+  readonly src: string;
+}
 
 export interface LustrousSnackOptions {
   /** Semantic tone: `default`, `positive`, `warning` (polite), or `error` (assertive). @default "default" */
@@ -23,6 +29,8 @@ export interface LustrousSnackOptions {
   id?: string;
   /** Show a close button. Defaults to `true` for persistent notifications (`duration: 0`). */
   dismissible?: boolean;
+  /** Optional 40×40 decorative leading thumbnail; hidden cleanly if loading fails. */
+  thumbnail?: LustrousSnackThumbnail;
 }
 
 export type LustrousSnackDismissReason = "timeout" | "action" | "close" | "api";
@@ -33,6 +41,8 @@ interface SnackItem {
   message: string;
   variant: LustrousSnackVariant;
   action?: LustrousSnackOptions["action"];
+  thumbnail?: LustrousSnackThumbnail;
+  failedThumbnailSrc?: string;
   dismissible: boolean;
   duration: number;
   remaining: number;
@@ -58,6 +68,9 @@ let uid = 0;
  * @fires lustrous-snack-dismiss - `CustomEvent<{ id: string; reason: "timeout" | "action" | "close" | "api" }>` when a notification is removed.
  * @csspart viewport - The fixed top-layer container.
  * @csspart snack - Individual toast surface.
+ * @csspart thumbnail - Optional 40×40 leading decorative thumbnail image.
+ * @cssprop --lustrous-snackbar-top-offset - Top viewport offset for top-anchored stacks (default `0px`).
+ * @cssprop --lustrous-snackbar-bottom-offset - Bottom viewport offset for bottom-anchored stacks (default `0px`).
  */
 @customElement("lustrous-snackbar")
 export class LustrousSnackbar extends LustrousElement {
@@ -78,9 +91,10 @@ export class LustrousSnackbar extends LustrousElement {
         display: flex;
         flex-direction: column-reverse;
         gap: var(--lustrous-space-s);
+        width: auto;
         max-width: 100%;
         padding: var(--lustrous-space-l);
-        bottom: 0;
+        bottom: var(--lustrous-snackbar-bottom-offset);
         inset-inline-start: 0;
         pointer-events: none;
         z-index: var(--lustrous-z-snackbar);
@@ -89,7 +103,7 @@ export class LustrousSnackbar extends LustrousElement {
         display: none;
       }
       :host([position^="top"]) .viewport {
-        top: 0;
+        top: var(--lustrous-snackbar-top-offset);
         bottom: auto;
         flex-direction: column;
       }
@@ -104,6 +118,7 @@ export class LustrousSnackbar extends LustrousElement {
         align-items: center;
         justify-content: space-between;
         gap: var(--lustrous-space-m);
+        width: auto;
         min-width: min(344px, calc(100vw - 32px));
         max-width: min(520px, calc(100vw - 32px));
         min-height: 56px;
@@ -118,6 +133,9 @@ export class LustrousSnackbar extends LustrousElement {
       }
       .snack.has-icon {
         padding-inline-start: var(--lustrous-space-l);
+      }
+      .snack.has-thumbnail {
+        padding-inline-start: var(--lustrous-space-m);
       }
       .snack[data-variant="positive"] {
         background-color: var(--lustrous-color-positive-container);
@@ -137,6 +155,14 @@ export class LustrousSnackbar extends LustrousElement {
         gap: var(--lustrous-space-m);
         flex: 1 1 auto;
         min-width: 0;
+      }
+      .thumbnail {
+        display: block;
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
+        border-radius: var(--lustrous-radius-s);
+        object-fit: cover;
       }
       .icon {
         display: inline-flex;
@@ -162,6 +188,12 @@ export class LustrousSnackbar extends LustrousElement {
         from {
           opacity: 0;
           transform: translateY(8px) scale(0.98);
+        }
+      }
+      @media ${unsafeCSS(breakpoints.mobile)} {
+        .viewport,
+        .snack {
+          width: 100%;
         }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -206,11 +238,15 @@ export class LustrousSnackbar extends LustrousElement {
       message,
       variant,
       action: options.action,
+      thumbnail: options.thumbnail,
       dismissible,
       duration,
       remaining: duration,
       startedAt: 0,
     };
+    for (const s of this.snacks) {
+      if (s.id === id) clearTimeout(s.timer);
+    }
     const rest = this.snacks.filter((s) => s.id !== id);
     while (rest.length >= Math.max(1, this.max)) {
       const dropped = rest.shift()!;
@@ -293,6 +329,12 @@ export class LustrousSnackbar extends LustrousElement {
     void this.updateComplete.then(() => this.raise());
   }
 
+  private markThumbnailFailed(id: string, src: string): void {
+    this.snacks = this.snacks.map((s) =>
+      s.id === id && s.failedThumbnailSrc !== src ? { ...s, failedThumbnailSrc: src } : s,
+    );
+  }
+
   protected override render() {
     const labels = getLustrousLabels();
     return html`<div class="sr-only" role="status" aria-live="polite" aria-atomic="true">${this.politeText}</div>
@@ -303,16 +345,20 @@ export class LustrousSnackbar extends LustrousElement {
         popover="manual"
         role="region"
         aria-label=${this.label || labels.notifications}
+        data-lustrous-snackbar-viewport=""
+        data-position=${this.position}
       >
         ${repeat(
           this.snacks,
           (s) => s.id,
           (s) => {
             const icon = VARIANT_ICON[s.variant];
+            const thumbnailSrc = s.thumbnail?.src?.trim() || "";
+            const showThumbnail = thumbnailSrc.length > 0 && s.failedThumbnailSrc !== thumbnailSrc;
             const buttonVariant = s.variant === "default" ? "tonal" : "bright";
             return html`<div
               part="snack"
-              class="snack ${icon ? "has-icon" : ""}"
+              class="snack ${icon ? "has-icon" : ""} ${showThumbnail ? "has-thumbnail" : ""}"
               data-id=${s.id}
               data-variant=${s.variant}
               @pointerenter=${() => this.pause(s)}
@@ -324,6 +370,18 @@ export class LustrousSnackbar extends LustrousElement {
               }}
             >
               <div class="lead">
+                ${showThumbnail
+                  ? html`<img
+                      part="thumbnail"
+                      class="thumbnail"
+                      src=${thumbnailSrc}
+                      alt=""
+                      aria-hidden="true"
+                      width="40"
+                      height="40"
+                      @error=${() => this.markThumbnailFailed(s.id, thumbnailSrc)}
+                    />`
+                  : nothing}
                 ${icon ? html`<span class="icon">${renderIcon(icon, "s")}</span>` : nothing}
                 <div class="message">${s.message}</div>
               </div>

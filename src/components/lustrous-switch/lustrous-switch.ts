@@ -1,4 +1,4 @@
-import { css, html, nothing, type PropertyValues } from "lit";
+import { css, html, isServer, nothing, type PropertyValues } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import { LustrousCheckBase } from "../lustrous-checkbox/check-base.js";
@@ -11,13 +11,15 @@ export type LustrousSwitchSize = "m" | "s";
  *
  * - Sizes: `m` (52×32, default) and `s` (32×20), both maintaining a minimum 44×44px touch target.
  * - Optional `icon` and `off-icon` thumb glyphs (rendered at size `m`).
+ * - Set `decorative` to render a non-interactive `aria-hidden="true"` `<span>` track for composite
+ *   controls (excluded from form submission, constraint validation, and focus management).
  * - Supports slotted label rows with `supporting-text`, standalone usage via `aria-label`,
  *   `<fieldset disabled>`, form reset, and `forced-colors: active`.
  *
  * @slot - Optional visible label text.
  * @fires lustrous-change - `CustomEvent<{ checked: boolean }>` after user interaction.
  * @fires change - Native-style `change` event (bubbles).
- * @csspart track - The switch `<button role="switch">` track.
+ * @csspart track - The switch `<button role="switch">` track (or `aria-hidden` `<span>` when `decorative` is set).
  * @csspart thumb - The sliding thumb indicator.
  * @csspart label - The slotted label and supporting-text container.
  */
@@ -30,6 +32,9 @@ export class LustrousSwitch extends LustrousCheckBase {
         display: inline-flex;
         vertical-align: middle;
         -webkit-tap-highlight-color: transparent;
+      }
+      :host([decorative]) {
+        pointer-events: none;
       }
       :host([data-has-label]) {
         display: flex;
@@ -85,6 +90,13 @@ export class LustrousSwitch extends LustrousCheckBase {
         min-height: 44px;
         transform: translate(-50%, -50%);
       }
+      .track.decorative {
+        cursor: inherit;
+        pointer-events: none;
+      }
+      .track.decorative::after {
+        content: none;
+      }
       .size-m {
         --_w: 52px;
         --_h: 32px;
@@ -101,7 +113,7 @@ export class LustrousSwitch extends LustrousCheckBase {
         --_thumb: 12px;
         --_thumb-on: 16px;
       }
-      .track[aria-checked="true"] {
+      .track.checked {
         border-color: transparent;
         background-color: var(--lustrous-color-accent);
       }
@@ -122,19 +134,19 @@ export class LustrousSwitch extends LustrousCheckBase {
           background-color 150ms ease;
         pointer-events: none;
       }
-      .track[aria-checked="true"] .layer {
+      .track.checked .layer {
         transform: translateY(-50%) translateX(var(--_shift));
       }
-      .track[aria-checked="true"]:dir(rtl) .layer {
+      .track.checked:dir(rtl) .layer {
         transform: translateY(-50%) translateX(calc(-1 * var(--_shift)));
       }
-      .track:hover:not(:disabled) .layer {
-        background-color: var(--lustrous-color-state-hover);
-      }
-      .track:focus-visible:not(:hover):not(:disabled) .layer {
+      .track:not(.decorative):not(.disabled):focus-visible:not(:hover):not(:active) .layer {
         background-color: var(--lustrous-color-state-focus);
       }
-      .track:active:not(:disabled) .layer {
+      .track:not(.decorative):not(.disabled):hover .layer {
+        background-color: var(--lustrous-color-state-hover);
+      }
+      .track:not(.decorative):not(.disabled):active .layer {
         background-color: var(--lustrous-color-state-pressed);
       }
 
@@ -158,30 +170,43 @@ export class LustrousSwitch extends LustrousCheckBase {
         width: var(--_thumb-on);
         height: var(--_thumb-on);
       }
-      .track[aria-checked="true"] .thumb {
+      .track.checked .thumb {
         background-color: var(--lustrous-color-on-accent);
         color: var(--lustrous-color-accent);
       }
 
-      .track:focus-visible {
-        outline: 2.5px solid var(--lustrous-color-on-surface);
-        outline-offset: 2px;
+      /* Focus ring: ring width + offset, plus 2px compensation for the track border. */
+      .track::before {
+        content: "";
+        position: absolute;
+        inset: calc(-1 * (var(--lustrous-focus-ring-width) + var(--lustrous-focus-ring-offset)) - 2px);
+        border: var(--lustrous-focus-ring-width) solid var(--lustrous-color-on-surface);
+        border-radius: inherit;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 150ms ease-in-out;
+      }
+      .track:focus-visible::before {
+        opacity: 1;
       }
 
-      .track:disabled {
+      .track.disabled {
         cursor: default;
         border-color: var(--lustrous-color-state-disabled);
         background-color: transparent;
       }
-      .track:disabled .thumb {
+      .track.disabled .layer {
+        background-color: transparent;
+      }
+      .track.disabled .thumb {
         background-color: var(--lustrous-color-state-disabled-label);
         color: var(--lustrous-color-surface);
       }
-      .track:disabled[aria-checked="true"] {
+      .track.disabled.checked {
         border-color: transparent;
         background-color: var(--lustrous-color-state-disabled);
       }
-      .track:disabled[aria-checked="true"] .thumb {
+      .track.disabled.checked .thumb {
         background-color: var(--lustrous-color-surface);
         color: var(--lustrous-color-state-disabled-label);
       }
@@ -196,7 +221,7 @@ export class LustrousSwitch extends LustrousCheckBase {
           border-color: ButtonText;
           background-color: Canvas;
         }
-        .track[aria-checked="true"] {
+        .track.checked {
           border-color: Highlight;
           background-color: Canvas;
         }
@@ -206,23 +231,24 @@ export class LustrousSwitch extends LustrousCheckBase {
           color: Canvas;
           forced-color-adjust: none;
         }
-        .track[aria-checked="true"] .thumb {
+        .track.checked .thumb {
           border-color: Highlight;
           background-color: Highlight;
           color: HighlightText;
         }
-        .track:disabled {
+        .track.disabled,
+        .track.disabled.checked {
           border-color: GrayText;
           background-color: Canvas;
         }
-        .track:disabled .thumb,
-        .track:disabled[aria-checked="true"] .thumb {
+        .track.disabled .thumb,
+        .track.disabled.checked .thumb {
           border-color: GrayText;
           background-color: GrayText;
           color: Canvas;
         }
-        .track:focus-visible {
-          outline-color: Highlight;
+        .track::before {
+          border-color: Highlight;
         }
         .is-disabled .text,
         .is-disabled .supporting {
@@ -232,6 +258,8 @@ export class LustrousSwitch extends LustrousCheckBase {
     `,
   ];
 
+  /** Renders a non-interactive `aria-hidden="true"` `<span>` track for composite controls such as toggle menu items. @default false */
+  @property({ type: Boolean, reflect: true }) decorative = false;
   /** Track size (`m` 52×32 or `s` 32×20). @default "m" */
   @property({ reflect: true }) size: LustrousSwitchSize = "m";
   /** Thumb icon shown when checked (size `m` only). */
@@ -240,23 +268,119 @@ export class LustrousSwitch extends LustrousCheckBase {
   @property({ reflect: true, attribute: "off-icon" }) offIcon?: LustrousIconName;
 
   @query("button") private track!: HTMLButtonElement;
+  private readonly arrivedWithShadowRoot = Boolean(this.shadowRoot);
+  private hostFormDisabled = false;
+
+  private static hasUnassignedLightDomLabel(nodes: Iterable<Node>): boolean {
+    for (const n of nodes) {
+      if (n.nodeType === 1) {
+        if (!(n as Element).getAttribute?.("slot")) return true;
+      } else if (n.nodeType === 3 && (n.textContent?.trim() ?? "") !== "") {
+        return true;
+      }
+    }
+    return false;
+  }
 
   protected override get validationAnchor(): HTMLElement | undefined {
     return this.track ?? undefined;
   }
 
+  protected override onSlotChange(e: Event): void {
+    const slot = e.currentTarget as HTMLSlotElement | null;
+    if (!this.isConnected || !slot?.isConnected || slot.getRootNode() !== this.renderRoot) return;
+    super.onSlotChange(e);
+  }
+
+  override formResetCallback(): void {
+    if (this.decorative) return;
+    super.formResetCallback();
+  }
+
+  override formStateRestoreCallback(state: string | File | FormData | null, _mode?: "restore" | "autocomplete"): void {
+    if (this.decorative) return;
+    super.formStateRestoreCallback(state);
+  }
+
+  override formDisabledCallback(disabled: boolean): void {
+    this.hostFormDisabled = disabled;
+    super.formDisabledCallback(this.decorative ? false : disabled);
+  }
+
+  protected override toggleFromUser(): void {
+    if (this.decorative) return;
+    super.toggleFromUser();
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (!isServer && changed.has("decorative")) {
+      super.formDisabledCallback(this.decorative ? false : this.hostFormDisabled);
+      if (
+        this.isConnected &&
+        !this.decorative &&
+        !this.hasAttribute("defer-hydration") &&
+        (this.hasUpdated || !this.arrivedWithShadowRoot) &&
+        this.childNodes &&
+        typeof this.childNodes[Symbol.iterator] === "function"
+      ) {
+        this.hasLabel = LustrousSwitch.hasUnassignedLightDomLabel(this.childNodes);
+      }
+    }
+    if (!isServer) {
+      this.toggleAttribute("data-has-label", !this.decorative && this.hasLabel);
+      this.toggleAttribute("data-disabled", this.isDisabled);
+    }
+  }
+
   protected override updated(changed: PropertyValues): void {
-    super.updated(changed);
-    this.toggleAttribute("data-has-label", this.hasLabel);
+    this.toggleAttribute("data-has-label", !this.decorative && this.hasLabel);
     this.toggleAttribute("data-disabled", this.isDisabled);
+    if (this.decorative) {
+      this.internals?.setFormValue(null);
+      this.internals?.setValidity({});
+      return;
+    }
+    if (
+      !isServer &&
+      this.isConnected &&
+      !this.hasAttribute("defer-hydration") &&
+      (changed.has("decorative") || changed.get("decorative") === true) &&
+      (this.hasUpdated || !this.arrivedWithShadowRoot)
+    ) {
+      const slot = this.renderRoot.querySelector<HTMLSlotElement>("slot:not([name])");
+      if (slot && slot.isConnected && slot.getRootNode() === this.renderRoot && typeof slot.assignedNodes === "function") {
+        const next = slot
+          .assignedNodes({ flatten: true })
+          .some((n) => n.nodeType === 1 || (n.nodeType === 3 && (n.textContent?.trim() ?? "") !== ""));
+        if (next !== this.hasLabel) {
+          this.hasLabel = next;
+        }
+        this.toggleAttribute("data-has-label", this.hasLabel);
+      }
+    }
+    if (changed.has("decorative")) {
+      this.internals?.setFormValue(this.checked ? this.value : null);
+      if (this.required && !this.checked) {
+        this.internals?.setValidity(
+          { valueMissing: true },
+          "Please check this box if you want to proceed.",
+          this.validationAnchor,
+        );
+      } else {
+        this.internals?.setValidity({});
+      }
+      return;
+    }
+    super.updated(changed);
   }
 
   private onTrackClick() {
-    if (!this.isDisabled) this.toggleFromUser();
+    if (!this.decorative && !this.isDisabled) this.toggleFromUser();
   }
 
   private onLabelClick() {
-    if (this.isDisabled) return;
+    if (this.decorative || this.isDisabled) return;
     this.track.focus();
     this.toggleFromUser();
   }
@@ -265,6 +389,23 @@ export class LustrousSwitch extends LustrousCheckBase {
     const canShowIcons = this.size === "m";
     const iconName = canShowIcons ? (this.checked ? this.icon : this.offIcon) : undefined;
     const large = this.checked || (canShowIcons && !!this.offIcon);
+    const trackClasses = [
+      "track",
+      this.decorative ? "decorative" : "",
+      `size-${this.size}`,
+      this.checked ? "checked" : "",
+      this.isDisabled ? "disabled" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const thumb = html`<span class="layer">
+      <span part="thumb" class="thumb ${large ? "large" : ""}">${iconName ? renderIcon(iconName, "xs") : nothing}</span>
+    </span>`;
+
+    if (this.decorative) {
+      return html`<span part="track" class=${trackClasses} aria-hidden="true">${thumb}</span>`;
+    }
+
     const labelId = `${this.uid}-label`;
     const descId = `${this.uid}-desc`;
 
@@ -279,7 +420,7 @@ export class LustrousSwitch extends LustrousCheckBase {
       </span>
       <button
         part="track"
-        class="track size-${this.size}"
+        class=${trackClasses}
         type="button"
         role="switch"
         aria-checked=${this.checked ? "true" : "false"}
@@ -289,9 +430,7 @@ export class LustrousSwitch extends LustrousCheckBase {
         ?disabled=${this.isDisabled}
         @click=${this.onTrackClick}
       >
-        <span class="layer">
-          <span part="thumb" class="thumb ${large ? "large" : ""}">${iconName ? renderIcon(iconName, "xs") : nothing}</span>
-        </span>
+        ${thumb}
       </button>
     </div>`;
   }

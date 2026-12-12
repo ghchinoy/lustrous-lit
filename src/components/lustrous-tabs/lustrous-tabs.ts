@@ -1,11 +1,13 @@
-import { css, html, nothing } from "lit";
+import { css, html, nothing, unsafeCSS } from "lit";
 import { customElement, property, queryAll, state } from "lit/decorators.js";
 import "../../theme/events.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousType } from "../../theme/theme.js";
+import { breakpoints } from "../../theme/tokens.js";
 import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
 
 export type LustrousTabsVariant = "pill" | "underline";
+export type LustrousTabsAlign = "start" | "center";
 
 export interface LustrousTabItem {
   label: string;
@@ -40,6 +42,14 @@ export class LustrousTabs extends LustrousElement {
     css`
       :host {
         display: block;
+        /* Neutralize legacy HTML align attribute mapping to text-align so
+           align="center" does not center slotted tab-panel text. */
+        text-align: inherit;
+      }
+      .list-wrap {
+        display: flex;
+        justify-content: center;
+        width: 100%;
       }
       .list {
         display: flex;
@@ -47,8 +57,13 @@ export class LustrousTabs extends LustrousElement {
         overflow-x: auto;
         overflow-y: hidden;
         scrollbar-width: none;
-        padding: 5px;
-        margin: -5px;
+        padding-block: var(--lustrous-space-s);
+        padding-inline: var(--lustrous-space-s);
+        margin-block: calc(-1 * var(--lustrous-space-s));
+        margin-inline: calc(-1 * var(--lustrous-space-s));
+      }
+      .list.centered {
+        max-width: calc(100% + 2 * var(--lustrous-space-s));
       }
       .list::-webkit-scrollbar {
         display: none;
@@ -64,6 +79,7 @@ export class LustrousTabs extends LustrousElement {
         gap: var(--lustrous-space-xs);
         flex-shrink: 0;
         height: 36px;
+        min-width: 48px;
         padding-inline: var(--lustrous-space-l);
         border-radius: var(--lustrous-radius-full);
         color: var(--lustrous-color-on-surface-variant);
@@ -71,14 +87,21 @@ export class LustrousTabs extends LustrousElement {
         white-space: nowrap;
         ${lustrousType("body-large")}
       }
+      @media ${unsafeCSS(breakpoints.mobile)} {
+        .tab {
+          min-height: 44px;
+        }
+      }
       .tab[aria-selected="true"] {
         background-color: light-dark(var(--lustrous-color-surface-dim), var(--lustrous-color-surface-container-high));
         color: var(--lustrous-color-on-surface);
       }
       :host([variant="underline"]) .list {
         gap: var(--lustrous-space-l);
-        padding: 4px 4px 0;
-        margin: -4px -4px 0;
+        padding-block: var(--lustrous-space-s) 0;
+        padding-inline: var(--lustrous-space-s);
+        margin-block: calc(-1 * var(--lustrous-space-s)) 0;
+        margin-inline: calc(-1 * var(--lustrous-space-s));
         border-bottom: 1px solid var(--lustrous-color-outline-variant);
       }
       :host([variant="underline"]) .tab {
@@ -135,6 +158,8 @@ export class LustrousTabs extends LustrousElement {
   @property() label = "";
   /** Visual style: `pill` (default) or `underline`. @default "pill" */
   @property({ reflect: true }) variant: LustrousTabsVariant = "pill";
+  /** Horizontal alignment of the tab pills within the container (`start` or `center`). @default "start" */
+  @property({ reflect: true }) align: LustrousTabsAlign = "start";
 
   @state() private hasPanels = false;
   @queryAll("button.tab") private buttons!: NodeListOf<HTMLButtonElement>;
@@ -209,33 +234,35 @@ export class LustrousTabs extends LustrousElement {
 
   protected override render() {
     const selected = this.selectedValue;
-    return html`<div
-        part="list"
-        class="list"
-        role="tablist"
-        aria-label=${this.label || nothing}
-        @keydown=${this.onKeydown}
-      >
-        ${this.tabs.map((tab, i) => {
-          const v = this.tabValue(tab, i);
-          const isSelected = v === selected;
-          return html`<button
-            part=${isSelected ? "tab tab-selected" : "tab"}
-            class="tab state-layer focus-ring"
-            role="tab"
-            type="button"
-            id="tab-${i}"
-            aria-selected=${isSelected ? "true" : "false"}
-            aria-controls=${this.hasPanels ? "panel" : nothing}
-            aria-disabled=${tab.disabled ? "true" : nothing}
-            tabindex=${isSelected ? "0" : "-1"}
-            @click=${() => !tab.disabled && this.select(v)}
-          >
-            ${tab.icon ? renderIcon(tab.icon, "xs") : nothing}
-            <span>${tab.label}</span>
-          </button>`;
-        })}
-      </div>
+    const centered = this.align === "center";
+    const tabList = html`<div
+      part="list"
+      class=${centered ? "list centered" : "list"}
+      role="tablist"
+      aria-label=${this.label || nothing}
+      @keydown=${this.onKeydown}
+    >
+      ${this.tabs.map((tab, i) => {
+        const v = this.tabValue(tab, i);
+        const isSelected = v === selected;
+        return html`<button
+          part=${isSelected ? "tab tab-selected" : "tab"}
+          class="tab state-layer focus-ring"
+          role="tab"
+          type="button"
+          id="tab-${i}"
+          aria-selected=${isSelected ? "true" : "false"}
+          aria-controls=${this.hasPanels ? "panel" : nothing}
+          aria-disabled=${tab.disabled ? "true" : nothing}
+          tabindex=${isSelected ? "0" : "-1"}
+          @click=${() => !tab.disabled && this.select(v)}
+        >
+          ${tab.icon ? renderIcon(tab.icon, "xs") : nothing}
+          <span>${tab.label}</span>
+        </button>`;
+      })}
+    </div>`;
+    return html`${centered ? html`<div class="list-wrap">${tabList}</div>` : tabList}
       ${this.hasPanels && selected !== undefined
         ? html`<div
             part="panel"

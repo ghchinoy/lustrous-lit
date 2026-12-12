@@ -95,4 +95,17 @@ describe("lustrous-segmented-control", () => {
     expect(getComputedStyle(el.shadowRoot!.querySelector(".track")!).height).toBe("32px");
     await setViewport(1200, 800);
   });
+
+  it("suppresses ::after overlay on selected segments and keeps forced-colors track border", async () => {
+    const el = await make("grid");
+    const rules = el.shadowRoot!.adoptedStyleSheets.flatMap((s) => [...s.cssRules].map((r) => r.cssText)).join("\n").toLowerCase();
+    expect(rules).toContain("forced-colors: active");
+    expect(rules).toContain("1px solid canvastext");
+    expect(rules).toMatch(/\.seg\[aria-selected="true"\]:hover::after/);
+    expect(rules).toMatch(/\.seg\[aria-selected="true"\]:active::after/);
+    const selected = tabs(el)[0]!;
+    const after = getComputedStyle(selected, "::after");
+    expect(after.content).toBe("none");
+    expect(after.opacity).toBe("0");
+  });
 });

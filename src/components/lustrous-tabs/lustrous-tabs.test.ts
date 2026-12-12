@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
-import { css, fixture } from "../../test/fixture.js";
+import { css, fixture, setViewport } from "../../test/fixture.js";
 import "./lustrous-tabs.js";
 import type { LustrousTabs } from "./lustrous-tabs.js";
 
@@ -21,6 +21,8 @@ const tabs = (el: LustrousTabs) => [...el.shadowRoot!.querySelectorAll<HTMLButto
 const panel = (el: LustrousTabs) => el.shadowRoot!.querySelector<HTMLElement>("[role=tabpanel]");
 
 describe("lustrous-tabs", () => {
+  beforeEach(() => setViewport(1200, 800));
+
   it("renders a labelled tablist selecting the first enabled tab and linking its tabpanel", async () => {
     const el = await make();
     expect(el.shadowRoot!.querySelector("[role=tablist]")!.getAttribute("aria-label")).toBe("Sections");
@@ -68,5 +70,109 @@ describe("lustrous-tabs", () => {
     tabs(el)[1].click();
     await el.updateComplete;
     expect(el.value).toBe("billing");
+  });
+
+  it("pads the tab list with space-s bleed and enforces 48px min-width and 44px mobile min-height", async () => {
+    await setViewport(1200, 800);
+    try {
+      const el = await fixture<LustrousTabs>(`<lustrous-tabs label="Short tabs"></lustrous-tabs>`);
+      el.tabs = [
+        { value: "a", label: "A" },
+        { value: "b", label: "B" },
+      ];
+      await el.updateComplete;
+      const list = el.shadowRoot!.querySelector<HTMLElement>("[part=list]")!;
+      expect(css(list, "padding-top")).toBe("8px");
+      expect(css(list, "padding-left")).toBe("8px");
+      expect(css(list, "margin-top")).toBe("-8px");
+      expect(css(list, "margin-left")).toBe("-8px");
+      const first = tabs(el)[0];
+      expect(css(first, "min-width")).toBe("48px");
+      expect(first.getBoundingClientRect().width).toBeGreaterThanOrEqual(48);
+
+      await setViewport(400, 800);
+      await expect.poll(() => css(first, "min-height")).toBe("44px");
+      expect(first.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    } finally {
+      await setViewport(1200, 800);
+    }
+  });
+
+  it("centers tabs with align='center', caps overflowing list width, and neutralizes legacy HTML align text-align inheritance", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div style="width: 500px; text-align: start">
+        <lustrous-tabs align="center" label="Modes">
+          <p id="panel-text" slot="voice">Panel copy stays start-aligned</p>
+          <p slot="video">Video</p>
+        </lustrous-tabs>
+      </div>
+    `);
+    const el = wrap.querySelector<LustrousTabs>("lustrous-tabs")!;
+    el.tabs = [
+      { value: "voice", label: "Voice" },
+      { value: "video", label: "Video" },
+    ];
+    await el.updateComplete;
+
+    expect(el.align).toBe("center");
+    expect(el.getAttribute("align")).toBe("center");
+    expect(css(el, "text-align")).not.toBe("center");
+    expect(css(wrap.querySelector<HTMLElement>("#panel-text")!, "text-align")).not.toBe("center");
+
+    const hostRect = el.getBoundingClientRect();
+    const firstRect = tabs(el)[0].getBoundingClientRect();
+    const lastRect = tabs(el)[1].getBoundingClientRect();
+    const leftGap = firstRect.left - hostRect.left;
+    const rightGap = hostRect.right - lastRect.right;
+    expect(leftGap).toBeGreaterThan(50);
+    expect(Math.abs(leftGap - rightGap)).toBeLessThan(2);
+
+    const narrow = await fixture<HTMLElement>(
+      `<div style="width: 220px"><lustrous-tabs align="center" label="Many"></lustrous-tabs></div>`,
+    );
+    const nEl = narrow.querySelector<LustrousTabs>("lustrous-tabs")!;
+    nEl.tabs = ["Keyboards", "Mice", "Monitors", "Headsets", "Webcams"].map((label) => ({ label }));
+    await nEl.updateComplete;
+    const nList = nEl.shadowRoot!.querySelector<HTMLElement>("[part=list]")!;
+    expect(nList.scrollWidth).toBeGreaterThan(nList.clientWidth);
+    expect(Math.abs(nList.getBoundingClientRect().width - (220 + 16))).toBeLessThan(2);
+    expect(Math.abs(tabs(nEl)[0].getBoundingClientRect().left - nEl.getBoundingClientRect().left)).toBeLessThan(2);
+  });
+
+  it("synchronizes ArrowLeft and ArrowRight navigation for explicit dir='rtl' and dir='ltr' overrides", async () => {
+    const rtl = await fixture<LustrousTabs>(`<lustrous-tabs dir="rtl" label="RTL tabs"></lustrous-tabs>`);
+    rtl.tabs = [
+      { value: "one", label: "One" },
+      { value: "two", label: "Two" },
+      { value: "three", label: "Three" },
+    ];
+    await rtl.updateComplete;
+    expect(tabs(rtl)[0].getBoundingClientRect().left).toBeGreaterThan(tabs(rtl)[1].getBoundingClientRect().left);
+    tabs(rtl)[0].focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await rtl.updateComplete;
+    expect(rtl.value).toBe("two");
+    await userEvent.keyboard("{ArrowRight}");
+    await rtl.updateComplete;
+    expect(rtl.value).toBe("one");
+
+    const ltrInRtlWrap = await fixture<HTMLElement>(
+      `<div dir="rtl"><lustrous-tabs dir="ltr" label="LTR override"></lustrous-tabs></div>`,
+    );
+    const ltr = ltrInRtlWrap.querySelector<LustrousTabs>("lustrous-tabs")!;
+    ltr.tabs = [
+      { value: "one", label: "One" },
+      { value: "two", label: "Two" },
+      { value: "three", label: "Three" },
+    ];
+    await ltr.updateComplete;
+    expect(tabs(ltr)[0].getBoundingClientRect().left).toBeLessThan(tabs(ltr)[1].getBoundingClientRect().left);
+    tabs(ltr)[0].focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await ltr.updateComplete;
+    expect(ltr.value).toBe("two");
+    await userEvent.keyboard("{ArrowLeft}");
+    await ltr.updateComplete;
+    expect(ltr.value).toBe("one");
   });
 });

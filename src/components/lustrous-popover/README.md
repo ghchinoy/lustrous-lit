@@ -31,7 +31,8 @@ Unified top-layer anchored interactive popover and hover card. Combines directio
 | `primary-action` | `string` | `""` | Accent action button label. |
 | `secondary-action` | `string` | `""` | Secondary action button label. |
 | `open-on-hover` | `boolean` | `false` | Also opens on pointer hover after `delay` ms without stealing focus. |
-| `close-label` | `string` | `""` | Adds a close icon button and enables modal focus trapping + sibling `inert` lock on click-opened popovers. |
+| `close-label` | `string` | `""` | Adds a close icon button and enables modal focus trapping + sibling `inert` lock on click-opened popovers (exempting `<lustrous-snackbar>` viewports and their ancestors). |
+| `interactive` | `boolean` | `true` | Set `interactive="false"` for passive coachmarks (`pointer-events: none`, `popover="manual"`, `aria-hidden="true"`, non-modal, no `role="dialog"`, no focus steal/restore, and no close button). |
 | `mobile-drawer` | `boolean` | `false` | Renders as `<lustrous-bottom-sheet>` at `<= 768px`. |
 
 ## Events

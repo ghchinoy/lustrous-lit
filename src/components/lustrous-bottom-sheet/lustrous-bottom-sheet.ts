@@ -1,7 +1,9 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
+import { prefersReducedMotion } from "../../internal/motion.js";
 import "../../theme/events.js";
 import { LustrousModal } from "../lustrous-modal/lustrous-modal.js";
+import { reconnectProseScopes } from "../lustrous-prose-text/lustrous-prose-text.js";
 import "../lustrous-scrollable-box/lustrous-scrollable-box.js";
 import type { LustrousScrollableBoxScrim } from "../lustrous-scrollable-box/lustrous-scrollable-box.js";
 
@@ -14,9 +16,9 @@ const SWIPE_THRESHOLD = 80;
  * `<lustrous-bottom-sheet>` — Mobile-first modal sheet rising from the bottom edge.
  *
  * Extends `<lustrous-modal>` (native `<dialog>.showModal()`, top-layer scrim, focus
- * containment, background scroll lock, layered Escape coordination, and focus restoration)
- * and adds snap points (`0.5` peek and `1` full height) plus pointer drag-to-expand and
- * swipe-to-close on the grab handle.
+ * containment, background scroll lock, layered Escape coordination, enter/exit transitions,
+ * and focus restoration) and adds snap points (`0.5` peek and `1` full height) plus pointer
+ * drag-to-expand and swipe-to-close on the grab handle.
  *
  * @slot - Sheet body content.
  * @slot header - Optional fixed header rendered above the scrollable body.
@@ -24,6 +26,7 @@ const SWIPE_THRESHOLD = 80;
  * @slot trigger - Optional trigger element that opens the sheet on click.
  * @fires lustrous-close-request - `CustomEvent<{ reason: "swipe" | "escape" | "scrim" }>` (cancelable).
  * @fires lustrous-toggle - `CustomEvent<{ open: boolean }>` after opening or closing.
+ * @fires lustrous-open-change-complete - `CustomEvent<{ open: boolean }>` after enter or exit transitions settle.
  * @csspart dialog - The native `<dialog>`.
  * @csspart viewport - The bottom-aligned viewport wrapper.
  * @csspart sheet - The sheet surface.
@@ -41,7 +44,10 @@ export class LustrousBottomSheet extends LustrousModal {
         align-items: flex-end;
         padding: 0;
       }
-      dialog[open] .viewport {
+      dialog[open] .viewport,
+      dialog[data-ending-style] .viewport,
+      :host([full-screen]) dialog[open] .viewport,
+      :host([full-screen]) dialog[data-ending-style] .viewport {
         animation: none;
       }
       .sheet {
@@ -64,11 +70,36 @@ export class LustrousBottomSheet extends LustrousModal {
       dialog[open] .sheet.entering {
         animation: lustrous-sheet-up var(--lustrous-duration-medium300) var(--lustrous-easing-standard);
       }
+      dialog[data-ending-style] .sheet {
+        transform: translateY(100%);
+        transition: transform var(--lustrous-duration-medium300) var(--lustrous-easing-standard-neutral);
+        pointer-events: none;
+      }
       .sheet.dragging {
         transition: none;
       }
+      /* Leave resting vertical overflow visible so upward-opening footer popups
+         are not clipped on short sheets; .content clips the scrollable body. */
+      .sheet-scroll {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        overscroll-behavior-y: contain;
+      }
+      .content {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        overflow: hidden;
+        overscroll-behavior-y: contain;
+      }
       .handle {
         display: flex;
+        flex-shrink: 0;
         justify-content: center;
         padding: var(--lustrous-space-m) 0 var(--lustrous-space-xs);
         touch-action: none;
@@ -82,7 +113,10 @@ export class LustrousBottomSheet extends LustrousModal {
       }
       .header,
       .footer {
+        display: flex;
+        flex-direction: column;
         flex-shrink: 0;
+        width: 100%;
         padding: 0 var(--lustrous-space-l);
       }
       .header {
@@ -101,15 +135,27 @@ export class LustrousBottomSheet extends LustrousModal {
         flex-direction: column;
         flex: 1 1 auto;
         min-height: 0;
-        padding: 0 var(--lustrous-space-l) var(--lustrous-space-l);
-        overflow-y: hidden;
+        width: 100%;
         overscroll-behavior-y: contain;
       }
-      .body-scroll {
-        padding: 0;
+      .body-custom {
+        position: relative;
+        overflow: hidden;
+        padding: 0 var(--lustrous-space-l) var(--lustrous-space-l);
       }
-      .sheet.expanded .body:not(.body-scroll) {
-        overflow-y: auto;
+      @media (max-height: 480px) {
+        .sheet {
+          max-height: calc(100dvh - 8px);
+        }
+      }
+      @media (max-height: 400px) {
+        .sheet-scroll.short-scroll {
+          overflow-y: auto;
+        }
+        .content.short-scroll,
+        .body.short-scroll {
+          flex-shrink: 0;
+        }
       }
       @keyframes lustrous-sheet-up {
         from {
@@ -117,7 +163,8 @@ export class LustrousBottomSheet extends LustrousModal {
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .sheet {
+        .sheet,
+        dialog[data-ending-style] .sheet {
           transition: none;
         }
         dialog[open] .sheet.entering {
@@ -149,12 +196,13 @@ export class LustrousBottomSheet extends LustrousModal {
   /** Wraps default slot body content in `<lustrous-scrollable-box>`. Set `scrollable="false"` to manage scrolling manually. @default true */
   @property({
     reflect: true,
-    converter: { fromAttribute: (v) => v !== "false", toAttribute: (v) => (v ? "" : "false") },
+    converter: { fromAttribute: (v: string | null) => v !== "false", toAttribute: (v: boolean) => (v ? null : "false") },
   })
   scrollable = true;
 
   /** Edge scrim fade applied to `<lustrous-scrollable-box>` when `scrollable` is true. @default "both" */
-  @property({ reflect: true, attribute: "body-scrim" }) bodyScrim: LustrousScrollableBoxScrim = "both";
+  @property({ reflect: true, attribute: "body-scrim" }) bodyScrim: LustrousScrollableBoxScrim | "true" | "false" =
+    "both";
 
   @query(".sheet") private sheet!: HTMLElement;
   @state() private entering = false;
@@ -172,17 +220,58 @@ export class LustrousBottomSheet extends LustrousModal {
     if (!this.label) this.label = "Bottom sheet";
   }
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    if (this.children) {
-      this.hasHeader = [...this.children].some((c) => c.getAttribute("slot") === "header");
-      this.hasFooter = [...this.children].some((c) => c.getAttribute("slot") === "footer");
+  protected override getEnterDurationMs(): number {
+    return prefersReducedMotion() ? 0 : 300;
+  }
+
+  protected override getExitDurationMs(): number {
+    return prefersReducedMotion() ? 0 : 300;
+  }
+
+  protected override onCloseComplete(): void {
+    super.onCloseComplete();
+    if (!this.open) {
+      this.expanded = this.defaultSnapPoint === 1;
     }
   }
 
+  private clearEnterTimer(): void {
+    if (this.enterTimer !== undefined) {
+      clearTimeout(this.enterTimer);
+      this.enterTimer = undefined;
+    }
+  }
+
+  private onHeaderSlotChange = (e: Event): void => {
+    const slot = e.currentTarget as HTMLSlotElement | null;
+    if (!this.isConnected || !slot?.isConnected || slot.getRootNode() !== this.renderRoot) return;
+    const assigned = slot.assignedElements({ flatten: true });
+    this.hasHeader = assigned.length > 0;
+    reconnectProseScopes(assigned);
+  };
+
+  private onFooterSlotChange = (e: Event): void => {
+    const slot = e.currentTarget as HTMLSlotElement | null;
+    if (!this.isConnected || !slot?.isConnected || slot.getRootNode() !== this.renderRoot) return;
+    const assigned = slot.assignedElements({ flatten: true });
+    this.hasFooter = assigned.length > 0;
+    reconnectProseScopes(assigned);
+  };
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.hasHeader = Boolean(this.querySelector?.(":scope > [slot=header]"));
+    this.hasFooter = Boolean(this.querySelector?.(":scope > [slot=footer]"));
+  }
+
   override disconnectedCallback(): void {
+    this.clearEnterTimer();
+    this.entering = false;
+    this.dragging = false;
+    if (!this.open && this.exiting) {
+      this.expanded = this.defaultSnapPoint === 1;
+    }
     super.disconnectedCallback();
-    clearTimeout(this.enterTimer);
     this.ro?.disconnect();
   }
 
@@ -205,8 +294,10 @@ export class LustrousBottomSheet extends LustrousModal {
       this.entering = true;
       if (this.defaultSnapPoint === 1) this.expanded = true;
     }
+    // Each open resets to its default snap point in onCloseComplete() once the exit finishes.
     if (changed.has("open") && !this.open && changed.get("open")) {
-      this.expanded = this.defaultSnapPoint === 1;
+      this.entering = false;
+      this.dragging = false;
     }
   }
 
@@ -214,13 +305,14 @@ export class LustrousBottomSheet extends LustrousModal {
     const opening = changed.has("open") && this.open;
     super.updated(changed);
     if (opening) {
+      this.clearEnterTimer();
       this.ro ??= new ResizeObserver(() => {
         if (!this.dragging) this.applyY(this.restingY());
       });
       this.ro.observe(this.sheet);
       this.applyY(this.restingY());
-      clearTimeout(this.enterTimer);
       this.enterTimer = setTimeout(() => {
+        this.enterTimer = undefined;
         this.entering = false;
       }, 320);
     }
@@ -228,13 +320,13 @@ export class LustrousBottomSheet extends LustrousModal {
       this.applyY(this.restingY());
     }
     if (changed.has("open") && !this.open) {
-      clearTimeout(this.enterTimer);
+      this.clearEnterTimer();
       this.ro?.disconnect();
     }
   }
 
   private onPointerDownHandle(e: PointerEvent): void {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || !this.open || this.exiting) return;
     this.dragging = true;
     this.dragStartY = e.clientY;
     this.dragBaseY = this.restingY();
@@ -270,6 +362,7 @@ export class LustrousBottomSheet extends LustrousModal {
   }
 
   private swipeClose(): void {
+    if (!this.open || this.exiting) return;
     const ev = new CustomEvent("lustrous-close-request", {
       detail: { reason: "swipe" },
       bubbles: true,
@@ -289,12 +382,15 @@ export class LustrousBottomSheet extends LustrousModal {
     ]
       .filter(Boolean)
       .join(" ");
+    const shortScroll = this.scrollable && this.expanded ? "short-scroll" : "";
     return html`<slot name="trigger" @slotchange=${this.onTriggerSlotChange}></slot>
       <dialog
         part="dialog"
+        role=${this.dialogRole}
         tabindex="-1"
-        aria-modal="true"
+        aria-modal=${this.open ? "true" : nothing}
         data-lustrous-shortcut-scope=""
+        data-lustrous-prose-direction-reset=""
         aria-label=${this.label || nothing}
         @cancel=${this.onCancel}
         @close=${this.onNativeClose}
@@ -314,32 +410,29 @@ export class LustrousBottomSheet extends LustrousModal {
             >
               <span></span>
             </div>
-            <div part="header" class="header" ?hidden=${!this.hasHeader}>
-              <slot
-                name="header"
-                @slotchange=${(e: Event) => {
-                  this.hasHeader = (e.target as HTMLSlotElement).assignedNodes().length > 0;
-                }}
-              ></slot>
-            </div>
-            ${this.scrollable
-              ? html`<lustrous-scrollable-box
-                  part="body"
-                  class="body body-scroll"
-                  overflow-y=${this.expanded ? "auto" : "hidden"}
-                  padding-inline="l"
-                  padding-bottom=${this.hasFooter ? "none" : "l"}
-                  scrim=${this.bodyScrim}
-                  ><slot></slot
-                ></lustrous-scrollable-box>`
-              : html`<div part="body" class="body"><slot></slot></div>`}
-            <div part="footer" class="footer" ?hidden=${!this.hasFooter}>
-              <slot
-                name="footer"
-                @slotchange=${(e: Event) => {
-                  this.hasFooter = (e.target as HTMLSlotElement).assignedNodes().length > 0;
-                }}
-              ></slot>
+            <div class="sheet-scroll ${shortScroll}">
+              <div part="header" class="header" ?hidden=${!this.hasHeader}>
+                <slot name="header" @slotchange=${this.onHeaderSlotChange}></slot>
+              </div>
+              <div class="content ${shortScroll}">
+                ${this.scrollable
+                  ? html`<lustrous-scrollable-box
+                      part="body"
+                      class="body ${shortScroll}"
+                      scrim=${this.bodyScrim}
+                      overflow-y=${this.expanded ? "auto" : "hidden"}
+                      overflow-x="hidden"
+                      padding-inline="l"
+                      padding-bottom=${this.hasFooter ? "none" : "l"}
+                      ><slot @slotchange=${this.onDefaultSlotChange}></slot
+                    ></lustrous-scrollable-box>`
+                  : html`<div part="body" class="body body-custom">
+                      <slot @slotchange=${this.onDefaultSlotChange}></slot>
+                    </div>`}
+              </div>
+              <div part="footer" class="footer" ?hidden=${!this.hasFooter}>
+                <slot name="footer" @slotchange=${this.onFooterSlotChange}></slot>
+              </div>
             </div>
           </div>
         </div>

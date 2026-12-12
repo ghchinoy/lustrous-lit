@@ -69,6 +69,8 @@ export class LustrousIconButton extends LustrousButtonBase {
   @property({ reflect: true, attribute: "collapsed-direction" }) collapsedDirection: LustrousChevronDirection = "down";
   @property({ reflect: true }) variant: LustrousIconButtonVariant = "on-surface";
   @property({ reflect: true }) size: LustrousIconButtonSize = "m";
+  /** Render the icon filled when a filled glyph variant exists; unmapped icons fall back to stroked paths. */
+  @property({ type: Boolean, reflect: true, attribute: "icon-filled" }) iconFilled = false;
   @property({ type: Boolean, reflect: true }) muted = false;
   @property({ type: Boolean, reflect: true }) badge = false;
 
@@ -88,7 +90,7 @@ export class LustrousIconButton extends LustrousButtonBase {
       `variant-${this.variant} size-${this.size} ${this.muted ? "muted" : ""} ${this.stateClasses()}`,
       html`${this.expanded !== undefined
         ? renderChevron(this.expanded, ICON_SIZE[this.size], this.collapsedDirection)
-        : renderIcon(this.icon, ICON_SIZE[this.size])}${this.badge
+        : renderIcon(this.icon, ICON_SIZE[this.size], undefined, this.iconFilled)}${this.badge
         ? html`<lustrous-badge-indicator class="badge" part="badge"></lustrous-badge-indicator>`
         : nothing}`,
     );

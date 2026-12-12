@@ -1,6 +1,7 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { lustrousSrOnly } from "../../internal/a11y.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousType } from "../../theme/theme.js";
 import { lustrousChevronStyles } from "../lustrous-chevron-icon/lustrous-chevron-icon.js";
@@ -22,6 +23,7 @@ export const lustrousButtonStyles = [
   lustrousBase,
   lustrousFocusRing,
   lustrousStateLayer,
+  lustrousSrOnly,
   css`
     :host {
       display: inline-flex;
@@ -37,6 +39,7 @@ export const lustrousButtonStyles = [
       justify-content: center;
       gap: var(--lustrous-space-s);
       width: 100%;
+      min-width: 0;
       border-radius: var(--lustrous-radius-m);
       cursor: pointer;
       user-select: none;
@@ -49,6 +52,9 @@ export const lustrousButtonStyles = [
         border-color 180ms ease,
         color 180ms ease;
       ${lustrousType("body-medium-emphasized")}
+    }
+    .btn ::slotted(*) {
+      min-width: 0;
     }
     .shape-pill {
       border-radius: var(--lustrous-radius-full);
@@ -104,29 +110,34 @@ export const lustrousButtonStyles = [
       color: var(--lustrous-color-on-accent-container);
     }
 
-    .btn.muted:not(.disabled) {
+    .btn.muted:not(.disabled):not(.aria-disabled) {
       color: var(--lustrous-text-muted);
     }
 
-    .btn.disabled {
+    .btn:is(.disabled, .aria-disabled) {
       --lustrous-text-muted: var(--lustrous-color-state-disabled-label);
       cursor: default;
-      pointer-events: none;
       color: var(--lustrous-color-state-disabled-label);
       box-shadow: none;
     }
-    .btn.disabled.variant-primary,
-    .btn.disabled.variant-accent,
-    .btn.disabled.variant-tonal,
-    .btn.disabled.variant-bright,
-    .btn.disabled.selected {
+    .btn.disabled {
+      pointer-events: none;
+    }
+    .btn.aria-disabled:not(:disabled):focus-visible::after {
+      background-color: var(--lustrous-color-state-focus);
+      opacity: 1;
+    }
+    .btn:is(.disabled, .aria-disabled):is(.variant-primary, .variant-accent, .variant-tonal, .variant-bright, .selected) {
       background-color: var(--lustrous-color-state-disabled);
     }
-    .btn.disabled.variant-outline {
+    .btn:is(.disabled, .aria-disabled).variant-outline {
       border-color: var(--lustrous-color-state-disabled);
     }
 
     @media (forced-colors: active) {
+      .variant-primary.focus-ring:focus-visible {
+        outline-color: Highlight;
+      }
       .btn::before {
         content: "";
         position: absolute;
@@ -138,16 +149,17 @@ export const lustrousButtonStyles = [
       .btn.selected {
         background-color: Highlight;
         color: HighlightText;
+        forced-color-adjust: none;
       }
       .btn.selected::before {
         border-color: Highlight;
       }
-      .btn.disabled,
-      .btn.disabled.selected {
+      .btn:is(.disabled, .aria-disabled),
+      .btn:is(.disabled, .aria-disabled).selected {
         background-color: Canvas;
         color: GrayText;
       }
-      .btn.disabled::before {
+      .btn:is(.disabled, .aria-disabled)::before {
         border-color: GrayText;
       }
     }
@@ -155,7 +167,7 @@ export const lustrousButtonStyles = [
   lustrousChevronStyles,
 ];
 
-const FORWARDED_ARIA = ["aria-label", "aria-expanded", "aria-haspopup"] as const;
+const FORWARDED_ARIA = ["aria-label", "aria-expanded", "aria-haspopup", "aria-disabled"] as const;
 
 /**
  * Base class for `lustrous-button`, `lustrous-icon-button`, and togglable variants:
@@ -181,6 +193,9 @@ export class LustrousButtonBase extends LustrousElement {
     },
   })
   expanded?: boolean;
+  /** Accessible description forwarded to the inner focusable control via a shadow-local `aria-describedby` span. */
+  @property({ attribute: "aria-description", reflect: true })
+  override ariaDescription: string | null = null;
 
   protected readonly internals: ElementInternals | undefined =
     typeof this.attachInternals === "function" ? this.attachInternals() : undefined;
@@ -196,6 +211,16 @@ export class LustrousButtonBase extends LustrousElement {
 
   protected get label(): string | null {
     return this.getAttribute("aria-label");
+  }
+
+  /** Whether the host carries `aria-disabled="true"` (visually disabled yet focusable and hoverable). */
+  protected get isAriaDisabled(): boolean {
+    return this.getAttribute("aria-disabled") === "true";
+  }
+
+  /** Whether the control is disabled natively or via `aria-disabled="true"`. */
+  protected get isVisuallyDisabled(): boolean {
+    return this.disabled || this.isAriaDisabled;
   }
 
   get form(): HTMLFormElement | null {
@@ -219,6 +244,10 @@ export class LustrousButtonBase extends LustrousElement {
       e.stopImmediatePropagation();
       return;
     }
+    if (this.isAriaDisabled) {
+      e.preventDefault();
+      return;
+    }
     this.activate(e);
   }
 
@@ -226,38 +255,51 @@ export class LustrousButtonBase extends LustrousElement {
     return undefined;
   }
 
+  /** Extra shadow-local IDs for the inner control's `aria-describedby` (merged with `aria-description`). */
+  protected buttonAriaDescribedBy(): string | undefined {
+    return undefined;
+  }
+
   protected renderControl(classes: string, content: TemplateResult): TemplateResult {
-    const cls = `btn focus-ring state-layer ${classes} ${this.disabled ? "disabled" : ""}`;
+    const disabledCls = this.disabled ? "disabled" : this.isAriaDisabled ? "aria-disabled" : "";
+    const cls = `btn focus-ring state-layer ${classes} ${disabledCls}`;
+    const desc = (this.ariaDescription ?? this.getAttribute("aria-description"))?.trim() || "";
+    const descSpan = desc ? html`<span id="btn-desc" class="sr-only">${desc}</span>` : nothing;
+    const describedByParts = [this.buttonAriaDescribedBy()?.trim(), desc ? "btn-desc" : undefined].filter(Boolean);
+    const describedBy = describedByParts.length ? describedByParts.join(" ") : nothing;
     if (this.href) {
       return html`<a
-        part="button"
-        class=${cls}
-        href=${ifDefined(this.disabled ? undefined : this.href)}
-        target=${ifDefined(this.target)}
-        rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
-        download=${ifDefined(this.download)}
-        role=${this.disabled ? "link" : nothing}
-        aria-disabled=${this.disabled ? "true" : nothing}
-        aria-label=${this.label || nothing}
-        tabindex=${this.disabled ? "-1" : nothing}
-        @click=${this.handleClick}
-        >${content}</a
-      >`;
+          part="button"
+          class=${cls}
+          href=${ifDefined(this.disabled ? undefined : this.href)}
+          target=${ifDefined(this.target)}
+          rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
+          download=${ifDefined(this.download)}
+          role=${this.disabled ? "link" : nothing}
+          aria-disabled=${this.disabled || this.isAriaDisabled ? "true" : (this.getAttribute("aria-disabled") ?? nothing)}
+          aria-label=${this.label || nothing}
+          aria-describedby=${describedBy}
+          tabindex=${this.disabled ? "-1" : nothing}
+          @click=${this.handleClick}
+          >${content}</a
+        >${descSpan}`;
     }
     return html`<button
-      part="button"
-      class=${cls}
-      type="button"
-      ?disabled=${this.disabled}
-      aria-label=${this.label || nothing}
-      aria-pressed=${ifDefined(this.buttonAriaPressed())}
-      aria-expanded=${ifDefined(
-        this.expanded !== undefined ? String(this.expanded) : (this.getAttribute("aria-expanded") ?? undefined),
-      )}
-      aria-haspopup=${ifDefined(this.getAttribute("aria-haspopup") ?? undefined)}
-      @click=${this.handleClick}
-    >
-      ${content}
-    </button>`;
+        part="button"
+        class=${cls}
+        type="button"
+        ?disabled=${this.disabled}
+        aria-disabled=${this.disabled ? (this.isAriaDisabled ? "true" : nothing) : (this.getAttribute("aria-disabled") ?? nothing)}
+        aria-label=${this.label || nothing}
+        aria-describedby=${describedBy}
+        aria-pressed=${ifDefined(this.buttonAriaPressed())}
+        aria-expanded=${ifDefined(
+          this.expanded !== undefined ? String(this.expanded) : (this.getAttribute("aria-expanded") ?? undefined),
+        )}
+        aria-haspopup=${ifDefined(this.getAttribute("aria-haspopup") ?? undefined)}
+        @click=${this.handleClick}
+      >
+        ${content}</button
+      >${descSpan}`;
   }
 }

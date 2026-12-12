@@ -1,11 +1,19 @@
 import { afterEach, describe, expect, it } from "vitest";
+import "../components/lustrous-box/lustrous-box.js";
 import { css, fixture, setViewport } from "../test/fixture.js";
 import {
+  breakpoints,
   darkColors,
   DEFAULT_LUSTROUS_LABELS,
+  focusRing,
   getLustrousLabels,
   installLustrousTheme,
   lightColors,
+  lustrousFocusRing,
+  lustrousIconStyles,
+  lustrousStateLayer,
+  lustrousThemeCssText,
+  menuCompactItem,
   readLustrousThemePreference,
   resolveLustrousTheme,
   setLustrousLabels,
@@ -135,5 +143,68 @@ describe("Lustrous theme & tokens", () => {
     expect(getLustrousLabels().dismiss).toBe("Dismiss");
     setLustrousLabels();
     expect(getLustrousLabels()).toEqual(DEFAULT_LUSTROUS_LABELS);
+  });
+
+  it("emits focusRing, menuCompactItem, aboveMobile, and component layout tokens in lustrousThemeCssText", () => {
+    expect(breakpoints.aboveMobile).toBe("(width > 768px)");
+    expect(focusRing).toEqual({ width: "2.5px", offset: "2px", "inset-offset": "-2.5px" });
+    expect(menuCompactItem).toEqual({
+      labelSize: "13px",
+      labelLineHeight: "17px",
+      paddingInline: "8px",
+      contentGap: "8px",
+      badgePaddingInline: "8px",
+    });
+
+    for (const [k, v] of Object.entries(focusRing)) {
+      expect(lustrousThemeCssText).toContain(`--lustrous-focus-ring-${k}: ${v};`);
+    }
+    expect(lustrousThemeCssText).toContain("--lustrous-link-underline-color: currentColor;");
+    expect(lustrousThemeCssText).toContain("--lustrous-link-underline-thickness: 0.08em;");
+    expect(lustrousThemeCssText).toContain("--lustrous-snackbar-top-offset: 0px;");
+    expect(lustrousThemeCssText).toContain("--lustrous-snackbar-bottom-offset: 0px;");
+    expect(lustrousThemeCssText).toContain("--lustrous-tooltip-max-width: 200px;");
+    expect(lustrousThemeCssText).toContain("--lustrous-menu-compact-label-size: 13px;");
+    expect(lustrousThemeCssText).toContain("--lustrous-menu-compact-label-line-height: 17px;");
+    expect(lustrousThemeCssText).toContain("--lustrous-menu-compact-padding-inline: 8px;");
+    expect(lustrousThemeCssText).toContain("--lustrous-menu-compact-content-gap: 8px;");
+    expect(lustrousThemeCssText).toContain("--lustrous-menu-compact-badge-padding-inline: 8px;");
+
+    expect(lustrousFocusRing.cssText).toContain("var(--lustrous-focus-ring-width)");
+    expect(lustrousFocusRing.cssText).toContain("var(--lustrous-focus-ring-offset)");
+    expect(lustrousFocusRing.cssText).not.toMatch(/var\(--lustrous-[^,)]*,/);
+
+    expect(lustrousIconStyles.cssText).toContain("svg.lustrous-icon-inline-end");
+    expect(lustrousIconStyles.cssText).toContain("svg.lustrous-icon-inline-end:dir(rtl)");
+    expect(lustrousStateLayer.cssText).toContain('.state-layer[aria-disabled="true"]:not(:disabled):focus-visible::after');
+  });
+
+  it("re-resolves derived tokens on nested [data-lustrous-theme='dark'] islands inside light <lustrous-box background='surface'>", async () => {
+    installLustrousTheme();
+    setLustrousTheme("light");
+    const outer = await fixture<HTMLElement>(`
+      <lustrous-box background="surface">
+        <div id="nested-dark" data-lustrous-theme="dark">
+          <div id="nested-light" data-lustrous-theme="light"></div>
+        </div>
+        <lustrous-box id="self-dark" background="surface" data-lustrous-theme="dark"></lustrous-box>
+      </lustrous-box>
+    `);
+    const nestedDark = outer.querySelector<HTMLElement>("#nested-dark")!;
+    const nestedLight = outer.querySelector<HTMLElement>("#nested-light")!;
+    const selfDark = outer.querySelector<HTMLElement>("#self-dark")!;
+
+    expect(css(outer, "--lustrous-text-muted")).toBe(lightColors["on-surface-variant"]);
+    expect(css(outer, "--lustrous-color-surface")).toBe(lightColors.surface);
+
+    expect(css(nestedDark, "--lustrous-text-muted")).toBe(darkColors["on-surface-variant"]);
+    expect(css(nestedDark, "--lustrous-color-surface")).toBe(darkColors.surface);
+    expect(css(nestedDark, "--lustrous-elevation-level1")).toContain(darkColors.elevation1!);
+
+    expect(css(selfDark, "--lustrous-text-muted")).toBe(darkColors["on-surface-variant"]);
+    expect(css(selfDark, "--lustrous-color-surface")).toBe(darkColors.surface);
+
+    expect(css(nestedLight, "--lustrous-text-muted")).toBe(lightColors["on-surface-variant"]);
+    expect(css(nestedLight, "--lustrous-color-surface")).toBe(lightColors.surface);
   });
 });

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { css, fixture } from "../../test/fixture.js";
 import "./lustrous-photo-lightbox.js";
-import type { LustrousPhotoLightbox } from "./lustrous-photo-lightbox.js";
+import { captureLightboxOriginRect, type LustrousPhotoLightbox } from "./lustrous-photo-lightbox.js";
 
 const SVG = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#1d4ed8"/></svg>')}`;
 const dlg = (el: LustrousPhotoLightbox) => el.shadowRoot!.querySelector("dialog")!;
@@ -20,12 +20,14 @@ async function make(attrs: string) {
 describe("lustrous-photo-lightbox", () => {
   it("opens as a dark immersive modal named by heading and shows image + ambient backdrop after load", async () => {
     const { el, wrap } = await make(`heading="Team summit"`);
+    expect(dlg(el).hasAttribute("aria-modal")).toBe(false);
     const loaded = new Promise((r) => el.addEventListener("load", r, { once: true }));
     wrap.querySelector<HTMLButtonElement>("#opener")!.focus();
     el.src = SVG;
     el.open = true;
     await el.updateComplete;
     expect(dlg(el).matches(":modal")).toBe(true);
+    expect(dlg(el).getAttribute("aria-modal")).toBe("true");
     expect(dlg(el).getAttribute("aria-label")).toBe("Team summit");
 
     await loaded;
@@ -40,6 +42,8 @@ describe("lustrous-photo-lightbox", () => {
     expect(el.querySelector("#share")!.assignedSlot!.name).toBe("actions");
     el.open = false;
     await el.updateComplete;
+    expect(dlg(el).hasAttribute("aria-modal")).toBe(false);
+    await expect.poll(() => dlg(el).open).toBe(false);
   });
 
   it("shows missing-media placeholder when src is empty or fails to load", async () => {
@@ -55,9 +59,10 @@ describe("lustrous-photo-lightbox", () => {
     expect(el.shadowRoot!.querySelector(".ambient")).toBeNull();
     el.open = false;
     await el.updateComplete;
+    await expect.poll(() => dlg(el).open).toBe(false);
   });
 
-  it("closes via back button, Escape, and scrim click, restoring focus to opener", async () => {
+  it("closes via back button (size='s'), Escape, and scrim click, restoring focus to opener", async () => {
     const { el, wrap } = await make(`src="${SVG}"`);
     const opener = wrap.querySelector<HTMLButtonElement>("#opener")!;
     const reasons: string[] = [];
@@ -66,17 +71,19 @@ describe("lustrous-photo-lightbox", () => {
     opener.focus();
     el.open = true;
     await el.updateComplete;
-    const back = el.shadowRoot!.querySelector("lustrous-icon-button.back")!;
+    const back = el.shadowRoot!.querySelector<HTMLElement & { size: string }>("lustrous-icon-button.back")!;
     expect(back.getAttribute("aria-label")).toBe("Close");
+    expect(back.size).toBe("s");
     back.shadowRoot!.querySelector("button")!.click();
     await el.updateComplete;
     expect(el.open).toBe(false);
-    expect(document.activeElement).toBe(opener);
+    await expect.poll(() => document.activeElement).toBe(opener);
 
     el.open = true;
     await el.updateComplete;
     await userEvent.keyboard("{Escape}");
     await el.updateComplete;
+    await expect.poll(() => dlg(el).open).toBe(false);
 
     el.open = true;
     await el.updateComplete;
@@ -85,6 +92,7 @@ describe("lustrous-photo-lightbox", () => {
 
     expect(reasons).toEqual(["dismiss", "escape", "scrim"]);
     expect(el.open).toBe(false);
+    await expect.poll(() => dlg(el).open).toBe(false);
   });
 
   it("keeps lightbox open when clicking slotted actions", async () => {
@@ -96,33 +104,160 @@ describe("lustrous-photo-lightbox", () => {
     expect(el.open).toBe(true);
     el.open = false;
     await el.updateComplete;
+    await expect.poll(() => dlg(el).open).toBe(false);
   });
 
-  it("supports rounded stage and gallery navigation controls + ArrowLeft/ArrowRight shortcuts", async () => {
-    const { el } = await make(`src="${SVG}" rounded`);
+  it("supports rounded stage, disabled end navigation controls, and RTL-aware ArrowLeft/ArrowRight shortcuts", async () => {
+    const wrap = await fixture<HTMLElement>(
+      `<div dir="rtl"><lustrous-photo-lightbox open rounded src="${SVG}" heading="Place photo"></lustrous-photo-lightbox></div>`,
+    );
+    const el = wrap.querySelector<LustrousPhotoLightbox>("lustrous-photo-lightbox")!;
     const onPrevious = vi.fn();
     const onNext = vi.fn();
     el.navigation = { previousLabel: "Previous photo", nextLabel: "Next photo", onPrevious, onNext };
-    el.open = true;
     await el.updateComplete;
 
     expect(css(stage(el), "border-top-left-radius")).toBe("14px");
-    const prevBtn = el.shadowRoot!.querySelector<HTMLElement>("[part=previous-button]")!;
-    const nextBtn = el.shadowRoot!.querySelector<HTMLElement>("[part=next-button]")!;
+    const prevBtn = el.shadowRoot!.querySelector<HTMLElement & { disabled: boolean }>("[part=previous-button]")!;
+    const nextBtn = el.shadowRoot!.querySelector<HTMLElement & { disabled: boolean }>("[part=next-button]")!;
     expect(prevBtn.getAttribute("aria-label")).toBe("Previous photo");
     expect(nextBtn.getAttribute("aria-label")).toBe("Next photo");
 
-    nextBtn.shadowRoot!.querySelector("button")!.click();
-    prevBtn.shadowRoot!.querySelector("button")!.click();
-    expect(onNext).toHaveBeenCalledTimes(1);
+    // In RTL, ArrowRight goes to previous and ArrowLeft goes to next.
+    await userEvent.keyboard("{ArrowRight}");
     expect(onPrevious).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(onNext).toHaveBeenCalledTimes(1);
 
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
-    expect(onNext).toHaveBeenCalledTimes(2);
-    expect(onPrevious).toHaveBeenCalledTimes(2);
+    // Omitting onPrevious disables the previous button.
+    el.navigation = { previousLabel: "Previous photo", nextLabel: "Next photo", onNext };
+    await el.updateComplete;
+    expect(prevBtn.disabled).toBe(true);
+    expect(nextBtn.disabled).toBe(false);
 
     el.open = false;
     await el.updateComplete;
+    await expect.poll(() => dlg(el).open).toBe(false);
+  });
+
+  it("gates explicit ambient-src behind loaded && !failed and clears failed state on reopen", async () => {
+    const { el } = await make(`open ambient-src="${SVG}"`);
+    const failed = new Promise((r) => el.addEventListener("error", r, { once: true }));
+    el.src = "data:image/png;base64,broken";
+    expect(el.shadowRoot!.querySelector(".ambient")).toBeNull();
+    await failed;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".ambient")).toBeNull();
+    expect(stage(el).querySelector(".missing")).toBeTruthy();
+
+    el.open = false;
+    await el.updateComplete;
+    await expect.poll(() => dlg(el).open).toBe(false);
+
+    el.open = true;
+    await el.updateComplete;
+    expect(stage(el).querySelector("img")).toBeTruthy();
+    el.open = false;
+    await el.updateComplete;
+    await expect.poll(() => dlg(el).open).toBe(false);
+  });
+
+  it("plays originRect WAAPI FLIP motion, marks popup inert while exiting, and emits lustrous-open-change-complete", async () => {
+    expect(typeof captureLightboxOriginRect).toBe("function");
+    const { el, wrap } = await make(`src="${SVG}" heading="Gallery photo"`);
+    const opener = wrap.querySelector<HTMLButtonElement>("#opener")!;
+    const captured = captureLightboxOriginRect(opener);
+    expect(captured).not.toBeNull();
+    expect(captured!.width).toBeGreaterThan(0);
+
+    const originA = { left: 10, top: 20, width: 80, height: 60 };
+    const originB = { left: 120, top: 20, width: 80, height: 60 };
+    const loaded = new Promise((r) => el.addEventListener("load", r, { once: true }));
+    el.originRect = originA;
+    el.open = true;
+    await el.updateComplete;
+    await loaded;
+    await el.updateComplete;
+
+    const st = stage(el);
+    const animateSpy = vi.spyOn(st, "animate");
+    el.originRect = originB;
+    await el.updateComplete;
+    expect(animateSpy).not.toHaveBeenCalled();
+
+    const completed = new Promise<void>((resolve) => {
+      el.addEventListener("lustrous-open-change-complete", (e) => {
+        if (!e.detail.open) resolve();
+      });
+    });
+    el.open = false;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector<HTMLElement>(".popup")!.inert).toBe(true);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      expect(animateSpy).toHaveBeenCalledTimes(1);
+    }
+    await completed;
+    expect(dlg(el).open).toBe(false);
+    animateSpy.mockRestore();
+  });
+
+  it("forwards reflected cross-origin to stage img and resolves ambient-cross-origin on ambient backdrop", async () => {
+    // 1. Omitted cross-origin leaves crossorigin absent on both stage and ambient images.
+    const plain = await make(`heading="Plain"`);
+    const plainLoaded = new Promise((r) => plain.el.addEventListener("load", r, { once: true }));
+    plain.el.src = SVG;
+    plain.el.open = true;
+    await plainLoaded;
+    await plain.el.updateComplete;
+    expect(stage(plain.el).querySelector("img")!.hasAttribute("crossorigin")).toBe(false);
+    expect(plain.el.shadowRoot!.querySelector(".ambient")!.hasAttribute("crossorigin")).toBe(false);
+    plain.el.open = false;
+    await plain.el.updateComplete;
+    await expect.poll(() => dlg(plain.el).open).toBe(false);
+
+    // 2. cross-origin="anonymous" without ambient-src forwards to both stage and ambient images.
+    const inherited = await make(`heading="Inherited" cross-origin="anonymous"`);
+    expect(inherited.el.crossOrigin).toBe("anonymous");
+    expect(inherited.el.getAttribute("cross-origin")).toBe("anonymous");
+    const inhLoaded = new Promise((r) => inherited.el.addEventListener("load", r, { once: true }));
+    inherited.el.src = SVG;
+    inherited.el.open = true;
+    await inhLoaded;
+    await inherited.el.updateComplete;
+    expect(stage(inherited.el).querySelector("img")!.getAttribute("crossorigin")).toBe("anonymous");
+    expect(inherited.el.shadowRoot!.querySelector(".ambient")!.getAttribute("crossorigin")).toBe("anonymous");
+
+    // 3. Explicit ambient-cross-origin overrides inherited cross-origin (including empty string "").
+    inherited.el.ambientCrossOrigin = "use-credentials";
+    await inherited.el.updateComplete;
+    expect(inherited.el.getAttribute("ambient-cross-origin")).toBe("use-credentials");
+    expect(stage(inherited.el).querySelector("img")!.getAttribute("crossorigin")).toBe("anonymous");
+    expect(inherited.el.shadowRoot!.querySelector(".ambient")!.getAttribute("crossorigin")).toBe("use-credentials");
+
+    inherited.el.crossOrigin = "";
+    inherited.el.ambientCrossOrigin = undefined;
+    await inherited.el.updateComplete;
+    expect(stage(inherited.el).querySelector("img")!.getAttribute("crossorigin")).toBe("");
+    expect(inherited.el.shadowRoot!.querySelector(".ambient")!.getAttribute("crossorigin")).toBe("");
+    inherited.el.open = false;
+    await inherited.el.updateComplete;
+    await expect.poll(() => dlg(inherited.el).open).toBe(false);
+
+    // 4. Explicit ambient-src without ambient-cross-origin does NOT inherit cross-origin from stage.
+    const separate = await make(`heading="Separate" cross-origin="use-credentials" ambient-src="${SVG}"`);
+    const sepLoaded = new Promise((r) => separate.el.addEventListener("load", r, { once: true }));
+    separate.el.src = SVG;
+    separate.el.open = true;
+    await sepLoaded;
+    await separate.el.updateComplete;
+    expect(stage(separate.el).querySelector("img")!.getAttribute("crossorigin")).toBe("use-credentials");
+    expect(separate.el.shadowRoot!.querySelector(".ambient")!.hasAttribute("crossorigin")).toBe(false);
+
+    separate.el.ambientCrossOrigin = "anonymous";
+    await separate.el.updateComplete;
+    expect(separate.el.shadowRoot!.querySelector(".ambient")!.getAttribute("crossorigin")).toBe("anonymous");
+    separate.el.open = false;
+    await separate.el.updateComplete;
+    await expect.poll(() => dlg(separate.el).open).toBe(false);
   });
 });

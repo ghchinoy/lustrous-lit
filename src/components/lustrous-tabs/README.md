@@ -23,3 +23,4 @@ html`<lustrous-tabs
 | `value` | Active tab value | First enabled tab |
 | `label` | Accessible `tablist` name | `""` |
 | `variant` | `pill` · `underline` | `"pill"` |
+| `align` | `start` · `center` (centers tab pills without affecting slotted panel alignment) | `"start"` |

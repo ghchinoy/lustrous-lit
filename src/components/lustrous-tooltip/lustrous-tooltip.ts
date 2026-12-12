@@ -16,7 +16,7 @@ let uid = 0;
  *
  * @slot - Trigger element.
  * @fires lustrous-toggle - `CustomEvent<{ open: boolean }>` when opened or closed.
- * @cssprop --lustrous-tooltip-max-width - Maximum bubble width (default 220px).
+ * @cssprop --lustrous-tooltip-max-width - Maximum bubble width (default 200px).
  */
 @customElement("lustrous-tooltip")
 export class LustrousTooltip extends LustrousElement {
@@ -35,7 +35,7 @@ export class LustrousTooltip extends LustrousElement {
         box-sizing: border-box;
         min-width: 40px;
         min-height: 26px;
-        max-width: var(--lustrous-tooltip-max-width, 220px);
+        max-width: var(--lustrous-tooltip-max-width);
         max-height: 40vh;
         overflow: hidden;
         padding: var(--lustrous-space-xs) var(--lustrous-space-m);
@@ -102,6 +102,7 @@ export class LustrousTooltip extends LustrousElement {
     this.addEventListener("focusin", this.onFocusIn);
     this.addEventListener("focusout", this.onLeave);
     document.addEventListener("keydown", this.onKeydown);
+    if (this.trigger) this.requestUpdate();
   }
 
   override disconnectedCallback(): void {
@@ -113,6 +114,32 @@ export class LustrousTooltip extends LustrousElement {
     document.removeEventListener("keydown", this.onKeydown);
     clearTimeout(this.timer);
     this.cleanupPosition?.();
+    if (this.trigger) this.setDescribedByToken(this.trigger, false);
+  }
+
+  private setDescribedByToken(el: HTMLElement, present: boolean): void {
+    const existing = (el.getAttribute("aria-describedby") ?? "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!present && !existing.includes(this.bubbleId)) return;
+    const deduped: string[] = [];
+    for (const token of existing) {
+      if (!deduped.includes(token)) deduped.push(token);
+    }
+    const next = present
+      ? deduped.includes(this.bubbleId)
+        ? deduped
+        : [...deduped, this.bubbleId]
+      : deduped.filter((token) => token !== this.bubbleId);
+    if (next.length === 0) {
+      el.removeAttribute("aria-describedby");
+    } else {
+      const joined = next.join(" ");
+      if (el.getAttribute("aria-describedby") !== joined) {
+        el.setAttribute("aria-describedby", joined);
+      }
+    }
   }
 
   protected get enabled() {
@@ -165,7 +192,12 @@ export class LustrousTooltip extends LustrousElement {
   };
 
   private onSlotChange(e: Event) {
-    const el = (e.target as HTMLSlotElement).assignedElements()[0] as HTMLElement | undefined;
+    const slot = e.currentTarget as HTMLSlotElement | null;
+    if (!this.isConnected || !slot?.isConnected || slot.getRootNode() !== this.renderRoot) return;
+    const el = slot.assignedElements()[0] as HTMLElement | undefined;
+    if (this.trigger && this.trigger !== el) {
+      this.setDescribedByToken(this.trigger, false);
+    }
     this.trigger = el;
   }
 
@@ -179,8 +211,7 @@ export class LustrousTooltip extends LustrousElement {
         Boolean(this.onlyWhenTruncated || this.truncationTarget) ||
         t.getAttribute("aria-label")?.trim() === this.descriptionText.trim() ||
         t.textContent?.trim() === this.descriptionText.trim();
-      if (this.enabled && !redundant && !t.localName.includes("-")) t.setAttribute("aria-describedby", this.bubbleId);
-      else if (t.getAttribute("aria-describedby") === this.bubbleId) t.removeAttribute("aria-describedby");
+      this.setDescribedByToken(t, this.enabled && !redundant && !t.localName.includes("-"));
     }
     if (
       changed.has("open") ||

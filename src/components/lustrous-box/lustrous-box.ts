@@ -77,6 +77,7 @@ export type LustrousTransitionPreset =
   | "default-spatial"
   | "slow-spatial";
 export type LustrousTransitionValue = LustrousTransitionPreset | boolean;
+export type LustrousFocusRingValue = boolean | "outset" | "inset";
 export type LustrousBreakpointValue = "mobile" | "desktop" | "shell-mobile" | "shell-desktop";
 
 const surface = (bg: string, fg = "var(--lustrous-color-on-surface)", muted = "var(--lustrous-color-on-surface-variant)") =>
@@ -131,6 +132,29 @@ const borderRules = `
 const shadowRules = `
 :host([shadow]:not([shadow="false"]):not([shadow="2"])) { box-shadow: var(--lustrous-elevation-level1); }
 :host([shadow="2"]) { box-shadow: var(--lustrous-elevation-level2); }
+`;
+
+const focusRingRules = `
+:host([focus-ring]) {
+  outline: none;
+}
+:host([focus-ring]:not([focus-ring="false"]):focus-visible) {
+  outline: var(--lustrous-focus-ring-width) solid currentColor;
+}
+:host([focus-ring]:not([focus-ring="false"]):not([focus-ring="inset"]):focus-visible) {
+  outline-offset: var(--lustrous-focus-ring-offset);
+}
+:host([focus-ring="inset"]:focus-visible) {
+  outline-offset: var(--lustrous-focus-ring-inset-offset);
+}
+:host([focus-ring="false"]:focus-visible) {
+  outline: none;
+}
+@media ${breakpoints.forcedColors} {
+  :host([focus-ring]:not([focus-ring="false"]):focus-visible) {
+    outline-color: Highlight;
+  }
+}
 `;
 
 const OVERFLOW = ["auto", "clip", "hidden", "scroll", "visible"] as const;
@@ -212,6 +236,7 @@ const animateRules = [
   ),
   `
 @keyframes lustrous-anim-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lustrous-anim-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes lustrous-anim-scale-in { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
 @keyframes lustrous-anim-shared-axis-x-start { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes lustrous-anim-shared-axis-x-end { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
@@ -222,6 +247,16 @@ const animateRules = [
 :host([animate="fade-through"]) { animation: lustrous-anim-fade-in var(--lustrous-duration-short50) var(--lustrous-easing-linear) both; }
 :host([animate="fast-fade"]) { animation: lustrous-anim-fade-in var(--lustrous-duration-short100) var(--lustrous-easing-linear) both; }
 :host([animate="fade"]) { animation: lustrous-anim-fade-in var(--lustrous-duration-short150) var(--lustrous-easing-linear) both; }
+:host([animate="fade"][data-ending-style]) {
+  animation-name: lustrous-anim-fade-out;
+  animation-duration: var(--lustrous-duration-short100);
+}
+@media (prefers-reduced-motion: reduce) {
+  :host([animate="fade"]),
+  :host([animate="fade"][data-ending-style]) {
+    animation-name: none;
+  }
+}
 :host([animate="scale"]) { animation: lustrous-anim-scale-in var(--lustrous-duration-short150) var(--lustrous-easing-standard) both; }
 :host([animate="shared-axis-x"]) { animation: lustrous-anim-shared-axis-x-start var(--lustrous-duration-medium350) var(--lustrous-easing-standard) both; }
 :host([animate="shared-axis-x"]:dir(rtl)) { animation-name: lustrous-anim-shared-axis-x-end; }
@@ -288,6 +323,7 @@ export const lustrousBoxStyles = [
     borderRules,
     radiusRules(),
     shadowRules,
+    focusRingRules,
     keywordRules("cursor", "cursor", ["default", "pointer", "not-allowed", "text", "move"]),
     keywordRules("overflow", "overflow", OVERFLOW),
     keywordRules("overflow-x", "overflow-x", OVERFLOW),
@@ -347,6 +383,23 @@ export class LustrousBox extends LustrousElement {
   @property({ type: Boolean, reflect: true, attribute: "border-end" }) borderEnd = false;
   @property({ reflect: true, attribute: "border-radius" }) borderRadius?: LustrousRadiusToken;
   @property({ reflect: true }) shadow?: "" | "1" | "2";
+  /**
+   * Attribute `focus-ring`: `:focus-visible` ring backed by `--lustrous-focus-ring-width`,
+   * `--lustrous-focus-ring-offset`, and `--lustrous-focus-ring-inset-offset`.
+   * Off unless set; `true` / `""` / `"outset"` draws an outset ring, `"inset"` draws flush
+   * inside the border box, and `"false"` suppresses the focus ring.
+   */
+  @property({
+    reflect: true,
+    attribute: "focus-ring",
+    converter: {
+      fromAttribute: (v: string | null): LustrousFocusRingValue | undefined =>
+        v === null ? undefined : v === "false" ? false : v === "" || v === "true" ? true : (v as "outset" | "inset"),
+      toAttribute: (v: unknown) =>
+        v === undefined || v === null ? null : v === false ? "false" : v === true ? "" : String(v),
+    },
+  })
+  focusRing?: LustrousFocusRingValue;
   @property({ reflect: true }) cursor?: "default" | "pointer" | "not-allowed" | "text" | "move";
   @property({ reflect: true }) overflow?: (typeof OVERFLOW)[number];
   @property({ reflect: true, attribute: "overflow-x" }) overflowX?: (typeof OVERFLOW)[number];

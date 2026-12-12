@@ -1,4 +1,4 @@
-import { html, type PropertyValues } from "lit";
+import { html, unsafeCSS, type CSSResult, type PropertyValues } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { VISUALLY_HIDDEN } from "../../internal/a11y.js";
 import { attrRules, keywordRules, spacingRules, toCss } from "../../internal/style-gen.js";
@@ -9,6 +9,90 @@ import type { LustrousMarginValue, LustrousPaddingValue } from "../lustrous-box/
 
 export type LustrousTextTone = "default" | "error" | "positive" | "warning" | "primary" | "tertiary";
 export type LustrousTextWrap = "wrap" | "nowrap" | "pre-wrap" | "truncate";
+
+const SHIMMER_MASK_IMAGE =
+  "linear-gradient(90deg, #000 0%, #000 38%, rgba(0, 0, 0, 0.55) 44%, rgba(0, 0, 0, 0.35) 50%, rgba(0, 0, 0, 0.55) 56%, #000 62%, #000 100%)";
+
+const shimmerKeyframes = `
+@keyframes lustrous-text-shimmer-sweep {
+  0% {
+    mask-position: 100% 0;
+  }
+  20% {
+    animation-timing-function: cubic-bezier(0.5, 0, 0.701732, 0.495819);
+    mask-position: 100% 0;
+  }
+  59.15% {
+    animation-timing-function: cubic-bezier(0.302435, 0.381352, 0.55, 0.956352);
+    mask-position: 50% 0;
+  }
+  100% {
+    mask-position: 0% 0;
+  }
+}
+@keyframes lustrous-text-shimmer-sweep-rtl {
+  0% {
+    mask-position: 0% 0;
+  }
+  20% {
+    animation-timing-function: cubic-bezier(0.5, 0, 0.701732, 0.495819);
+    mask-position: 0% 0;
+  }
+  59.15% {
+    animation-timing-function: cubic-bezier(0.302435, 0.381352, 0.55, 0.956352);
+    mask-position: 50% 0;
+  }
+  100% {
+    mask-position: 100% 0;
+  }
+}
+`;
+
+function shimmerRulesFor(selector: string, rtlSelector: string): string {
+  return `${shimmerKeyframes}
+${selector} {
+  animation-name: lustrous-text-shimmer-sweep;
+  animation-duration: 2s;
+  animation-timing-function: var(--lustrous-easing-linear);
+  animation-delay: -400ms;
+  animation-iteration-count: infinite;
+  mask-image: ${SHIMMER_MASK_IMAGE};
+  mask-position: 100% 0;
+  mask-repeat: no-repeat;
+  mask-size: 260% 100%;
+}
+${rtlSelector} {
+  animation-name: lustrous-text-shimmer-sweep-rtl;
+  mask-position: 0% 0;
+}
+@media ${breakpoints.reducedMotion} {
+  ${selector},
+  ${rtlSelector} {
+    animation: none;
+    mask-image: none;
+  }
+}
+@media ${breakpoints.forcedColors} {
+  ${selector},
+  ${rtlSelector} {
+    animation: none;
+    mask-image: none;
+  }
+}
+`;
+}
+
+/**
+ * Alpha-mask shimmer stylesheet for non-`<lustrous-text>` hosts.
+ * Add `lustrousTextShimmer` to `static styles` and apply the `lustrous-text-shimmer` class
+ * to sweep an RTL-aware shimmer across active/loading text; automatically disabled under
+ * `prefers-reduced-motion` and `forced-colors`.
+ */
+export const lustrousTextShimmer: CSSResult = unsafeCSS(
+  shimmerRulesFor(".lustrous-text-shimmer", ".lustrous-text-shimmer:dir(rtl)"),
+);
+
+const hostShimmerRules = shimmerRulesFor(":host([shimmer])", ":host([shimmer]:dir(rtl))");
 
 const variantRules = attrRules(
   "variant",
@@ -40,6 +124,7 @@ export class LustrousText extends LustrousElement {
       variantRules,
       toneRules,
       `:host([muted]) { color: var(--lustrous-text-muted); }`,
+      hostShimmerRules,
       `:host([block]), :host([heading]) { display: block; }`,
       attrRules("wrap", {
         wrap: "white-space: normal;",
@@ -70,6 +155,11 @@ export class LustrousText extends LustrousElement {
   @property({ reflect: true, attribute: "mobile-variant" }) mobileVariant?: LustrousTextVariant;
   @property({ reflect: true }) tone?: LustrousTextTone;
   @property({ type: Boolean, reflect: true }) muted = false;
+  /**
+   * Sweeps an RTL-aware `mask-image` alpha shimmer across active/loading text.
+   * Automatically disabled under `prefers-reduced-motion` and `forced-colors`.
+   */
+  @property({ type: Boolean, reflect: true }) shimmer = false;
   @property({ reflect: true }) wrap?: LustrousTextWrap;
   @property({ type: Number, reflect: true, attribute: "max-lines" }) maxLines?: 1 | 2 | 3;
   @property({ reflect: true, attribute: "text-align" }) textAlign?: "start" | "end" | "center" | "justify";

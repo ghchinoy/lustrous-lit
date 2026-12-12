@@ -56,3 +56,21 @@ export const Underline: Story = {
     </lustrous-tabs>
   `,
 };
+
+export const Centered: Story = {
+  tags: ["skip-visual"],
+  render: () => html`
+    <lustrous-box padding="l" width="480">
+      <lustrous-tabs
+        align="center"
+        label="Modes"
+        value="voice"
+        .tabs=${[
+          { value: "voice", label: "Voice" },
+          { value: "video", label: "Video" },
+          { value: "screen", label: "Screen" },
+        ]}
+      ></lustrous-tabs>
+    </lustrous-box>
+  `,
+};

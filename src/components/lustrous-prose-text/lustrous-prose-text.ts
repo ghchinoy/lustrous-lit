@@ -1,4 +1,4 @@
-import { css, html, type PropertyValues } from "lit";
+import { css, html, isServer, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import {
   countProseWords,
@@ -41,19 +41,62 @@ const stampedDirElements = new WeakSet<Element>();
 const stampedAlignElements = new WeakSet<HTMLElement>();
 let scopeStampingTarget: Element | null = null;
 
+const PROSE_DIRECTION_RESET_ATTR = "data-lustrous-prose-direction-reset";
+
+function flatParent(node: Node): Node | null {
+  if (node instanceof Element && node.assignedSlot) {
+    return node.assignedSlot;
+  }
+  if (node instanceof ShadowRoot) {
+    return node.host;
+  }
+  return node.parentNode;
+}
+
 function findParentScope(node: Node): LustrousProseDirectionScope | null {
-  let curr: Node | null = node.parentNode;
+  let curr: Node | null = flatParent(node);
   while (curr) {
+    if (curr instanceof Element && curr.hasAttribute(PROSE_DIRECTION_RESET_ATTR)) {
+      return null;
+    }
     if (curr instanceof HTMLElement && curr.tagName === "LUSTROUS-PROSE-DIRECTION-SCOPE") {
       return curr as LustrousProseDirectionScope;
     }
-    if (curr instanceof ShadowRoot) {
-      curr = curr.host;
-    } else {
-      curr = curr.parentNode;
-    }
+    curr = flatParent(curr);
   }
   return null;
+}
+
+type ProseScopeParticipant = Element & { hasConnected?: boolean; reconnectScope?: () => void };
+
+function reconnectParticipant(el: Element): void {
+  const candidate = el as ProseScopeParticipant;
+  if (candidate.hasConnected && typeof candidate.reconnectScope === "function") {
+    candidate.reconnectScope();
+  }
+}
+
+/**
+ * Re-binds `<lustrous-prose-direction-scope>` and `<lustrous-prose-text>` elements (and
+ * any matching descendants) across the flat tree after slot distribution changes,
+ * e.g. when entering an overlay boundary carrying `data-lustrous-prose-direction-reset`.
+ */
+export function reconnectProseScopes(nodes: Iterable<Element>): void {
+  const seen = new Set<Element>();
+  for (const node of nodes) {
+    if (!seen.has(node)) {
+      seen.add(node);
+      if (node.tagName === "LUSTROUS-PROSE-DIRECTION-SCOPE" || node.tagName === "LUSTROUS-PROSE-TEXT") {
+        reconnectParticipant(node);
+      }
+    }
+    for (const desc of node.querySelectorAll("lustrous-prose-direction-scope, lustrous-prose-text")) {
+      if (!seen.has(desc)) {
+        seen.add(desc);
+        reconnectParticipant(desc);
+      }
+    }
+  }
 }
 
 /**
@@ -110,6 +153,7 @@ export class LustrousProseDirectionScope extends LustrousElement {
   private readonly subscribers = new Set<() => void>();
   private lastNotifiedEffectiveDir?: TextDirection;
   private lastNotifiedAlignedDir?: TextDirection | null;
+  private readonly arrivedWithShadowRoot = Boolean(this.shadowRoot);
   hasConnected = false;
 
   /** Estimated direction from aggregated descendant prose words (`"ltr" | "rtl" | "neutral"`). */
@@ -152,6 +196,11 @@ export class LustrousProseDirectionScope extends LustrousElement {
     super.connectedCallback();
     this.hasConnected = true;
     this.connectParentScope();
+    // Render the bare <slot> immediately during CSR so slotted descendants (e.g. a
+    // modal dialog's autofocused heading) are in the flat tree and focusable on first open.
+    if (!isServer && !this.hasUpdated && !this.arrivedWithShadowRoot && !this.hasAttribute("defer-hydration")) {
+      this.performUpdate();
+    }
     // Reconnect any already-connected descendants that upgraded before this scope.
     for (const el of this.querySelectorAll("lustrous-prose-direction-scope, lustrous-prose-text")) {
       const candidate = el as unknown as { hasConnected?: boolean; reconnectScope?: () => void };
@@ -431,11 +480,12 @@ export class LustrousProseText extends LustrousText {
     this.parentScope = null;
   }
 
-  /** Called by ancestor `<lustrous-prose-direction-scope>` when upgraded after this element. */
+  /** Called by ancestor scopes or overlay slots when flat-tree ancestry changes. */
   reconnectScope(): void {
     if (!this.isConnected) return;
     this.connectScope();
     this.updateScopeRegistration(true);
+    this.syncHostAttributes();
     this.requestUpdate();
   }
 

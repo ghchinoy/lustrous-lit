@@ -26,6 +26,7 @@ Form-associated toggle switch (`role="switch"`) with `size="m | s"`, a 44×44px 
 | `value` | `value` | `string` | `"on"` | Form value submitted when checked. |
 | `required` | `required` | `boolean` | `false` | Marks the switch required for form submission. |
 | `disabled` | `disabled` | `boolean` | `false` | Disables interaction. |
+| `decorative` | `decorative` | `boolean` | `false` | Renders a non-interactive `aria-hidden="true"` `<span>` track excluded from form submission and validation. |
 
 ## Events
 

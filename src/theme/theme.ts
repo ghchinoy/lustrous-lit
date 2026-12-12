@@ -4,8 +4,10 @@ import {
   darkColors,
   durations,
   easings,
+  focusRing,
   fonts,
   lightColors,
+  menuCompactItem,
   mobileTypographySteps,
   motion,
   radius,
@@ -37,9 +39,20 @@ const staticDecls = [
   ...Object.entries(radius).map(([k, v]) => `--lustrous-radius-${k}: ${v};`),
   ...Object.entries(zIndex).map(([k, v]) => `--lustrous-z-${k}: ${v};`),
   ...Object.entries(fonts).map(([k, v]) => `--lustrous-font-${k}: ${v};`),
+  ...Object.entries(focusRing).map(([k, v]) => `--lustrous-focus-ring-${k}: ${v};`),
   ...Object.entries(durations).map(([k, v]) => `--lustrous-duration-${k}: ${v};`),
   ...Object.entries(easings).map(([k, v]) => `--lustrous-easing-${k}: ${v};`),
   ...Object.entries(motion).map(([k, v]) => `--lustrous-motion-${k}: ${v};`),
+  "--lustrous-link-underline-color: currentColor;",
+  "--lustrous-link-underline-thickness: 0.08em;",
+  "--lustrous-snackbar-top-offset: 0px;",
+  "--lustrous-snackbar-bottom-offset: 0px;",
+  "--lustrous-tooltip-max-width: 200px;",
+  `--lustrous-menu-compact-label-size: ${menuCompactItem.labelSize};`,
+  `--lustrous-menu-compact-label-line-height: ${menuCompactItem.labelLineHeight};`,
+  `--lustrous-menu-compact-padding-inline: ${menuCompactItem.paddingInline};`,
+  `--lustrous-menu-compact-content-gap: ${menuCompactItem.contentGap};`,
+  `--lustrous-menu-compact-badge-padding-inline: ${menuCompactItem.badgePaddingInline};`,
 ].join("\n");
 
 const lightDecls = `${colorDecls(lightColors)}\n${derivedDecls}\ncolor-scheme: light;`;
@@ -214,6 +227,12 @@ export const lustrousIconStyles = css`
   svg.lustrous-icon-directional:dir(rtl) {
     transform: scaleX(-1);
   }
+  svg.lustrous-icon-inline-end {
+    transform: scaleX(-1);
+  }
+  svg.lustrous-icon-inline-end:dir(rtl) {
+    transform: none;
+  }
 `;
 
 /** Shared base styles included first in every `lustrous-*` component (`box-sizing`, `[hidden]`, reduced motion, icons). */
@@ -275,10 +294,15 @@ export const lustrousStateLayer = css`
   .state-layer[aria-disabled="true"]::after {
     opacity: 0;
   }
+  .state-layer[aria-disabled="true"]:not(:disabled):focus-visible::after {
+    background-color: var(--lustrous-color-state-focus);
+    opacity: 1;
+  }
 `;
 
 /**
- * Lustrous focus ring: 2.5px `currentColor` ring offset 2px, shown only on `:focus-visible`,
+ * Lustrous focus ring: `var(--lustrous-focus-ring-width)` `currentColor` ring offset by
+ * `var(--lustrous-focus-ring-offset)` (default 2.5px / 2px), shown only on `:focus-visible`,
  * using `Highlight` in `forced-colors: active`.
  */
 export const lustrousFocusRing = css`
@@ -286,8 +310,8 @@ export const lustrousFocusRing = css`
     outline: none;
   }
   .focus-ring:focus-visible {
-    outline: 2.5px solid currentColor;
-    outline-offset: 2px;
+    outline: var(--lustrous-focus-ring-width) solid currentColor;
+    outline-offset: var(--lustrous-focus-ring-offset);
   }
   @media (forced-colors: active) {
     .focus-ring:focus-visible {

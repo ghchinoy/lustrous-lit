@@ -27,10 +27,14 @@ export type LustrousCloseRequestEvent = CustomEvent<{ reason: LustrousCloseReaso
 /** `lustrous-toggle`: fired by disclosures and overlays when open state changes. */
 export type LustrousToggleEvent = CustomEvent<{ open: boolean; expanded?: boolean }>;
 
+/** `lustrous-open-change-complete`: fired after a modal surface finishes its enter or exit transition. */
+export type LustrousOpenChangeCompleteEvent = CustomEvent<{ open: boolean }>;
+
 declare global {
   interface HTMLElementEventMap {
     "lustrous-change": LustrousChangeEvent;
     "lustrous-close-request": LustrousCloseRequestEvent;
     "lustrous-toggle": LustrousToggleEvent;
+    "lustrous-open-change-complete": LustrousOpenChangeCompleteEvent;
   }
 }

@@ -32,6 +32,37 @@ const ARROW_WALL = svg`<svg class="arrow wall" aria-hidden="true" width="12" hei
 
 let uid = 0;
 
+const SNACKBAR_VIEWPORT_SELECTOR = "[data-lustrous-snackbar-viewport]";
+
+function shadowContainsSnackbarViewport(root: ShadowRoot): boolean {
+  if (root.querySelector(SNACKBAR_VIEWPORT_SELECTOR) !== null || root.querySelector("lustrous-snackbar") !== null) {
+    return true;
+  }
+  for (const child of root.querySelectorAll("*")) {
+    if (child.shadowRoot && shadowContainsSnackbarViewport(child.shadowRoot)) return true;
+  }
+  return false;
+}
+
+function containsSnackbarViewport(element: HTMLElement): boolean {
+  if (element.matches(SNACKBAR_VIEWPORT_SELECTOR) || element.localName === "lustrous-snackbar") {
+    return true;
+  }
+  if (
+    element.querySelector(SNACKBAR_VIEWPORT_SELECTOR) !== null ||
+    element.querySelector("lustrous-snackbar") !== null
+  ) {
+    return true;
+  }
+  if (element.shadowRoot && shadowContainsSnackbarViewport(element.shadowRoot)) {
+    return true;
+  }
+  for (const child of element.querySelectorAll("*")) {
+    if (child.shadowRoot && shadowContainsSnackbarViewport(child.shadowRoot)) return true;
+  }
+  return false;
+}
+
 /**
  * `<lustrous-popover>` — Unified anchored interactive popover and rich hover card rendered
  * in the browser's top layer via the Popover API.
@@ -83,6 +114,9 @@ export class LustrousPopover extends LustrousElement {
       }
       .panel:not(:popover-open) {
         display: none;
+      }
+      .panel.non-interactive {
+        pointer-events: none;
       }
       :host([arrow="false"]) .panel {
         border: 1px solid var(--lustrous-color-outline-variant);
@@ -267,6 +301,19 @@ export class LustrousPopover extends LustrousElement {
   @property({ type: Number }) delay = 300;
   @property({ type: Number, attribute: "close-delay" }) closeDelay = 0;
   @property({ attribute: "close-label" }) closeLabel = "";
+  /**
+   * Whether the panel is interactive (`role="dialog"`, accepts pointer events, and manages focus).
+   * Set `interactive="false"` for passive coachmarks (`pointer-events: none`, `popover="manual"`,
+   * `aria-hidden="true"`, non-modal, no dialog role or close button). @default true
+   */
+  @property({
+    reflect: true,
+    converter: {
+      fromAttribute: (v: string | null) => v !== "false",
+      toAttribute: (v: boolean) => (v ? null : "false"),
+    },
+  })
+  interactive = true;
   @property({ type: Boolean, reflect: true, attribute: "mobile-drawer" }) mobileDrawer = false;
   @property({ type: Boolean, reflect: true }) disabled = false;
   @property({ attribute: false }) anchor?: Element | null;
@@ -276,6 +323,7 @@ export class LustrousPopover extends LustrousElement {
   protected trigger?: HTMLElement;
   private cleanupPosition?: () => void;
   private hoverTimer?: ReturnType<typeof setTimeout>;
+  private lastPopoverMode?: "auto" | "manual";
   private modalLockedElements: Array<{ el: HTMLElement; prevInert: boolean; prevAriaHidden: string | null }> = [];
   protected readonly panelId = `lustrous-popover-${++uid}`;
   protected dismissedAt = Number.NEGATIVE_INFINITY;
@@ -308,6 +356,8 @@ export class LustrousPopover extends LustrousElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.cleanupPosition?.();
+    this.cleanupPosition = undefined;
+    this.lastPopoverMode = undefined;
     clearTimeout(this.hoverTimer);
     this.removeManualDismiss();
     this.releaseModalLock();
@@ -322,7 +372,7 @@ export class LustrousPopover extends LustrousElement {
   }
 
   private get isModal(): boolean {
-    return !this.openOnHover && Boolean(this.closeLabel);
+    return this.interactive && !this.openOnHover && Boolean(this.closeLabel);
   }
 
   private get blocked(): boolean {
@@ -336,7 +386,11 @@ export class LustrousPopover extends LustrousElement {
   }
 
   private get moveFocusOnOpen(): boolean {
-    return !this.openOnHover && !this.openedByHover;
+    return this.interactive && !this.openOnHover && !this.openedByHover;
+  }
+
+  private get popoverMode(): "auto" | "manual" {
+    return this.openOnHover || this.isModal || !this.interactive ? "manual" : "auto";
   }
 
   private get resolvedOffset(): number {
@@ -355,11 +409,56 @@ export class LustrousPopover extends LustrousElement {
   }
 
   private syncModalLock(): void {
-    if (this.open && this.isModal && this.usePopoverPanel) {
+    if (
+      this.open &&
+      this.isModal &&
+      this.interactive &&
+      this.usePopoverPanel &&
+      Boolean(this.panel?.matches(":popover-open"))
+    ) {
       this.applyModalLock();
     } else {
       this.releaseModalLock();
     }
+  }
+
+  /** Locks `el` (`inert` + `aria-hidden="true"`) while exempting snackbar viewports and their ancestors. */
+  private lockSubtreeExceptSnackbar(el: HTMLElement): void {
+    if (el.matches(SNACKBAR_VIEWPORT_SELECTOR) || el.localName === "lustrous-snackbar") {
+      return;
+    }
+    if (containsSnackbarViewport(el)) {
+      for (const child of el.children) {
+        if (
+          child instanceof HTMLElement &&
+          child.localName !== "script" &&
+          child.localName !== "style" &&
+          child.localName !== "template"
+        ) {
+          this.lockSubtreeExceptSnackbar(child);
+        }
+      }
+      if (el.shadowRoot && shadowContainsSnackbarViewport(el.shadowRoot)) {
+        for (const child of el.shadowRoot.children) {
+          if (
+            child instanceof HTMLElement &&
+            child.localName !== "script" &&
+            child.localName !== "style" &&
+            child.localName !== "template"
+          ) {
+            this.lockSubtreeExceptSnackbar(child);
+          }
+        }
+      }
+      return;
+    }
+    this.modalLockedElements.push({
+      el,
+      prevInert: el.inert,
+      prevAriaHidden: el.getAttribute("aria-hidden"),
+    });
+    el.inert = true;
+    el.setAttribute("aria-hidden", "true");
   }
 
   private applyModalLock(): void {
@@ -376,13 +475,7 @@ export class LustrousPopover extends LustrousElement {
             sibling.localName !== "style" &&
             sibling.localName !== "template"
           ) {
-            this.modalLockedElements.push({
-              el: sibling,
-              prevInert: sibling.inert,
-              prevAriaHidden: sibling.getAttribute("aria-hidden"),
-            });
-            sibling.inert = true;
-            sibling.setAttribute("aria-hidden", "true");
+            this.lockSubtreeExceptSnackbar(sibling);
           }
         }
         curr = parent;
@@ -408,7 +501,7 @@ export class LustrousPopover extends LustrousElement {
   }
 
   private onPanelKeyDown(e: KeyboardEvent): void {
-    if (!this.isModal || e.key !== "Tab") return;
+    if (!this.isModal || !this.interactive || e.key !== "Tab") return;
     const assigned = this.contentSlot?.assignedElements({ flatten: true }) ?? [];
     const actions = this.panel.querySelectorAll<HTMLElement>("[part=actions]");
     const closeBtns = this.panel.querySelectorAll<HTMLElement>("[part=close-button]");
@@ -455,7 +548,7 @@ export class LustrousPopover extends LustrousElement {
     this.dismissedAt = performance.now();
     const focusInside = this.focusInPanel() || this.isModal;
     this.open = false;
-    if (focusInside) this.trigger?.focus();
+    if (focusInside && this.interactive) this.trigger?.focus();
   };
 
   private addManualDismiss(): void {
@@ -506,7 +599,7 @@ export class LustrousPopover extends LustrousElement {
 
   private syncTriggerAria(): void {
     if (!this.trigger) return;
-    if (!this.openOnHover && !this.isMobileDrawer) {
+    if (this.interactive && !this.openOnHover && !this.isMobileDrawer) {
       this.trigger.setAttribute("aria-haspopup", "dialog");
     } else {
       this.trigger.removeAttribute("aria-haspopup");
@@ -522,6 +615,8 @@ export class LustrousPopover extends LustrousElement {
 
   private onPanelToggle(e: ToggleEvent): void {
     const nowOpen = e.newState === "open";
+    // Ignore stale closed toggle tasks queued when changing the popover attribute while reopening live.
+    if (!nowOpen && this.panel?.matches(":popover-open")) return;
     if (nowOpen !== this.open) {
       if (!nowOpen) this.dismissedAt = performance.now();
       this.open = nowOpen;
@@ -622,14 +717,7 @@ export class LustrousPopover extends LustrousElement {
     }
   }
 
-  private openPopoverPanel(): void {
-    const panel = this.panel;
-    if (!panel) return;
-    if (!panel.matches(":popover-open")) {
-      panel.showPopover?.();
-      if (panel.popover === "manual") this.addManualDismiss();
-    }
-    this.syncModalLock();
+  private startAutoPosition(panel: HTMLDivElement): void {
     this.cleanupPosition?.();
     this.cleanupPosition = autoPosition(
       this.anchor ?? this.trigger ?? this,
@@ -643,7 +731,21 @@ export class LustrousPopover extends LustrousElement {
       }),
       (placement) => this.onPlaced(placement),
     );
-    if (this.moveFocusOnOpen) {
+  }
+
+  private openPopoverPanel(): void {
+    const panel = this.panel;
+    if (!panel) return;
+    const mode = this.popoverMode;
+    const wasOpen = panel.matches(":popover-open");
+    if (!wasOpen) {
+      panel.showPopover?.();
+      this.lastPopoverMode = mode;
+      if (mode === "manual") this.addManualDismiss();
+    }
+    this.syncModalLock();
+    this.startAutoPosition(panel);
+    if (!wasOpen && this.moveFocusOnOpen) {
       const assigned = this.contentSlot?.assignedElements({ flatten: true }) ?? [];
       const actions = panel.querySelectorAll<HTMLElement>("[part=actions]");
       const closeBtns = panel.querySelectorAll<HTMLElement>("[part=close-button]");
@@ -654,6 +756,7 @@ export class LustrousPopover extends LustrousElement {
 
   private closePopoverPanel(restoreFocus = false): void {
     this.openedByHover = false;
+    this.lastPopoverMode = undefined;
     this.removeManualDismiss();
     this.releaseModalLock();
     this.cleanupPosition?.();
@@ -661,7 +764,7 @@ export class LustrousPopover extends LustrousElement {
     const focusInside = this.focusWasInside || this.focusInPanel();
     this.focusWasInside = false;
     if (this.panel?.matches(":popover-open")) this.panel.hidePopover?.();
-    if (restoreFocus && focusInside) this.trigger?.focus();
+    if (restoreFocus && focusInside && this.interactive) this.trigger?.focus();
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -695,6 +798,9 @@ export class LustrousPopover extends LustrousElement {
       }
     }
 
+    const panel = this.panel;
+    const popoverMode = this.popoverMode;
+
     if (changed.has("open")) {
       if (this.open && this.blocked) {
         this.open = false;
@@ -714,7 +820,33 @@ export class LustrousPopover extends LustrousElement {
       return;
     }
 
-    if ((changed.has("closeLabel") || changed.has("openOnHover")) && this.usePopoverPanel) {
+    if (
+      this.open &&
+      this.isConnected &&
+      this.usePopoverPanel &&
+      panel &&
+      this.lastPopoverMode !== undefined &&
+      this.lastPopoverMode !== popoverMode
+    ) {
+      if (!panel.matches(":popover-open")) {
+        try {
+          panel.showPopover?.();
+        } catch {
+          /* noop */
+        }
+      }
+      this.focusWasInside = false;
+      this.removeManualDismiss();
+      if (panel.matches(":popover-open")) {
+        if (popoverMode === "manual") this.addManualDismiss();
+        this.startAutoPosition(panel);
+      }
+      this.syncTriggerAria();
+      this.syncModalLock();
+    }
+    this.lastPopoverMode = panel && this.open && this.usePopoverPanel ? popoverMode : undefined;
+
+    if ((changed.has("closeLabel") || changed.has("openOnHover") || changed.has("interactive")) && this.usePopoverPanel) {
       this.syncTriggerAria();
       this.syncModalLock();
     }
@@ -723,7 +855,7 @@ export class LustrousPopover extends LustrousElement {
       this.usePopoverPanel &&
       (changed.has("arrow") || changed.has("side") || changed.has("align") || changed.has("offset") || changed.has("anchor"))
     ) {
-      this.openPopoverPanel();
+      this.startAutoPosition(panel);
     }
   }
 
@@ -787,7 +919,7 @@ export class LustrousPopover extends LustrousElement {
 
   protected override render() {
     const { label, labelledby } = this.panelLabel();
-    const manualPopover = this.openOnHover || this.isModal;
+    const interactive = this.interactive;
     const drawerLabel = this.label || this.heading || this.triggerName || "Options";
     return html`<span class="trigger-wrap" @pointerenter=${this.onEnter} @pointerleave=${this.onLeave}>
         <slot name="trigger" @slotchange=${this.onTriggerSlotChange}></slot>
@@ -795,15 +927,17 @@ export class LustrousPopover extends LustrousElement {
       </span>
       <div
         part="panel"
-        class="panel"
+        class="panel ${interactive ? "" : "non-interactive"}"
         id=${this.panelId}
-        popover=${manualPopover ? "manual" : "auto"}
-        role="dialog"
-        tabindex="-1"
+        popover=${this.popoverMode}
+        role=${interactive ? "dialog" : nothing}
+        tabindex=${interactive ? "-1" : nothing}
+        ?inert=${!interactive}
         data-lustrous-shortcut-scope=""
-        aria-modal=${this.isModal ? "true" : nothing}
-        aria-label=${label ?? nothing}
-        aria-labelledby=${labelledby ?? nothing}
+        aria-hidden=${interactive ? nothing : "true"}
+        aria-modal=${interactive && this.isModal ? "true" : nothing}
+        aria-label=${interactive ? (label ?? nothing) : nothing}
+        aria-labelledby=${interactive ? (labelledby ?? nothing) : nothing}
         @beforetoggle=${this.onPanelBeforeToggle}
         @toggle=${this.onPanelToggle}
         @keydown=${this.onPanelKeyDown}

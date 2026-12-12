@@ -23,6 +23,7 @@ Surface properties (`background`, `border`, `border-radius`, `shadow`, `width`, 
 | :-- | :-- | :-- | :-- | :-- |
 | `selected` | `selected` | `boolean` | `false` | Applies a visual selected surface highlight. |
 | `disabled` | `disabled` | `boolean` | `false` | Disables pointer and keyboard interaction. |
+| — | `aria-disabled` | `"true" \| "false"` | — | Visually disables the surface and prevents default click action while keeping keyboard focusability and click event propagation. |
 | `focusable` | `focusable` | `boolean` | `true` | Keeps the inner control in the tab order with a focus ring (`focusable="false"` sets `tabindex="-1"`). |
 | `href` | `href` | `string` | `undefined` | Renders an inner `<a>` link instead of `<button>`. |
 | `target` | `target` | `string` | `undefined` | Link browsing context target (`_blank` adds `rel="noopener noreferrer"` by default). |

@@ -1,7 +1,17 @@
+import { html } from "lit";
 import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { css, fixture, setViewport } from "../../test/fixture.js";
-import type { LustrousMenu, LustrousMenuItem } from "./lustrous-menu.js";
+import { DEFAULT_LUSTROUS_LABELS, setLustrousLabels } from "../../theme/labels.js";
+import "../lustrous-badge-indicator/lustrous-badge-indicator.js";
+import "../lustrous-button/lustrous-button.js";
+import type {
+  LustrousMenu,
+  LustrousMenuItem,
+  LustrousMenuOpenChangeEvent,
+  LustrousMenuOpenChangeReason,
+  LustrousMenuSubmenuOpenChangeEvent,
+} from "./lustrous-menu.js";
 import "./lustrous-menu.js";
 
 const root = (el: LustrousMenu) => el.shadowRoot!.querySelector<HTMLElement>(".menu[data-path=root]")!;
@@ -65,14 +75,14 @@ describe("lustrous-menu", () => {
     await userEvent.click(trigger);
     await el.updateComplete;
     const items = [...root(el).querySelectorAll<HTMLElement>(".item")];
-    items[0].click();
-    items[1].click();
+    items[0]!.click();
+    items[1]!.click();
     await el.updateComplete;
     expect(onSelect).toHaveBeenCalledWith(true, undefined);
     expect(onChange).toHaveBeenCalledWith(false, undefined);
     expect(el.open).toBe(true);
 
-    items[2].focus();
+    items[2]!.focus();
     await userEvent.keyboard("{ArrowRight}");
     await el.updateComplete;
     const sub = el.shadowRoot!.querySelector<HTMLElement>(".menu[data-path='2']")!;
@@ -83,11 +93,11 @@ describe("lustrous-menu", () => {
     expect(el.open).toBe(false);
   });
 
-  it("supports max-height ('available' or px), width ('max-content' or px), and item.tooltip", async () => {
+  it("supports max-height ('available' or px), width ('max-content' or px), min-width, and item.tooltip", async () => {
     await setViewport(1200, 800);
     const { el, trigger } = await make([
       { type: "action", label: "Offline export", disabled: true, tooltip: "Reconnect to export" },
-      { type: "action", label: "Synchronize workspace configuration across all connected environments" },
+      { type: "action", label: "Short" },
     ]);
     el.width = 300;
     el.maxHeight = "available";
@@ -95,6 +105,7 @@ describe("lustrous-menu", () => {
 
     await userEvent.click(trigger);
     await el.updateComplete;
+    root(el).getAnimations().forEach((a) => a.finish());
     expect(css(root(el), "width")).toBe("300px");
 
     const disabledItem = root(el).querySelector<HTMLElement>(".item")!;
@@ -102,6 +113,19 @@ describe("lustrous-menu", () => {
     await userEvent.hover(disabledItem);
     await expect.poll(() => tip.open).toBe(true);
     expect(tip.content).toBe("Reconnect to export");
+
+    el.minWidth = 320;
+    el.width = "max-content";
+    await el.updateComplete;
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(el.getAttribute("min-width")).toBe("320");
+    expect(css(root(el), "min-width")).toBe("320px");
+    expect(Math.round(root(el).getBoundingClientRect().width)).toBe(320);
+
+    el.minWidth = -20;
+    await el.updateComplete;
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(css(root(el), "min-width")).toBe("240px");
   });
 
   it("supports action closeOnClick=false, returnFocus, background, trailingContent, and mobile submenu drill-down", async () => {
@@ -110,43 +134,55 @@ describe("lustrous-menu", () => {
     document.body.append(returnTarget);
 
     await setViewport(400, 800);
-    const { el, trigger } = await make([
-      { type: "action", label: "Stay open", closeOnClick: false, background: "accent-container" },
-      { type: "toggle", label: "Sync", checked: true, trailingContent: "PRO" },
-      {
-        type: "submenu",
-        label: "Export",
-        items: [{ type: "action", label: "CSV" }],
-      },
-    ]);
-    el.returnFocus = returnTarget;
-    await el.updateComplete;
+    setLustrousLabels({ backToMainMenu: "Volver al menú" });
+    try {
+      const { el, trigger } = await make([
+        { type: "action", label: "Stay open", closeOnClick: false, background: "accent-container" },
+        {
+          type: "toggle",
+          label: "Sync",
+          checked: true,
+          trailingContent: html`<lustrous-badge-indicator></lustrous-badge-indicator>`,
+        },
+        {
+          type: "submenu",
+          label: "Export",
+          items: [{ type: "action", label: "CSV" }],
+        },
+      ]);
+      el.returnFocus = returnTarget;
+      await el.updateComplete;
 
-    await userEvent.click(trigger);
-    await el.updateComplete;
-    const [stayBtn, toggleBtn, subBtn] = [...root(el).querySelectorAll<HTMLElement>(".item")];
-    expect(stayBtn!.getAttribute("data-bg")).toBe("accent-container");
-    expect(toggleBtn!.querySelector(".trail-custom")!.textContent).toBe("PRO");
+      await userEvent.click(trigger);
+      await el.updateComplete;
+      const [stayBtn, toggleBtn, subBtn] = [...root(el).querySelectorAll<HTMLElement>(".item")];
+      expect(stayBtn!.getAttribute("data-bg")).toBe("accent-container");
+      const trailChildren = [...toggleBtn!.querySelector(".trail")!.children];
+      expect(trailChildren[0]!.tagName.toLowerCase()).toBe("lustrous-badge-indicator");
+      expect(trailChildren[1]!.tagName.toLowerCase()).toBe("lustrous-switch");
 
-    stayBtn!.click();
-    await el.updateComplete;
-    expect(el.open).toBe(true);
+      stayBtn!.click();
+      await el.updateComplete;
+      expect(el.open).toBe(true);
 
-    subBtn!.click();
-    await el.updateComplete;
-    const backBtn = root(el).querySelector<HTMLElement>("[part=back-button]")!;
-    expect(backBtn).not.toBeNull();
-    expect(backBtn.getAttribute("aria-label")).toBe("Back to main menu");
-    expect(root(el).textContent).toContain("CSV");
+      subBtn!.click();
+      await el.updateComplete;
+      const backBtn = root(el).querySelector<HTMLElement>(".mobile-sub-header")!;
+      expect(backBtn).not.toBeNull();
+      expect(backBtn.textContent).toContain("Export");
+      expect(backBtn.querySelector("svg")?.getAttribute("aria-label")).toBe("Volver al menú");
+      expect(root(el).textContent).toContain("CSV");
 
-    const csvItem = [...root(el).querySelectorAll<HTMLElement>(".item")].find((n) => n.textContent?.includes("CSV"))!;
-    csvItem.click();
-    await el.updateComplete;
-    expect(el.open).toBe(false);
-    expect(document.activeElement).toBe(returnTarget);
-
-    returnTarget.remove();
-    await setViewport(1200, 800);
+      const csvItem = [...root(el).querySelectorAll<HTMLElement>(".item")].find((n) => n.textContent?.includes("CSV"))!;
+      csvItem.click();
+      await el.updateComplete;
+      expect(el.open).toBe(false);
+      expect(document.activeElement).toBe(returnTarget);
+    } finally {
+      returnTarget.remove();
+      setLustrousLabels(DEFAULT_LUSTROUS_LABELS);
+      await setViewport(1200, 800);
+    }
   });
 
   it("absorbs first pointer click on hover-opened menu and closes on second click", async () => {
@@ -168,5 +204,933 @@ describe("lustrous-menu", () => {
     trigger.dispatchEvent(new MouseEvent("click", { detail: 1, bubbles: true }));
     await el.updateComplete;
     expect(el.open).toBe(false);
+  });
+
+  it("enforces 44px mobile touch targets with 12px block padding at <=768px", async () => {
+    await setViewport(400, 800);
+    try {
+      const { el, trigger } = await make([{ type: "action", label: "Share", icon: "share" }]);
+      await userEvent.click(trigger);
+      await el.updateComplete;
+      root(el).getAnimations().forEach((a) => a.finish());
+      const item = root(el).querySelector<HTMLElement>(".item")!;
+      expect(css(item, "min-height")).toBe("44px");
+      expect(css(item, "padding-top")).toBe("12px");
+      expect(css(item, "padding-bottom")).toBe("12px");
+      expect(item.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    } finally {
+      await setViewport(1200, 800);
+    }
+  });
+
+  it("supports compact density via attribute and shadow-crossing data-menu-density, beats mobile 44px, and keeps mobile truncation tooltips", async () => {
+    await setViewport(400, 800);
+    try {
+      const outer = await fixture<HTMLElement>(`<div data-menu-density="compact"><div id="inner-host"></div></div>`);
+      const shadow = outer.querySelector("#inner-host")!.attachShadow({ mode: "open" });
+      const el = document.createElement("lustrous-menu") as LustrousMenu;
+      el.innerHTML = `<button slot="trigger">Compact</button>`;
+      el.items = [
+        { type: "action", label: "A very long compact menu item label that definitely overflows 240px width", icon: "add", badge: "New" },
+        { type: "submenu", label: "More", items: [{ type: "action", label: "Child" }] },
+      ];
+      shadow.append(el);
+      await el.updateComplete;
+      el.open = true;
+      await el.updateComplete;
+      const menu = root(el);
+      menu.getAnimations().forEach((a) => a.finish());
+      expect(menu.classList.contains("compact")).toBe(true);
+
+      const item = menu.querySelector<HTMLElement>(".item")!;
+      expect(css(item, "min-height")).toBe("32px");
+      expect(css(item, "padding-top")).toBe("4px");
+      expect(css(item, "padding-inline-start")).toBe("8px");
+      expect(css(item, "border-top-left-radius")).toBe("6px");
+      expect(css(item, "column-gap")).toBe("8px");
+      expect(item.querySelector(".lead svg")!.getBoundingClientRect().width).toBe(20);
+      expect(css(item.querySelector(".label")!, "font-size")).toBe("13px");
+      expect(css(item.querySelector(".label")!, "line-height")).toBe("17px");
+      const badgeInner = item.querySelector("lustrous-badge")!.shadowRoot!.querySelector<HTMLElement>("[part='badge']")!;
+      expect(css(badgeInner, "padding-inline-start")).toBe("8px");
+
+      // Hover truncation tooltip stays active at <=768px in compact mode.
+      const tip = el.shadowRoot!.querySelector<HTMLElement & { open: boolean; content: string }>("lustrous-tooltip.item-tip")!;
+      await userEvent.hover(item);
+      await expect.poll(() => tip.open).toBe(true);
+      expect(tip.content).toContain("very long compact menu item label");
+
+      // Explicit density="responsive" overrides inherited ancestor data-menu-density="compact".
+      el.density = "responsive";
+      await el.updateComplete;
+      expect(menu.classList.contains("compact")).toBe(false);
+      expect(css(item, "min-height")).toBe("44px");
+
+      // Desktop submenu panels also receive .compact.
+      el.density = "compact";
+      await setViewport(1200, 800);
+      await el.updateComplete;
+      const sub = el.shadowRoot!.querySelector<HTMLElement>(".menu[data-path='1']")!;
+      expect(sub.classList.contains("compact")).toBe(true);
+    } finally {
+      await setViewport(1200, 800);
+    }
+  });
+
+  it("applies RTL-aware align-offset for start and end alignments and repositions while open", async () => {
+    await setViewport(1200, 800);
+    for (const dir of ["ltr", "rtl"] as const) {
+      for (const align of ["start", "end"] as const) {
+        const wrap = await fixture<HTMLElement>(
+          `<div dir="${dir}" style="padding: 40px 420px"><lustrous-menu align="${align}"><button slot="trigger" style="width: 100px">Anchor</button></lustrous-menu></div>`,
+        );
+        const el = wrap.querySelector<LustrousMenu>("lustrous-menu")!;
+        const trigger = el.querySelector("button")!;
+        el.items = [{ type: "action", label: "Item" }];
+        el.open = true;
+        await el.updateComplete;
+        const menu = root(el);
+        const baseLeft = parseFloat(menu.style.left);
+
+        el.alignOffset = -12;
+        await el.updateComplete;
+        expect(el.getAttribute("align-offset")).toBe("-12");
+        const shiftedLeft = parseFloat(menu.style.left);
+        const expectedDelta = dir === "ltr" ? (align === "start" ? -12 : 12) : align === "start" ? 12 : -12;
+        expect(shiftedLeft - baseLeft, `dir=${dir} align=${align}`).toBe(expectedDelta);
+
+        const rect = trigger.getBoundingClientRect();
+        if (align === "end" && dir === "ltr") expect(shiftedLeft + menu.offsetWidth).toBeGreaterThan(rect.right);
+        if (align === "end" && dir === "rtl") expect(shiftedLeft).toBeLessThan(rect.left);
+        el.open = false;
+        await el.updateComplete;
+      }
+    }
+  });
+
+  it("forwards collision-avoidance attribute ('none') and object form to prevent flipping", async () => {
+    await setViewport(1200, 400);
+    try {
+      const wrap = await fixture<HTMLElement>(
+        `<div style="position: fixed; bottom: 16px; left: 200px"><lustrous-menu side="bottom" collision-avoidance="none"><button slot="trigger">Bottom</button></lustrous-menu></div>`,
+      );
+      const el = wrap.querySelector<LustrousMenu>("lustrous-menu")!;
+      el.items = Array.from({ length: 5 }, (_, i) => ({ type: "action", label: `Action ${i + 1}` }));
+      el.open = true;
+      await el.updateComplete;
+      expect(root(el).dataset.side).toBe("bottom");
+
+      el.collisionAvoidance = "flip";
+      await el.updateComplete;
+      expect(root(el).dataset.side).toBe("top");
+
+      el.collisionAvoidance = { side: "none", align: "shift", fallbackAxisSide: "none" };
+      await el.updateComplete;
+      expect(root(el).dataset.side).toBe("bottom");
+    } finally {
+      await setViewport(1200, 800);
+    }
+  });
+
+  it("dispatches cancelable lustrous-open-change with reasons and aborts cleanly when prevented", async () => {
+    const outside = await fixture<HTMLInputElement>(`<input aria-label="Companion" />`);
+    const { el, trigger } = await make([
+      { type: "action", label: "First" },
+      { type: "action", label: "Second" },
+    ]);
+    const events: { open: boolean; reason: LustrousMenuOpenChangeReason; hasSource: boolean; cancelable: boolean }[] = [];
+    const toggles: boolean[] = [];
+    let vetoReason: LustrousMenuOpenChangeReason | null = null;
+    el.addEventListener("lustrous-open-change", (e: LustrousMenuOpenChangeEvent) => {
+      events.push({ open: e.detail.open, reason: e.detail.reason, hasSource: Boolean(e.detail.sourceEvent), cancelable: e.cancelable });
+      expect(e.bubbles).toBe(true);
+      expect(e.composed).toBe(true);
+      if (vetoReason === e.detail.reason) e.preventDefault();
+    });
+    el.addEventListener("lustrous-toggle", (e) => toggles.push((e as CustomEvent<{ open: boolean }>).detail.open));
+
+    vetoReason = "trigger-press";
+    await userEvent.click(trigger);
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+    expect(toggles).toEqual([]);
+
+    vetoReason = null;
+    await userEvent.click(trigger);
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    expect(toggles).toEqual([true]);
+
+    vetoReason = "outside-press";
+    await userEvent.click(outside);
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    expect(events.at(-1)).toMatchObject({ open: false, reason: "outside-press", hasSource: true, cancelable: true });
+
+    const firstItem = root(el).querySelector<HTMLElement>(".item")!;
+    firstItem.focus();
+    vetoReason = "escape-key";
+    await userEvent.keyboard("{Escape}");
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    expect(focused(el)).toBe(firstItem);
+
+    vetoReason = "focus-out";
+    outside.focus();
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    expect(events.at(-1)).toMatchObject({ open: false, reason: "focus-out", hasSource: true });
+
+    firstItem.focus();
+    vetoReason = null;
+    outside.focus();
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+    expect(toggles).toEqual([true, false]);
+
+    el.show();
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    expect(events.at(-1)).toMatchObject({ open: true, reason: "imperative" });
+    el.hide();
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+    expect(events.at(-1)).toMatchObject({ open: false, reason: "imperative" });
+  });
+
+  it("closes sibling triggered menus on open while detached menus ignore sibling-open", async () => {
+    await setViewport(1200, 800);
+    const row = await fixture<HTMLElement>(`
+      <div style="display: flex; gap: 300px">
+        <lustrous-menu id="m1"><button slot="trigger">First</button></lustrous-menu>
+        <lustrous-menu id="m2" open-on-hover hover-open-delay="0"><button slot="trigger">Second</button></lustrous-menu>
+        <button id="detached-anchor">Detached</button>
+        <lustrous-menu id="m3"></lustrous-menu>
+      </div>
+    `);
+    const first = { el: row.querySelector<LustrousMenu>("#m1")!, trigger: row.querySelector<HTMLButtonElement>("#m1 button")! };
+    const second = { el: row.querySelector<LustrousMenu>("#m2")!, trigger: row.querySelector<HTMLButtonElement>("#m2 button")! };
+    const anchorBtn = row.querySelector<HTMLButtonElement>("#detached-anchor")!;
+    const detached = row.querySelector<LustrousMenu>("#m3")!;
+    first.el.items = [{ type: "action", label: "A" }];
+    second.el.items = [{ type: "action", label: "B" }];
+    detached.anchor = anchorBtn;
+    detached.items = [{ type: "action", label: "C" }];
+    await Promise.all([first.el.updateComplete, second.el.updateComplete, detached.updateComplete]);
+
+    const firstReasons: LustrousMenuOpenChangeReason[] = [];
+    const detachedReasons: LustrousMenuOpenChangeReason[] = [];
+    let vetoFirstSibling = true;
+    first.el.addEventListener("lustrous-open-change", (e) => {
+      firstReasons.push(e.detail.reason);
+      if (vetoFirstSibling && e.detail.reason === "sibling-open") e.preventDefault();
+    });
+    detached.addEventListener("lustrous-open-change", (e) => detachedReasons.push(e.detail.reason));
+
+    detached.open = true;
+    await detached.updateComplete;
+    await userEvent.hover(second.trigger);
+    await expect.poll(() => second.el.open).toBe(true);
+    expect(detached.open).toBe(true);
+    expect(detachedReasons).toEqual([]);
+    await userEvent.hover(document.body, { position: { x: 1, y: 1 } });
+    second.el.open = false;
+    await second.el.updateComplete;
+
+    first.el.open = true;
+    await first.el.updateComplete;
+    await userEvent.hover(second.trigger);
+    await expect.poll(() => second.el.open).toBe(true);
+    await first.el.updateComplete;
+    expect(first.el.open).toBe(true);
+    expect(firstReasons).toEqual(["sibling-open"]);
+    await userEvent.hover(document.body, { position: { x: 1, y: 1 } });
+    second.el.open = false;
+    await second.el.updateComplete;
+
+    vetoFirstSibling = false;
+    firstReasons.length = 0;
+    second.trigger.click();
+    await second.el.updateComplete;
+    await first.el.updateComplete;
+    expect(second.el.open).toBe(true);
+    expect(first.el.open).toBe(false);
+    expect(firstReasons).toEqual(["sibling-open"]);
+  });
+
+  it("applies initial-focus-target ('popup', 'first', 'last') on detached menus", async () => {
+    const anchor = await fixture<HTMLButtonElement>(`<button>More</button>`);
+    const items: LustrousMenuItem[] = [
+      { type: "action", label: "Disabled first", disabled: true },
+      { type: "action", label: "Rename" },
+      { type: "action", label: "Delete" },
+      { type: "action", label: "Disabled last", disabled: true },
+    ];
+    for (const [mode, expected] of [
+      ["popup", "root"],
+      ["first", "Rename"],
+      ["last", "Delete"],
+    ] as const) {
+      const el = await fixture<LustrousMenu>(`<lustrous-menu initial-focus-target="${mode}"></lustrous-menu>`);
+      el.anchor = anchor;
+      el.items = items;
+      el.open = true;
+      await el.updateComplete;
+      await new Promise((r) => requestAnimationFrame(r));
+      const active = focused(el)!;
+      expect(active).toBeTruthy();
+      if (expected === "root") {
+        expect(active).toBe(root(el));
+        expect(root(el).getAttribute("tabindex")).toBe("-1");
+      } else {
+        expect(active.textContent).toContain(expected);
+      }
+      el.open = false;
+      await el.updateComplete;
+    }
+  });
+
+  it("advances focus past a detached anchor on forward Tab (crossing shadow roots) and restores focus on non-item close", async () => {
+    const container = await fixture<HTMLElement>(`<div><div id="host"></div><button id="after">After</button></div>`);
+    const host = container.querySelector<HTMLElement>("#host")!;
+    const after = container.querySelector<HTMLButtonElement>("#after")!;
+    const shadow = host.attachShadow({ mode: "open" });
+    const shadowAnchor = document.createElement("button");
+    shadowAnchor.textContent = "Row actions";
+    const menu = document.createElement("lustrous-menu") as LustrousMenu;
+    menu.anchor = shadowAnchor;
+    menu.items = [
+      { type: "action", label: "Rename" },
+      { type: "action", label: "Delete" },
+    ];
+    shadow.append(shadowAnchor, menu);
+    await menu.updateComplete;
+
+    // Vetoing forward Tab focus-out keeps menu open and does not advance focus.
+    menu.open = true;
+    await menu.updateComplete;
+    const veto = (e: LustrousMenuOpenChangeEvent) => e.preventDefault();
+    menu.addEventListener("lustrous-open-change", veto);
+    await userEvent.keyboard("{Tab}");
+    await menu.updateComplete;
+    expect(menu.open).toBe(true);
+    expect(document.activeElement).not.toBe(after);
+    menu.removeEventListener("lustrous-open-change", veto);
+
+    // Allowing forward Tab closes detached menu and moves focus past shadow-hosted anchor to #after.
+    await userEvent.keyboard("{Tab}");
+    await menu.updateComplete;
+    expect(menu.open).toBe(false);
+    expect(document.activeElement).toBe(after);
+
+    // Escape on detached menu returns focus to the anchor.
+    menu.open = true;
+    await menu.updateComplete;
+    await userEvent.keyboard("{Escape}");
+    await menu.updateComplete;
+    expect(menu.open).toBe(false);
+    expect(shadow.activeElement).toBe(shadowAnchor);
+
+    // Explicit returnFocus=false suppresses anchor return on non-item close.
+    menu.returnFocus = false;
+    menu.open = true;
+    await menu.updateComplete;
+    await userEvent.keyboard("{Escape}");
+    await menu.updateComplete;
+    expect(shadow.activeElement).not.toBe(shadowAnchor);
+
+    // Explicit connected returnFocus overrides anchor return on detached non-item close.
+    menu.returnFocus = after;
+    menu.open = true;
+    await menu.updateComplete;
+    await userEvent.keyboard("{Escape}");
+    await menu.updateComplete;
+    expect(document.activeElement).toBe(after);
+
+    // Forward Tab with no following focusable element falls back to a delegatesFocus custom-element anchor.
+    const solo = await fixture<HTMLElement>(`<lustrous-button>Solo anchor</lustrous-button>`);
+    const soloMenu = await fixture<LustrousMenu>(`<lustrous-menu></lustrous-menu>`);
+    soloMenu.anchor = solo;
+    soloMenu.items = [{ type: "action", label: "Only" }];
+    after.hidden = true;
+    soloMenu.open = true;
+    await soloMenu.updateComplete;
+    await userEvent.keyboard("{Tab}");
+    await soloMenu.updateComplete;
+    expect(soloMenu.open).toBe(false);
+    expect(document.activeElement).toBe(solo);
+  });
+
+  it("supports return-focus-on-escape for triggered and detached menus while keeping outside-click default focus", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div>
+        <input id="outside" type="text" aria-label="Outside" />
+        <input id="composer" type="text" aria-label="Composer" />
+        <lustrous-menu id="m">
+          <button slot="trigger">Actions</button>
+        </lustrous-menu>
+      </div>
+    `);
+    const outside = wrap.querySelector<HTMLInputElement>("#outside")!;
+    const composer = wrap.querySelector<HTMLInputElement>("#composer")!;
+    const menu = wrap.querySelector<LustrousMenu>("#m")!;
+    const trigger = menu.querySelector<HTMLButtonElement>("button")!;
+    menu.returnFocus = composer;
+    menu.items = [
+      { type: "action", label: "Rename" },
+      { type: "submenu", label: "More", items: [{ type: "action", label: "Archive" }] },
+    ];
+    await menu.updateComplete;
+    expect(menu.returnFocusOnEscape).toBe(false);
+    expect(menu.hasAttribute("return-focus-on-escape")).toBe(false);
+
+    // Default (returnFocusOnEscape=false): Escape focuses trigger, not returnFocus.
+    await userEvent.click(trigger);
+    await menu.updateComplete;
+    await userEvent.keyboard("{Escape}");
+    await menu.updateComplete;
+    expect(menu.open).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+
+    // Enable return-focus-on-escape: reflected attribute; Escape focuses returnFocus.
+    menu.returnFocusOnEscape = true;
+    await menu.updateComplete;
+    expect(menu.hasAttribute("return-focus-on-escape")).toBe(true);
+    await userEvent.click(trigger);
+    await menu.updateComplete;
+    await userEvent.keyboard("{Escape}");
+    await menu.updateComplete;
+    expect(menu.open).toBe(false);
+    expect(document.activeElement).toBe(composer);
+
+    // With an open desktop submenu, first Escape closes only the submenu; second Escape focuses returnFocus.
+    await setViewport(1200, 800);
+    await userEvent.click(trigger);
+    await menu.updateComplete;
+    await userEvent.keyboard("{ArrowDown}{ArrowRight}");
+    await menu.updateComplete;
+    await userEvent.keyboard("{Escape}");
+    await menu.updateComplete;
+    expect(menu.open).toBe(true);
+    expect(focused(menu)?.textContent).toContain("More");
+    await userEvent.keyboard("{Escape}");
+    await menu.updateComplete;
+    expect(menu.open).toBe(false);
+    expect(document.activeElement).toBe(composer);
+
+    // Outside click keeps default focus behavior (does not jump to returnFocus).
+    await userEvent.click(trigger);
+    await menu.updateComplete;
+    await userEvent.click(outside);
+    await menu.updateComplete;
+    expect(menu.open).toBe(false);
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it("keeps menu open for companionElement interactions, bridges trap-free Tab/Shift+Tab, and cleans up document keydown listener", async () => {
+    await setViewport(1200, 800);
+    const addSpy = vi.spyOn(document, "addEventListener");
+    const removeSpy = vi.spyOn(document, "removeEventListener");
+    try {
+      const wrap = await fixture<HTMLElement>(`
+        <div style="display: flex; align-items: flex-start; gap: 16px;">
+          <lustrous-menu id="m">
+            <button slot="trigger">Message actions</button>
+          </lustrous-menu>
+          <div id="companion" role="toolbar" aria-label="Reactions" style="margin-left: 260px;">
+            <lustrous-button id="c1">Like</lustrous-button>
+            <button id="c2">Love</button>
+          </div>
+          <button id="after">After</button>
+          <button id="outside">Outside</button>
+        </div>
+      `);
+      const menu = wrap.querySelector<LustrousMenu>("#m")!;
+      const trigger = menu.querySelector<HTMLButtonElement>("button")!;
+      const companion = wrap.querySelector<HTMLDivElement>("#companion")!;
+      const c1 = wrap.querySelector<HTMLElement>("#c1")!;
+      const c2 = wrap.querySelector<HTMLButtonElement>("#c2")!;
+      const after = wrap.querySelector<HTMLButtonElement>("#after")!;
+      const outside = wrap.querySelector<HTMLButtonElement>("#outside")!;
+      menu.companionElement = companion;
+      menu.items = [
+        { type: "action", label: "Copy" },
+        { type: "action", label: "Reply" },
+      ];
+      await menu.updateComplete;
+
+      const addedKeydownBefore = addSpy.mock.calls.filter(([type]) => type === "keydown").length;
+      await userEvent.click(trigger);
+      await menu.updateComplete;
+      const addedKeydownAfterOpen = addSpy.mock.calls.filter(([type]) => type === "keydown").length;
+      expect(addedKeydownAfterOpen).toBeGreaterThan(addedKeydownBefore);
+
+      await userEvent.click(c2);
+      await menu.updateComplete;
+      expect(menu.open).toBe(true);
+      c2.focus();
+      await menu.updateComplete;
+      expect(menu.open).toBe(true);
+      expect(document.activeElement).toBe(c2);
+
+      // Shift+Tab from second companion button moves to first companion button (lustrous-button).
+      await userEvent.tab({ shift: true });
+      await menu.updateComplete;
+      expect(menu.open).toBe(true);
+      expect(document.activeElement).toBe(c1);
+
+      // Shift+Tab from first companion control focuses the active/first menu item and keeps menu open.
+      await userEvent.tab({ shift: true });
+      await menu.updateComplete;
+      expect(menu.open).toBe(true);
+      expect(focused(menu)?.textContent).toContain("Copy");
+
+      // Move active item to "Reply", forward Tab enters first companion control, Shift+Tab returns to "Reply".
+      await userEvent.keyboard("{ArrowDown}");
+      expect(focused(menu)?.textContent).toContain("Reply");
+      await userEvent.tab();
+      await menu.updateComplete;
+      expect(menu.open).toBe(true);
+      expect(document.activeElement).toBe(c1);
+      await userEvent.tab({ shift: true });
+      await menu.updateComplete;
+      expect(menu.open).toBe(true);
+      expect(focused(menu)?.textContent).toContain("Reply");
+
+      // Tab -> c1 -> Tab -> c2 -> Tab closes menu and advances past trigger (excluding menu + companion) to #after.
+      await userEvent.tab();
+      expect(document.activeElement).toBe(c1);
+      await userEvent.tab();
+      expect(document.activeElement).toBe(c2);
+      expect(menu.open).toBe(true);
+      const removedBeforeClose = removeSpy.mock.calls.filter(([type]) => type === "keydown").length;
+      await userEvent.tab();
+      await menu.updateComplete;
+      expect(menu.open).toBe(false);
+      expect(document.activeElement).toBe(after);
+      expect(removeSpy.mock.calls.filter(([type]) => type === "keydown").length).toBeGreaterThan(removedBeforeClose);
+
+      // Escape while focused inside companion closes menu and returns focus to trigger (or returnFocus when enabled).
+      await userEvent.click(trigger);
+      await menu.updateComplete;
+      await userEvent.tab();
+      expect(document.activeElement).toBe(c1);
+      await userEvent.keyboard("{Escape}");
+      await menu.updateComplete;
+      expect(menu.open).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+
+      menu.returnFocus = outside;
+      menu.returnFocusOnEscape = true;
+      await userEvent.click(trigger);
+      await menu.updateComplete;
+      await userEvent.keyboard("{Tab}");
+      expect(document.activeElement).toBe(c1);
+      await userEvent.keyboard("{Escape}");
+      await menu.updateComplete;
+      expect(menu.open).toBe(false);
+      expect(document.activeElement).toBe(outside);
+      menu.returnFocus = null;
+      menu.returnFocusOnEscape = false;
+
+      // Vetoed forward Tab from companion keeps menu open and keeps focus in companion.
+      await userEvent.click(trigger);
+      await menu.updateComplete;
+      await userEvent.keyboard("{Tab}{Tab}");
+      expect(document.activeElement).toBe(c2);
+      const veto = (e: LustrousMenuOpenChangeEvent) => {
+        if (e.detail.reason === "focus-out") e.preventDefault();
+      };
+      menu.addEventListener("lustrous-open-change", veto);
+      await userEvent.keyboard("{Tab}");
+      await menu.updateComplete;
+      expect(menu.open).toBe(true);
+      expect(document.activeElement).toBe(c2);
+      menu.removeEventListener("lustrous-open-change", veto);
+
+      // Clicking outside both menu and companion closes the menu.
+      await userEvent.click(outside);
+      await menu.updateComplete;
+      expect(menu.open).toBe(false);
+
+      // Disconnecting while open cleans up the companion document keydown listener.
+      await userEvent.click(trigger);
+      await menu.updateComplete;
+      const removedBeforeDisconnect = removeSpy.mock.calls.filter(([type]) => type === "keydown").length;
+      menu.remove();
+      expect(removeSpy.mock.calls.filter(([type]) => type === "keydown").length).toBeGreaterThan(removedBeforeDisconnect);
+    } finally {
+      addSpy.mockRestore();
+      removeSpy.mockRestore();
+    }
+  });
+
+  it("supports badgeTone='accent' with on-surface text, action ariaHasPopup, and link ariaCurrent", async () => {
+    const { el, trigger } = await make([
+      { type: "action", label: "New feature", badge: "New", badgeTone: "accent", ariaHasPopup: "dialog" },
+      { type: "link", label: "Overview", href: "#overview", ariaCurrent: "page" },
+      { type: "link", label: "Step 2", href: "#step-2", active: true, ariaCurrent: "step" },
+      { type: "link", label: "Forced inactive", href: "#inactive", active: false, ariaCurrent: "page" },
+      { type: "link", label: "Disabled current", href: "#disabled", ariaCurrent: "page", disabled: true },
+    ]);
+    await userEvent.click(trigger);
+    await el.updateComplete;
+    const [action, overview, step2, forcedInactive, disabledCurrent] = [...root(el).querySelectorAll<HTMLElement>(".item")];
+    expect(action!.getAttribute("aria-haspopup")).toBe("dialog");
+    const badge = action!.querySelector<HTMLElement>("lustrous-badge")!;
+    expect(badge.classList.contains("accent")).toBe(true);
+    const badgeInner = badge.shadowRoot!.querySelector<HTMLElement>("[part='badge']")!;
+    expect(css(badgeInner, "background-color")).toBe("rgb(224, 231, 255)");
+    expect(css(badgeInner, "color")).toBe("rgb(15, 23, 42)");
+
+    expect(overview!.getAttribute("aria-current")).toBe("page");
+    expect(overview!.classList.contains("selected")).toBe(true);
+    expect(step2!.getAttribute("aria-current")).toBe("step");
+    expect(step2!.classList.contains("selected")).toBe(true);
+    expect(forcedInactive!.hasAttribute("aria-current")).toBe(false);
+    expect(forcedInactive!.classList.contains("selected")).toBe(false);
+    expect(disabledCurrent!.hasAttribute("aria-current")).toBe(false);
+    expect(disabledCurrent!.classList.contains("selected")).toBe(false);
+  });
+
+  it("renders toggle switches as decorative, sets selected-bg when checked with background, and honors closeOnClick", async () => {
+    const onStay = vi.fn();
+    const onClose = vi.fn();
+    const { el, trigger } = await make([
+      { type: "toggle", label: "Stay open", checked: true, background: "accent-container", onChange: onStay },
+      { type: "toggle", label: "Unchecked bg", checked: false, background: "accent-container" },
+      { type: "toggle", label: "Close toggle", checked: false, closeOnClick: true, onChange: onClose },
+      { type: "toggle", label: "Checked checkbox bg", control: "checkbox", checked: true, background: "accent-container" },
+    ]);
+    await userEvent.click(trigger);
+    await el.updateComplete;
+    const [stay, uncheckedBg, closeToggle, checkboxBg] = [...root(el).querySelectorAll<HTMLElement>(".item")];
+    const sw = stay!.querySelector<HTMLElement & { decorative: boolean }>("lustrous-switch")!;
+    expect(sw.hasAttribute("decorative")).toBe(true);
+    expect(sw.decorative).toBe(true);
+    expect(stay!.classList.contains("selected-bg")).toBe(true);
+    expect(uncheckedBg!.classList.contains("selected-bg")).toBe(false);
+    expect(checkboxBg!.classList.contains("selected-bg")).toBe(true);
+
+    stay!.click();
+    await el.updateComplete;
+    expect(onStay).toHaveBeenCalledWith(false, undefined);
+    expect(el.open).toBe(true);
+
+    closeToggle!.click();
+    await el.updateComplete;
+    expect(onClose).toHaveBeenCalledWith(true, undefined);
+    expect(el.open).toBe(false);
+  });
+
+  it("includes forced-colors disabled GrayText, hover-trail inherit, and selected-bg outline rules", async () => {
+    const { el } = await make([{ type: "action", label: "Disabled", disabled: true }]);
+    const forcedRules = el.shadowRoot!.adoptedStyleSheets
+      .flatMap((sheet) => [...sheet.cssRules])
+      .filter((r): r is CSSMediaRule => r instanceof CSSMediaRule && r.conditionText.toLowerCase().includes("forced-colors: active"))
+      .map((r) => r.cssText.toLowerCase())
+      .join("\n");
+    expect(forcedRules).toContain("forced-colors: active");
+    expect(forcedRules).toMatch(/\.item\[aria-disabled="true"\][^}]*opacity:\s*1/);
+    expect(forcedRules).toMatch(/\.item\[aria-disabled="true"\][^}]*color:\s*graytext/);
+    expect(forcedRules).toMatch(/\.item\[aria-disabled="true"\][^}]*--lustrous-text-muted:\s*graytext/);
+    expect(forcedRules).toMatch(/\.item\.destructive\[aria-disabled="true"\]/);
+    expect(forcedRules).toMatch(/\.item\[aria-disabled="true"\]\s+\.desc/);
+    expect(forcedRules).toMatch(/\.item\[aria-disabled="true"\]\s+\.shortcut/);
+    expect(forcedRules).toMatch(/\.hover-trail[^}]*color:\s*inherit/);
+    expect(forcedRules).toMatch(/\.item\.selected-bg/);
+  });
+
+  it("observes only ancestor nodes without subtree:true and emits anchor-hidden on hide or detachment", async () => {
+    const observeSpy = vi.spyOn(MutationObserver.prototype, "observe");
+    try {
+      const wrap = await fixture<HTMLElement>(
+        `<div><div id="anchor-wrap"><button id="a">Anchor</button></div><lustrous-menu></lustrous-menu></div>`,
+      );
+      const anchorWrap = wrap.querySelector<HTMLElement>("#anchor-wrap")!;
+      const anchor = wrap.querySelector<HTMLButtonElement>("#a")!;
+      const el = wrap.querySelector<LustrousMenu>("lustrous-menu")!;
+      el.anchor = anchor;
+      el.items = [{ type: "action", label: "Item" }];
+      const reasons: LustrousMenuOpenChangeReason[] = [];
+      el.addEventListener("lustrous-open-change", (e) => reasons.push(e.detail.reason));
+
+      observeSpy.mockClear();
+      el.open = true;
+      await el.updateComplete;
+      expect(observeSpy.mock.calls.length).toBeGreaterThan(0);
+      for (const [, opts] of observeSpy.mock.calls) {
+        expect(opts?.subtree).not.toBe(true);
+      }
+
+      const unrelated = document.createElement("div");
+      document.body.append(unrelated);
+      unrelated.className = "churn";
+      unrelated.remove();
+      await el.updateComplete;
+      expect(el.open).toBe(true);
+
+      anchorWrap.hidden = true;
+      await expect.poll(() => el.open).toBe(false);
+      expect(reasons).toContain("anchor-hidden");
+
+      anchorWrap.hidden = false;
+      reasons.length = 0;
+      el.open = true;
+      await el.updateComplete;
+      expect(el.open).toBe(true);
+
+      anchorWrap.remove();
+      await expect.poll(() => el.open).toBe(false);
+      expect(reasons).toContain("anchor-hidden");
+    } finally {
+      observeSpy.mockRestore();
+    }
+  });
+
+  it("does not steal focus if closed before mobile submenu updateComplete settles", async () => {
+    await setViewport(390, 844);
+    try {
+      const outside = await fixture<HTMLButtonElement>(`<button>Outside</button>`);
+      const { el, trigger } = await make([
+        {
+          type: "submenu",
+          label: "Theme",
+          items: [{ type: "action", label: "Dark" }],
+        },
+      ]);
+      await userEvent.click(trigger);
+      await el.updateComplete;
+
+      root(el).querySelector<HTMLElement>(".item[data-mobile-sub]")!.click();
+      el.open = false;
+      outside.focus();
+      await el.updateComplete;
+      await new Promise((r) => setTimeout(r, 20));
+      expect(el.open).toBe(false);
+      expect(document.activeElement).toBe(outside);
+
+      el.open = true;
+      await el.updateComplete;
+      root(el).querySelector<HTMLElement>(".item[data-mobile-sub]")!.click();
+      await el.updateComplete;
+      root(el).querySelector<HTMLElement>(".mobile-sub-header")!.click();
+      el.open = false;
+      outside.focus();
+      await el.updateComplete;
+      await new Promise((r) => setTimeout(r, 20));
+      expect(el.open).toBe(false);
+      expect(document.activeElement).toBe(outside);
+    } finally {
+      await setViewport(1200, 800);
+    }
+  });
+
+  it("fires deduplicated submenu onOpenChange and lustrous-submenu-open-change on desktop flyouts, closing deepest-first with error isolation", async () => {
+    await setViewport(1200, 800);
+    const events: Array<{ id?: string; label: string; open: boolean }> = [];
+    const log: string[] = [];
+    let throwInChild = false;
+
+    const { el, trigger } = await make([
+      {
+        type: "submenu",
+        id: "skills",
+        label: "Skills",
+        onOpenChange: (open) => log.push(`skills:${open}`),
+        items: [
+          {
+            type: "submenu",
+            id: "export",
+            label: "Export",
+            onOpenChange: (open) => {
+              log.push(`export:${open}`);
+              if (!open && throwInChild) throw new Error("child close boom");
+            },
+            items: [{ type: "action", label: "PDF" }],
+          },
+        ],
+      },
+      {
+        type: "submenu",
+        id: "theme",
+        label: "Theme",
+        onOpenChange: (open) => log.push(`theme:${open}`),
+        items: [{ type: "action", label: "Dark" }],
+      },
+      { type: "action", label: "Settings" },
+    ]);
+    el.addEventListener("lustrous-submenu-open-change", (e: LustrousMenuSubmenuOpenChangeEvent) => {
+      events.push(e.detail);
+    });
+
+    await userEvent.click(trigger);
+    await el.updateComplete;
+
+    const skillsTrigger = root(el).querySelector<HTMLElement>(".item[data-sub='0']")!;
+    await userEvent.hover(skillsTrigger);
+    await el.updateComplete;
+    expect(log).toEqual(["skills:true"]);
+    expect(events).toEqual([{ id: "skills", label: "Skills", open: true }]);
+
+    await userEvent.keyboard("{ArrowRight}");
+    await el.updateComplete;
+    expect(log).toEqual(["skills:true"]);
+    expect(events).toHaveLength(1);
+
+    await userEvent.keyboard("{ArrowRight}");
+    await el.updateComplete;
+    expect(log).toEqual(["skills:true", "export:true"]);
+
+    const themeTrigger = root(el).querySelector<HTMLElement>(".item[data-sub='1']")!;
+    await userEvent.hover(themeTrigger);
+    await el.updateComplete;
+    expect(log).toEqual(["skills:true", "export:true", "export:false", "skills:false", "theme:true"]);
+
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.keyboard("{ArrowLeft}");
+    await el.updateComplete;
+    expect(log.at(-1)).toBe("theme:false");
+
+    log.length = 0;
+    events.length = 0;
+    await userEvent.hover(skillsTrigger);
+    await el.updateComplete;
+    const exportTrigger = el.shadowRoot!.querySelector<HTMLElement>(".item[data-sub='0/0']")!;
+    await userEvent.hover(exportTrigger);
+    await el.updateComplete;
+
+    log.length = 0;
+    events.length = 0;
+    throwInChild = true;
+    expect(() => el.hide()).toThrow("child close boom");
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+    expect(log).toEqual(["export:false", "skills:false"]);
+    expect(events).toEqual([
+      { id: "export", label: "Export", open: false },
+      { id: "skills", label: "Skills", open: false },
+    ]);
+    throwInChild = false;
+
+    // Controlled open=false flip and defaultOpen do NOT synthesize extra notifications.
+    log.length = 0;
+    events.length = 0;
+    el.items = [
+      {
+        type: "submenu",
+        label: "Default Sub",
+        defaultOpen: true,
+        onOpenChange: (open) => log.push(`default:${open}`),
+        items: [{ type: "action", label: "One" }],
+      },
+    ];
+    el.open = true;
+    await el.updateComplete;
+    expect(log).toEqual([]);
+    expect(events).toEqual([]);
+    el.open = false;
+    await el.updateComplete;
+    expect(log).toEqual([]);
+    expect(events).toEqual([]);
+
+    // Interactive close of defaultOpen submenu notifies false once (omitting id when undefined).
+    el.open = true;
+    await el.updateComplete;
+    await userEvent.keyboard("{Escape}");
+    await el.updateComplete;
+    expect(log).toEqual(["default:false"]);
+    expect(events).toEqual([{ label: "Default Sub", open: false }]);
+  });
+
+  it("fires deduplicated submenu onOpenChange and lustrous-submenu-open-change on mobile drill-down, closing deepest-first with error isolation", async () => {
+    await setViewport(390, 844);
+    try {
+      const events: Array<{ id?: string; label: string; open: boolean }> = [];
+      const log: string[] = [];
+      let throwInInner = false;
+
+      const { el, trigger } = await make([
+        {
+          type: "submenu",
+          id: "outer",
+          label: "Outer",
+          onOpenChange: (open) => log.push(`outer:${open}`),
+          items: [
+            {
+              type: "submenu",
+              id: "inner",
+              label: "Inner",
+              onOpenChange: (open) => {
+                log.push(`inner:${open}`);
+                if (!open && throwInInner) throw new Error("inner mobile boom");
+              },
+              items: [{ type: "action", label: "Leaf" }],
+            },
+          ],
+        },
+      ]);
+      el.addEventListener("lustrous-submenu-open-change", (e: LustrousMenuSubmenuOpenChangeEvent) => {
+        events.push(e.detail);
+      });
+
+      await userEvent.click(trigger);
+      await el.updateComplete;
+
+      const outerBtn = root(el).querySelector<HTMLElement>(".item[data-mobile-sub='outer']")!;
+      outerBtn.click();
+      outerBtn.click();
+      await el.updateComplete;
+      expect(log).toEqual(["outer:true"]);
+      expect(events).toEqual([{ id: "outer", label: "Outer", open: true }]);
+
+      root(el).querySelector<HTMLElement>(".item[data-mobile-sub='inner']")!.click();
+      await el.updateComplete;
+      expect(log).toEqual(["outer:true", "inner:true"]);
+      root(el).querySelector<HTMLElement>(".mobile-sub-header")!.click();
+      await el.updateComplete;
+      expect(log).toEqual(["outer:true", "inner:true", "inner:false"]);
+      expect(events.at(-1)).toEqual({ id: "inner", label: "Inner", open: false });
+
+      root(el).querySelector<HTMLElement>(".item[data-mobile-sub='inner']")!.click();
+      await el.updateComplete;
+      log.length = 0;
+      events.length = 0;
+      throwInInner = true;
+      expect(() => el.hide()).toThrow("inner mobile boom");
+      await el.updateComplete;
+      expect(el.open).toBe(false);
+      expect(log).toEqual(["inner:false", "outer:false"]);
+      expect(events).toEqual([
+        { id: "inner", label: "Inner", open: false },
+        { id: "outer", label: "Outer", open: false },
+      ]);
+      throwInInner = false;
+
+      // Controlled open=false flip and viewport resize do NOT synthesize false.
+      await userEvent.click(trigger);
+      await el.updateComplete;
+      root(el).querySelector<HTMLElement>(".item[data-mobile-sub='outer']")!.click();
+      await el.updateComplete;
+      log.length = 0;
+      events.length = 0;
+      el.open = false;
+      await el.updateComplete;
+      expect(log).toEqual([]);
+      expect(events).toEqual([]);
+
+      await userEvent.click(trigger);
+      await el.updateComplete;
+      root(el).querySelector<HTMLElement>(".item[data-mobile-sub='outer']")!.click();
+      await el.updateComplete;
+      log.length = 0;
+      events.length = 0;
+      await setViewport(1200, 800);
+      await el.updateComplete;
+      expect(log).toEqual([]);
+      expect(events).toEqual([]);
+    } finally {
+      await setViewport(1200, 800);
+    }
   });
 });

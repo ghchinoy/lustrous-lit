@@ -17,9 +17,14 @@ export type LustrousBadgeTone =
   | "violet"
   | "teal";
 
+export type LustrousBadgeVariant = "default" | "inverse";
+export type LustrousBadgeSize = "default" | "compact";
+
 /**
- * `<lustrous-badge>` — Compact 24px pill badge supporting semantic and dual-theme
- * categorical tones (`cobalt`, `emerald`, `amber`, `rose`, `violet`, `teal`) and an optional icon.
+ * `<lustrous-badge>` — Compact 24px pill badge supporting `variant="inverse"`
+ * (`on-surface` background / `surface` foreground for `tone="default"`), `size="compact"`
+ * (12px bold uppercase pill), semantic and dual-theme categorical tones
+ * (`cobalt`, `emerald`, `amber`, `rose`, `violet`, `teal`), and an optional icon.
  *
  * @slot - Badge label text.
  * @csspart badge - The pill element.
@@ -47,6 +52,30 @@ export class LustrousBadge extends LustrousElement {
       .tone-default {
         background: var(--lustrous-color-surface-container-high);
         color: var(--lustrous-color-on-surface);
+      }
+      .tone-default.variant-inverse {
+        background-color: var(--lustrous-color-on-surface);
+        color: var(--lustrous-color-surface);
+        --lustrous-text-muted: color-mix(in srgb, var(--lustrous-color-surface) 72%, var(--lustrous-color-on-surface));
+      }
+      .pill.size-compact {
+        height: auto;
+        min-height: 12px;
+        padding-block: 2px;
+        padding-inline: var(--lustrous-space-xs);
+        box-sizing: border-box;
+        font-family: var(--lustrous-font-body);
+        font-size: 8px;
+        font-weight: 700;
+        font-variation-settings: "wdth" 100, "slnt" 0, "ROND" 0, "wght" 700;
+        letter-spacing: 0.03em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+      .compact-label {
+        display: block;
+        text-box-trim: trim-both;
+        text-box-edge: cap alphabetic;
       }
       .tone-accent {
         background: var(--lustrous-color-accent-container);
@@ -97,14 +126,21 @@ export class LustrousBadge extends LustrousElement {
     `,
   ];
 
+  /** Semantic or categorical tone. @default "default" */
   @property({ reflect: true }) tone: LustrousBadgeTone = "default";
+  /** Surface variant when `tone="default"` (`default` tonal surface, or high-contrast `inverse`). @default "default" */
+  @property({ reflect: true }) variant: LustrousBadgeVariant = "default";
+  /** Density and typography scale (`default` 24px pill, or `compact` 12px uppercase pill). @default "default" */
+  @property({ reflect: true }) size: LustrousBadgeSize = "default";
+  /** Optional decorative leading icon. */
   @property({ reflect: true }) icon?: LustrousIconName;
 
   protected override render() {
+    const compact = this.size === "compact";
     return html`
-      <span part="badge" class="pill tone-${this.tone}">
-        ${this.icon ? renderIcon(this.icon, 13) : nothing}
-        <slot></slot>
+      <span part="badge" class="pill tone-${this.tone} variant-${this.variant} size-${this.size}">
+        ${this.icon ? renderIcon(this.icon, compact ? 10 : 13) : nothing}
+        ${compact ? html`<span class="compact-label"><slot></slot></span>` : html`<slot></slot>`}
       </span>
     `;
   }

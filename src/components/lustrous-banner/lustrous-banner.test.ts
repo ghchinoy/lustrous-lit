@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { css, fixture } from "../../test/fixture.js";
+import { css, fixture, setViewport } from "../../test/fixture.js";
 import { DEFAULT_LUSTROUS_LABELS, setLustrousLabels } from "../../theme/labels.js";
 import "./lustrous-banner.js";
 import type { LustrousBanner, LustrousBannerActionEvent } from "./lustrous-banner.js";
@@ -89,4 +89,120 @@ describe("lustrous-banner", () => {
     surface.click();
     expect(onClick).toHaveBeenCalledOnce();
   });
+
+  it("keeps layout='auto' in row mode when leading-media is slotted and enforces slot > image-url > icon precedence dynamically", async () => {
+    const el = await fixture<LustrousBanner>(
+      `<lustrous-banner heading="Preview ready" icon="bolt" image-url="data:image/gif;base64,R0lGODlhAQABAAAAACw=" image-alt="Fallback"><span slot="leading-media" id="custom">M</span></lustrous-banner>`,
+    );
+    await el.updateComplete;
+    expect(banner(el).classList.contains("row")).toBe(true);
+    const slot = el.shadowRoot!.querySelector<HTMLSlotElement>('.media slot[name="leading-media"]')!;
+    expect(slot).toBeTruthy();
+    expect(slot.assignedElements().map((n) => n.id)).toEqual(["custom"]);
+    expect(el.shadowRoot!.querySelector(".media img")).toBeNull();
+    expect(el.shadowRoot!.querySelector(".media svg")).toBeNull();
+
+    el.querySelector("#custom")!.remove();
+    await expect.poll(() => Boolean(el.shadowRoot!.querySelector(".media img"))).toBe(true);
+    expect(el.shadowRoot!.querySelector('slot[name="leading-media"][hidden]')).toBeTruthy();
+
+    const next = document.createElement("span");
+    next.setAttribute("slot", "leading-media");
+    next.id = "custom-2";
+    next.textContent = "N";
+    el.append(next);
+    await expect
+      .poll(() => el.shadowRoot!.querySelector<HTMLSlotElement>('.media slot[name="leading-media"]')?.assignedElements()[0]?.id)
+      .toBe("custom-2");
+    expect(banner(el).classList.contains("row")).toBe(true);
+  });
+
+  it("supports primary-action-variant, secondary-action-variant, and action aria-description forwarding", async () => {
+    const el = await fixture<LustrousBanner>(`
+      <lustrous-banner
+        variant="inline"
+        heading="Connect account"
+        description="Sign in to link your external account."
+        primary-action="Continue"
+        primary-action-variant="accent"
+        primary-action-description="Opens in a new window"
+        secondary-action="Learn more"
+        secondary-action-variant="tonal"
+        secondary-action-description="Opens documentation in a new tab"
+      ></lustrous-banner>
+    `);
+    const [secondary, primary] = [...banner(el).querySelectorAll("lustrous-button")];
+    await Promise.all([secondary.updateComplete, primary.updateComplete]);
+    expect(secondary.variant).toBe("tonal");
+    expect(secondary.size).toBe("m");
+    expect(primary.variant).toBe("accent");
+    expect(primary.size).toBe("m");
+    expect(secondary.getAttribute("aria-description")).toBe("Opens documentation in a new tab");
+    expect(primary.getAttribute("aria-description")).toBe("Opens in a new window");
+
+    const secBtn = secondary.shadowRoot!.querySelector<HTMLButtonElement>("button")!;
+    const priBtn = primary.shadowRoot!.querySelector<HTMLButtonElement>("button")!;
+    expect(secBtn.getAttribute("aria-describedby")).toBe("btn-desc");
+    expect(priBtn.getAttribute("aria-describedby")).toBe("btn-desc");
+    expect(secondary.shadowRoot!.getElementById("btn-desc")!.textContent).toBe("Opens documentation in a new tab");
+    expect(primary.shadowRoot!.getElementById("btn-desc")!.textContent).toBe("Opens in a new window");
+
+    el.primaryActionDescription = "   ";
+    el.secondaryActionDescription = "";
+    await el.updateComplete;
+    await Promise.all([secondary.updateComplete, primary.updateComplete]);
+    expect(primary.hasAttribute("aria-description")).toBe(false);
+    expect(secondary.hasAttribute("aria-description")).toBe(false);
+    expect(priBtn.hasAttribute("aria-describedby")).toBe(false);
+    expect(secBtn.hasAttribute("aria-describedby")).toBe(false);
+  });
+
+  it("supports responsive mobile-layout='column', row-alignment='edges', and column action wrapping", async () => {
+    await setViewport(1200, 800);
+    try {
+      const col = await fixture<LustrousBanner>(
+        `<lustrous-banner layout="column" heading="Title" description="Body" primary-action="Continue" secondary-action="Cancel"></lustrous-banner>`,
+      );
+      const colActions = col.shadowRoot!.querySelector<HTMLElement>(".actions")!;
+      expect(css(colActions, "flex-wrap")).toBe("wrap");
+      expect(css(colActions, "justify-content")).toMatch(/^(flex|flow)-end$/);
+      expect(css(colActions, "max-width")).toBe("100%");
+
+      const el = await fixture<LustrousBanner>(
+        `<lustrous-banner layout="row" mobile-layout="column" row-alignment="edges" heading="Row title" description="Edge aligned" primary-action="Open" dismissible></lustrous-banner>`,
+      );
+      const b = banner(el);
+      const top = b.querySelector<HTMLElement>(".top")!;
+      const actions = b.querySelector<HTMLElement>(".actions")!;
+      const close = b.querySelector<HTMLElement>(".close")!;
+      expect(css(b, "flex-direction")).toBe("row");
+      expect(css(b, "align-items")).toBe("stretch");
+      expect(css(b, "column-gap")).toBe("8px");
+      expect(css(top, "align-items")).toMatch(/^(flex|flow)-start$/);
+      expect(css(actions, "align-self")).toMatch(/^(flex|flow)-end$/);
+      expect(css(actions, "flex-wrap")).toBe("nowrap");
+      expect(css(close, "align-self")).toMatch(/^(flex|flow)-start$/);
+
+      await setViewport(400, 800);
+      await expect.poll(() => css(b, "flex-direction")).toBe("column");
+      expect(css(actions, "flex-wrap")).toBe("wrap");
+      expect(css(actions, "max-width")).toBe("100%");
+      expect(css(close, "position")).toBe("absolute");
+    } finally {
+      await setViewport(1200, 800);
+    }
+  });
+
+  it.each(["h2", "h3", "h4", "p", "div"] as const)(
+    "renders heading as <%s> without role='heading' when title-as is set",
+    async (tag) => {
+      const el = await fixture<LustrousBanner>(`<lustrous-banner heading="Notice" title-as="${tag}"></lustrous-banner>`);
+      const heading = el.shadowRoot!.querySelector<HTMLElement>("#heading")!;
+      expect(heading.tagName.toLowerCase()).toBe(tag);
+      expect(heading.hasAttribute("role")).toBe(false);
+      expect(heading.hasAttribute("aria-level")).toBe(false);
+      expect(css(heading, "margin-top")).toBe("0px");
+      expect(css(heading, "margin-bottom")).toBe("0px");
+    },
+  );
 });

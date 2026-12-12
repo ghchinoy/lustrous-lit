@@ -203,7 +203,7 @@ export class LustrousTextArea extends LustrousTextInput {
       id="input"
       .value=${live(this.value)}
       rows=${this.rows}
-      dir="auto"
+      dir=${this.controlDir ?? nothing}
       placeholder=${this.placeholder || nothing}
       ?disabled=${this.isDisabled}
       ?required=${this.required}

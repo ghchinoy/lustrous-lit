@@ -1,29 +1,47 @@
 import { css, html, nothing, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
-import { property, state } from "lit/decorators.js";
+import { property, query, state } from "lit/decorators.js";
+import { prefersReducedMotion } from "../../internal/motion.js";
 import { getLustrousLabels } from "../../theme/labels.js";
+import { LustrousShortcutController } from "../../theme/shortcuts.js";
 import { lustrousDarkDeclarations } from "../../theme/theme.js";
 import { renderIcon } from "../lustrous-icon/lustrous-icon.js";
 import "../lustrous-icon-button/lustrous-icon-button.js";
 import { LustrousModal } from "../lustrous-modal/lustrous-modal.js";
 import "../lustrous-skeleton/lustrous-skeleton.js";
+import {
+  captureLightboxOriginRect,
+  LIGHTBOX_ENTER_DURATION_MS,
+  LIGHTBOX_EXIT_DURATION_MS,
+  playLightboxEnterTransform,
+  playLightboxExitTransform,
+  type LightboxOriginRect,
+  type LustrousLightboxOriginRect,
+} from "./lightbox-motion.js";
 
-const MAX_STAGE_HEIGHT = "calc(100vh - 180px)";
-const PLACEHOLDER_SIZE = `min(${MAX_STAGE_HEIGHT}, calc(100vw - 128px))`;
+export { captureLightboxOriginRect, type LightboxOriginRect, type LustrousLightboxOriginRect };
 
 /** Previous/next gallery navigation configuration for `<lustrous-photo-lightbox>` and `<lustrous-video-lightbox>`. */
 export interface LustrousLightboxNavigation {
-  previousLabel: string;
-  nextLabel: string;
-  onPrevious?: () => void;
-  onNext?: () => void;
+  readonly previousLabel: string;
+  readonly nextLabel: string;
+  readonly onPrevious?: () => void;
+  readonly onNext?: () => void;
 }
+export type LightboxNavigation = LustrousLightboxNavigation;
+
+/** CORS mode accepted by `cross-origin` / `ambient-cross-origin`. */
+export type LustrousLightboxCrossOrigin = "" | "anonymous" | "use-credentials";
+
+const MAX_STAGE_HEIGHT = "calc(100vh - 180px)";
+const PLACEHOLDER_SIZE = `min(${MAX_STAGE_HEIGHT}, calc(100vw - 128px))`;
 
 /**
  * Shared full-screen media frame for `<lustrous-photo-lightbox>` and `<lustrous-video-lightbox>`.
  *
  * Extends `<lustrous-modal>` with `scrim="immersive"`, `scrim-blur`, forced dark chrome,
  * an ambient blurred backdrop image, a stage area with loading skeleton and missing-media
- * fallback, a `slot="actions"` bar below the stage, and a back/close icon button.
+ * fallback, WAAPI FLIP `originRect` enter/exit container-transform motion, gallery navigation
+ * controls, a `slot="actions"` bar below the stage, and a back/close icon button.
  */
 export class LustrousLightboxBase extends LustrousModal {
   static override styles = [
@@ -34,6 +52,11 @@ export class LustrousLightboxBase extends LustrousModal {
         color: var(--lustrous-color-on-surface);
         --lustrous-text-muted: var(--lustrous-color-on-surface-variant);
         font-family: var(--lustrous-font-body);
+      }
+      .ambient-layer {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
       }
       .ambient {
         position: fixed;
@@ -46,11 +69,46 @@ export class LustrousLightboxBase extends LustrousModal {
         opacity: 0.65;
         pointer-events: none;
       }
+      .popup {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        animation-name: none;
+      }
       .viewport {
         position: relative;
         flex-direction: column;
         gap: var(--lustrous-space-m);
         padding: var(--lustrous-space-3xl);
+      }
+      /* Disable LustrousModal's viewport scale/fade so the stage handles container-transform or fallback motion alone. */
+      dialog[open] .viewport,
+      dialog[data-ending-style] .viewport,
+      :host([full-screen]) dialog[open] .viewport,
+      :host([full-screen]) dialog[data-ending-style] .viewport {
+        animation-name: none;
+      }
+      dialog[open]::backdrop,
+      dialog[open] .ambient-layer {
+        animation-name: lustrous-lightbox-fade-in;
+        animation-duration: var(--lustrous-duration-medium250);
+        animation-timing-function: var(--lustrous-easing-standard);
+        animation-fill-mode: both;
+      }
+      dialog[data-ending-style]::backdrop,
+      dialog[data-ending-style] .ambient-layer {
+        animation-name: lustrous-lightbox-fade-out;
+        animation-duration: var(--lustrous-duration-medium250);
+        animation-timing-function: var(--lustrous-easing-standard);
+        animation-fill-mode: both;
+        pointer-events: none;
+      }
+      dialog[data-ending-style] .popup {
+        animation-name: lustrous-lightbox-fade-out;
+        animation-duration: var(--lustrous-duration-medium250);
+        animation-timing-function: var(--lustrous-easing-standard);
+        animation-fill-mode: both;
+        pointer-events: none;
       }
       .stage {
         pointer-events: auto;
@@ -59,6 +117,18 @@ export class LustrousLightboxBase extends LustrousModal {
         justify-content: center;
         max-width: 100%;
         max-height: ${unsafeCSS(MAX_STAGE_HEIGHT)};
+      }
+      dialog[open] .stage.fallback-enter {
+        animation-name: lustrous-lightbox-stage-in;
+        animation-duration: var(--lustrous-duration-medium300);
+        animation-timing-function: var(--lustrous-easing-standard);
+        animation-fill-mode: both;
+      }
+      dialog[data-ending-style] .stage.fallback-exit {
+        animation-name: lustrous-lightbox-stage-out;
+        animation-duration: var(--lustrous-duration-medium250);
+        animation-timing-function: var(--lustrous-easing-standard);
+        animation-fill-mode: both;
       }
       .stage > img,
       .stage > video {
@@ -115,11 +185,63 @@ export class LustrousLightboxBase extends LustrousModal {
         transform: translateY(-50%);
         pointer-events: auto;
       }
+      dialog[open] .actions,
+      dialog[open] .nav,
+      dialog[open] .back {
+        animation-name: lustrous-lightbox-fade-in;
+        animation-delay: var(--lustrous-duration-short100);
+        animation-duration: var(--lustrous-duration-short200);
+        animation-timing-function: var(--lustrous-easing-standard);
+        animation-fill-mode: both;
+      }
+      dialog[data-ending-style] .actions,
+      dialog[data-ending-style] .nav,
+      dialog[data-ending-style] .back {
+        animation-name: lustrous-lightbox-fade-out;
+        animation-delay: var(--lustrous-duration-instant);
+        animation-duration: var(--lustrous-duration-short150);
+        animation-timing-function: var(--lustrous-easing-linear);
+        animation-fill-mode: both;
+      }
       .nav-prev {
         inset-inline-start: var(--lustrous-space-l);
       }
       .nav-next {
         inset-inline-end: var(--lustrous-space-l);
+      }
+      @keyframes lustrous-lightbox-fade-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes lustrous-lightbox-fade-out {
+        from {
+          opacity: 1;
+        }
+        to {
+          opacity: 0;
+        }
+      }
+      @keyframes lustrous-lightbox-stage-in {
+        from {
+          opacity: 0;
+          transform: scale(0.92);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+      @keyframes lustrous-lightbox-stage-out {
+        from {
+          transform: scale(1);
+        }
+        to {
+          transform: scale(0.92);
+        }
       }
       @media (max-width: 768px) {
         .back {
@@ -130,6 +252,23 @@ export class LustrousLightboxBase extends LustrousModal {
         }
         .nav-next {
           inset-inline-end: var(--lustrous-space-s);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        dialog[open]::backdrop,
+        dialog[open] .ambient-layer,
+        dialog[data-ending-style]::backdrop,
+        dialog[data-ending-style] .ambient-layer,
+        dialog[data-ending-style] .popup,
+        dialog[open] .actions,
+        dialog[open] .nav,
+        dialog[open] .back,
+        dialog[data-ending-style] .actions,
+        dialog[data-ending-style] .nav,
+        dialog[data-ending-style] .back,
+        dialog[open] .stage.fallback-enter,
+        dialog[data-ending-style] .stage.fallback-exit {
+          animation-name: none;
         }
       }
       @media (forced-colors: active) {
@@ -148,10 +287,34 @@ export class LustrousLightboxBase extends LustrousModal {
   @property({ type: Boolean, reflect: true }) rounded = false;
   /** Optional previous/next gallery navigation controls and RTL-aware ArrowLeft/ArrowRight shortcuts. */
   @property({ attribute: false }) navigation?: LustrousLightboxNavigation;
+  /** Viewport-relative bounds captured from the trigger thumbnail for FLIP container-transform motion. Property only. */
+  @property({ attribute: false }) originRect?: LightboxOriginRect | null;
+  /** Optional CORS mode forwarded to the blurred ambient backdrop `<img>`. */
+  @property({ reflect: true, attribute: "ambient-cross-origin" }) ambientCrossOrigin?: LustrousLightboxCrossOrigin;
 
+  @query(".stage") private stageEl?: HTMLElement;
   @state() protected loaded = false;
   @state() protected failed = false;
-  private navKeyBound = false;
+  @state() private enteredWithOrigin = false;
+  private hasPlayedEnter = false;
+  private activeEnterAnim: Animation | null = null;
+  private activeExitAnim: Animation | null = null;
+
+  private readonly prevShortcut = new LustrousShortcutController(this, {
+    keys: "ArrowLeft",
+    enabled: false,
+    phase: "capture",
+    scope: this.shortcutScope,
+    onTrigger: (e) => this.handleArrowKey(e, "left"),
+  });
+
+  private readonly nextShortcut = new LustrousShortcutController(this, {
+    keys: "ArrowRight",
+    enabled: false,
+    phase: "capture",
+    scope: this.shortcutScope,
+    onTrigger: (e) => this.handleArrowKey(e, "right"),
+  });
 
   constructor() {
     super();
@@ -159,46 +322,109 @@ export class LustrousLightboxBase extends LustrousModal {
     this.scrimBlur = true;
   }
 
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.detachNavKeys();
-  }
-
-  protected override updated(changed: PropertyValues): void {
-    super.updated(changed);
-    if (this.open && this.navigation) this.attachNavKeys();
-    else this.detachNavKeys();
-  }
-
-  private attachNavKeys(): void {
-    if (this.navKeyBound || typeof document === "undefined") return;
-    document.addEventListener("keydown", this.onNavKeydown, { capture: true });
-    this.navKeyBound = true;
-  }
-
-  private detachNavKeys(): void {
-    if (!this.navKeyBound || typeof document === "undefined") return;
-    document.removeEventListener("keydown", this.onNavKeydown, { capture: true });
-    this.navKeyBound = false;
-  }
-
-  private onNavKeydown = (e: KeyboardEvent): void => {
-    if (!this.open || !this.navigation || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    const active = LustrousModal.deepActive();
-    if (active && (active.tagName === "VIDEO" || active.tagName === "INPUT" || active.tagName === "TEXTAREA")) return;
-    const rtl = getComputedStyle(this).direction === "rtl";
-    const isPrev = rtl ? e.key === "ArrowRight" : e.key === "ArrowLeft";
-    const handler = isPrev ? this.navigation.onPrevious : this.navigation.onNext;
-    if (!handler) return;
-    e.preventDefault();
+  private handleArrowKey(event: KeyboardEvent, physical: "left" | "right"): boolean {
+    const origin = event.composedPath()[0];
+    if (typeof HTMLMediaElement !== "undefined" && origin instanceof HTMLMediaElement) {
+      return false;
+    }
+    const isRtl = getComputedStyle(this.dialog ?? this).direction === "rtl";
+    const goesBack = (physical === "left") !== isRtl;
+    const handler = goesBack ? this.navigation?.onPrevious : this.navigation?.onNext;
+    if (!handler) return false;
     handler();
-  };
+    return true;
+  }
+
+  override disconnectedCallback(): void {
+    this.cancelStageAnimations();
+    this.hasPlayedEnter = false;
+    this.enteredWithOrigin = false;
+    super.disconnectedCallback();
+  }
+
+  protected override getEnterDurationMs(): number {
+    if (prefersReducedMotion()) return 0;
+    return this.originRect ? LIGHTBOX_ENTER_DURATION_MS : 300;
+  }
+
+  protected override getExitDurationMs(): number {
+    return prefersReducedMotion() ? 0 : LIGHTBOX_EXIT_DURATION_MS;
+  }
+
+  protected override onCloseComplete(): void {
+    this.cancelStageAnimations();
+  }
+
+  private cancelStageAnimations(): void {
+    this.activeEnterAnim?.cancel();
+    this.activeEnterAnim = null;
+    this.activeExitAnim?.cancel();
+    this.activeExitAnim = null;
+  }
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (changed.has("heading") || !this.label) {
       this.label = this.heading || this.defaultHeading();
+    }
+    if (changed.has("open")) {
+      if (this.open) this.enteredWithOrigin = Boolean(this.originRect);
+      else if (changed.get("open") === true) this.enteredWithOrigin = false;
+    }
+    if (changed.has("open") || changed.has("navigation")) {
+      const hasNav = this.open && Boolean(this.navigation?.onPrevious || this.navigation?.onNext);
+      this.prevShortcut.setEnabled(hasNav);
+      this.nextShortcut.setEnabled(hasNav);
+    }
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    const opening = changed.has("open") && this.open;
+    const closing = changed.has("open") && !this.open && changed.get("open") === true;
+    if (opening) {
+      this.cancelStageAnimations();
+      this.hasPlayedEnter = false;
+    }
+    let exitFromTransform: string | null = null;
+    if (closing) {
+      if (this.activeEnterAnim && this.stageEl && typeof getComputedStyle === "function") {
+        exitFromTransform = getComputedStyle(this.stageEl).transform;
+      }
+      this.activeEnterAnim?.cancel();
+      this.activeEnterAnim = null;
+      this.hasPlayedEnter = false;
+    }
+    super.updated(changed);
+    if (this.open && !this.isLoading && !this.hasPlayedEnter && !this.activeEnterAnim && this.dialog?.open) {
+      this.hasPlayedEnter = true;
+      const anim = playLightboxEnterTransform(this.stageEl ?? null, this.originRect ?? null);
+      if (anim) {
+        this.activeEnterAnim = anim;
+        anim.finished.then(
+          () => {
+            if (this.activeEnterAnim === anim) this.activeEnterAnim = null;
+          },
+          () => {
+            if (this.activeEnterAnim === anim) this.activeEnterAnim = null;
+          },
+        );
+      }
+    }
+    if (closing && this.exiting) {
+      this.activeExitAnim?.cancel();
+      this.activeExitAnim = null;
+      const anim = playLightboxExitTransform(this.stageEl ?? null, this.originRect ?? null, exitFromTransform);
+      if (anim) {
+        this.activeExitAnim = anim;
+        anim.finished.then(
+          () => {
+            if (this.activeExitAnim === anim) this.activeExitAnim = null;
+          },
+          () => {
+            if (this.activeExitAnim === anim) this.activeExitAnim = null;
+          },
+        );
+      }
     }
   }
 
@@ -224,13 +450,24 @@ export class LustrousLightboxBase extends LustrousModal {
     return undefined;
   }
 
+  /** Resolved CORS mode forwarded to the blurred ambient backdrop `<img>`. */
+  protected get resolvedAmbientCrossOrigin(): LustrousLightboxCrossOrigin | undefined {
+    return this.ambientCrossOrigin;
+  }
+
   protected override render() {
     const media = this.renderMedia();
     const ambient = this.ambientSrc;
+    const ambientCrossOrigin = this.resolvedAmbientCrossOrigin;
+    const fallbackEnter = this.open && !this.isLoading && !this.originRect && !this.enteredWithOrigin;
+    const fallbackExit = !this.open && !this.originRect;
+    const stageCls = `stage ${fallbackEnter ? "fallback-enter" : ""} ${fallbackExit ? "fallback-exit" : ""}`;
     return html`<slot name="trigger" @slotchange=${this.onTriggerSlotChange}></slot>
       <dialog
-        aria-modal="true"
+        role=${this.dialogRole}
+        aria-modal=${this.open ? "true" : nothing}
         data-lustrous-shortcut-scope=""
+        data-lustrous-prose-direction-reset=""
         part="dialog"
         tabindex="-1"
         aria-label=${this.label || nothing}
@@ -239,45 +476,61 @@ export class LustrousLightboxBase extends LustrousModal {
         @pointerdown=${this.onPointerDown}
         @click=${this.onClick}
       >
-        ${ambient ? html`<img class="ambient" src=${ambient} alt="" aria-hidden="true" referrerpolicy="no-referrer" />` : nothing}
-        <div part="viewport" class="viewport">
-          <div part="stage" class="stage">
-            ${this.isLoading
-              ? html`<div class="loading"><lustrous-skeleton shape="rect" border-radius="m"></lustrous-skeleton></div>`
-              : nothing}
-            ${media === nothing
-              ? html`<div class="missing" role="img" aria-label="Media unavailable">${renderIcon("hideImage", "xl")}</div>`
-              : media}
+        ${ambient
+          ? html`<div class="ambient-layer">
+              <img
+                class="ambient"
+                src=${ambient}
+                crossorigin=${ambientCrossOrigin ?? nothing}
+                alt=""
+                aria-hidden="true"
+                referrerpolicy="no-referrer"
+              />
+            </div>`
+          : nothing}
+        <div class="popup" ?inert=${!this.open}>
+          <div part="viewport" class="viewport">
+            <div part="stage" class=${stageCls}>
+              ${this.isLoading
+                ? html`<div class="loading"><lustrous-skeleton shape="rect" border-radius="m"></lustrous-skeleton></div>`
+                : nothing}
+              ${media === nothing
+                ? html`<div class="missing" role="img" aria-label="Media unavailable">${renderIcon("hideImage", "xl")}</div>`
+                : media}
+            </div>
+            <div part="actions" class="actions"><slot name="actions"></slot></div>
           </div>
-          <div part="actions" class="actions"><slot name="actions"></slot></div>
+          ${this.navigation
+            ? html`<lustrous-icon-button
+                  part="previous-button"
+                  class="nav nav-prev"
+                  icon="chevronLeft"
+                  size="m"
+                  variant="tonal"
+                  ?disabled=${!this.navigation.onPrevious}
+                  aria-label=${this.navigation.previousLabel}
+                  @click=${() => this.navigation?.onPrevious?.()}
+                ></lustrous-icon-button>
+                <lustrous-icon-button
+                  part="next-button"
+                  class="nav nav-next"
+                  icon="chevronRight"
+                  size="m"
+                  variant="tonal"
+                  ?disabled=${!this.navigation.onNext}
+                  aria-label=${this.navigation.nextLabel}
+                  @click=${() => this.navigation?.onNext?.()}
+                ></lustrous-icon-button>`
+            : nothing}
+          <lustrous-icon-button
+            class="back"
+            size="s"
+            variant="tonal"
+            icon="arrowBack"
+            aria-label=${this.closeLabel || getLustrousLabels().close}
+            @click=${() => this.requestClose("dismiss")}
+          ></lustrous-icon-button>
         </div>
-        <lustrous-icon-button
-          class="back"
-          variant="tonal"
-          icon="arrowBack"
-          aria-label=${this.closeLabel || getLustrousLabels().close}
-          @click=${() => this.requestClose("dismiss")}
-        ></lustrous-icon-button>
-        ${this.navigation?.onPrevious
-          ? html`<lustrous-icon-button
-              part="previous-button"
-              class="nav nav-prev"
-              variant="tonal"
-              icon="chevronLeft"
-              aria-label=${this.navigation.previousLabel}
-              @click=${() => this.navigation?.onPrevious?.()}
-            ></lustrous-icon-button>`
-          : nothing}
-        ${this.navigation?.onNext
-          ? html`<lustrous-icon-button
-              part="next-button"
-              class="nav nav-next"
-              variant="tonal"
-              icon="chevronRight"
-              aria-label=${this.navigation.nextLabel}
-              @click=${() => this.navigation?.onNext?.()}
-            ></lustrous-icon-button>`
-          : nothing}
       </dialog>`;
   }
 }

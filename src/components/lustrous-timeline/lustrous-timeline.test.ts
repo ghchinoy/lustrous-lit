@@ -68,4 +68,13 @@ describe("lustrous-timeline", () => {
     expect(custom.shadowRoot!.querySelector(".icon svg")).toBeNull();
     expect($(custom, ".icon").hidden).toBe(false);
   });
+
+  it("reduces marker-to-content gap from 16px to 12px when compact is set", async () => {
+    const el = await fixture<LustrousTimelineItem>(`<lustrous-timeline-item heading="Step"></lustrous-timeline-item>`);
+    expect(css($(el, ".row"), "column-gap")).toBe("16px");
+    el.compact = true;
+    await el.updateComplete;
+    expect(el.hasAttribute("compact")).toBe(true);
+    expect(css($(el, ".row"), "column-gap")).toBe("12px");
+  });
 });
