@@ -10,7 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **New component: `<lustrous-live-region>`:** Always-mounted, SSR-safe visually hidden polite live region (`aria-live="polite" aria-atomic="true"`, `part="region"`) with `message`, `announcement-key` empty-commit re-announcement gap, `clear-after-ms` + `lustrous-clear`, and `region-role="status" | ""`.
+- **New components: `<lustrous-live-region>`, `<lustrous-background-glow>`, and `<lustrous-elicitation>`:**
+  - `<lustrous-live-region>`: always-mounted, SSR-safe visually hidden polite live region (`aria-live="polite" aria-atomic="true"`, `part="region"`) with `message`, `announcement-key` empty-commit re-announcement gap, `clear-after-ms` + `lustrous-clear`, and `region-role="status" | ""`.
+  - `<lustrous-background-glow>`: decorative `aria-hidden` ambient zero-state wash (`variant="radial" | "linear" | "masked"`, `tint="accent" | "tertiary" | "neutral"`, `animated`), reduced-motion safe and hidden under `forced-colors: active`.
+  - `<lustrous-elicitation>`: single/binary/multiple suggestion prompt picker (`heading`, `.items`, `button-text`, `button-icon`, `item-icon`, `lustrous-select`, `lustrous-action`) with BiDi technical token isolation and `forced-colors` `ButtonBorder`/`Highlight` states.
+- **Scale, surface-control, `user-bubble` & frosted platter token layers (`src/theme/tokens.ts`, `src/theme/theme.ts`):**
+  - Added `typeScale` / `mobileTypeScale` (`--lustrous-type-scale-*`), `buttonSize` (`--lustrous-button-size-{m,s,xs}`), `iconButtonSize` (`--lustrous-icon-button-size-{m,s,xs}`), and `iconScale` (`--lustrous-icon-size-{xs,s,m,l,xl}`) wired into `<lustrous-text>`, `<lustrous-button>`, `<lustrous-icon-button>`, and `renderIcon()`.
+  - Added theme-scoped `--lustrous-surface-control` and `--lustrous-button-accent-{background,foreground,muted-foreground}` propagated per contrasting `<lustrous-box background>` and `<lustrous-banner>` surface so tonal buttons adapt dynamically.
+  - Added `user-bubble` light/dark color token and `<lustrous-box background="user-bubble">` (with 72% muted text).
+  - Added Mineral Slate frosted platter tokens (`platterMaterialLight`, `platterMaterialDark`, `platterMaterialLightColors`, `platterMaterialLightShadows` → `--lustrous-platter-*`) and `<lustrous-menu surface="default" | "glass">` with Shadow DOM–crossing `data-menu-surface` propagation to nested submenus (`prefers-reduced-transparency` and `forced-colors` safe).
+- **Meridian Studio (`examples/app`):** Showcased `<lustrous-live-region>`, `<lustrous-text shimmer>`, `<lustrous-background-glow>`, `<lustrous-elicitation>`, `<lustrous-sidebar-icon-button>`, `<lustrous-sidebar-collapse>`, compact inverse badges, and frosted glass menu.
 - **Focus-ring tokens & `<lustrous-box>` / `<lustrous-scrollable-box>` `focus-ring`:**
   - Exported `focusRing` (`--lustrous-focus-ring-{width,offset,inset-offset}`) and `menuCompactItem` (`--lustrous-menu-compact-*`) tokens plus `breakpoints.aboveMobile`, `--lustrous-link-underline-{color,thickness}`, `--lustrous-snackbar-{top,bottom}-offset`, and `--lustrous-tooltip-max-width`.
   - Added reflected `focus-ring="true | outset | inset | false"` and `[animate="fade"][data-ending-style]` exit fade on `<lustrous-box>`.
@@ -30,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Storybook 11.0.3:** Upgraded `storybook`, `@storybook/addon-docs`, and `@storybook/web-components-vite` from `10.6.3` to `11.0.3`.
 - **Pooled `MediaQueryList` listeners (`src/theme/media.ts`):** `LustrousMediaController` and `LustrousViewportController` now share a single `MediaQueryList` and `"change"` listener per query string across connected elements.
 - **`<lustrous-sidebar-section>` non-landmark headings:** Changed section heading markup from `<header>` to `<div class="section-header">` to avoid nested `banner` landmarks when `<lustrous-sidebar as="div">` is used.
 - **`<lustrous-menu>` ancestor-only `MutationObserver`:** Replaced open-menu `subtree: true` observation on `document.body` and shadow roots with ancestor-only attribute and direct-parent childList observation.

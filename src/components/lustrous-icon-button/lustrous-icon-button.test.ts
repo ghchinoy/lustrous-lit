@@ -54,4 +54,13 @@ describe("lustrous-icon-button", () => {
     btn.click();
     expect(prevented).toBe(true);
   });
+
+  it("respects --lustrous-icon-button-size-m override", async () => {
+    const el = await fixture<LustrousIconButton>(
+      `<lustrous-icon-button icon="bolt" aria-label="Bolt" style="--lustrous-icon-button-size-m: 56px;"></lustrous-icon-button>`,
+    );
+    const btn = el.shadowRoot!.querySelector<HTMLButtonElement>("[part=button]")!;
+    expect(css(btn, "width")).toBe("56px");
+    expect(css(btn, "height")).toBe("56px");
+  });
 });

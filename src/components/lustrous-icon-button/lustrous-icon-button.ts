@@ -30,16 +30,16 @@ export class LustrousIconButton extends LustrousButtonBase {
         border-radius: var(--lustrous-radius-full);
       }
       .size-m {
-        width: 44px;
-        height: 44px;
+        width: var(--lustrous-icon-button-size-m);
+        height: var(--lustrous-icon-button-size-m);
       }
       .size-s {
-        width: 36px;
-        height: 36px;
+        width: var(--lustrous-icon-button-size-s);
+        height: var(--lustrous-icon-button-size-s);
       }
       .size-xs {
-        width: 28px;
-        height: 28px;
+        width: var(--lustrous-icon-button-size-xs);
+        height: var(--lustrous-icon-button-size-xs);
       }
       .badge {
         position: absolute;

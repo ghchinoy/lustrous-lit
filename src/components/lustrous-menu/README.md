@@ -1,6 +1,6 @@
 # `<lustrous-menu>`
 
-Top-layer data-driven dropdown, context, and overflow menu with nested submenus, mobile (`<= 768px`) in-place submenu drill-down, compact and responsive row densities (with shadow-crossing `data-menu-density` inheritance), cancelable `lustrous-open-change`, detached menu focus/Tab semantics, `.companionElement` toolbar pairing, WAI-ARIA keyboard navigation, RTL submenu mirroring, `align-offset`, `collision-avoidance`, `max-height` (`number | "available"`), `width` (`number | "max-content"`), `min-width`, custom `.anchor`, `.returnFocus`, `return-focus-on-escape`, `open-on-hover`, and item/truncation tooltips via `<lustrous-tooltip>`.
+Top-layer data-driven dropdown, context, and overflow menu with nested submenus, mobile (`<= 768px`) in-place submenu drill-down, compact and responsive row densities (with shadow-crossing `data-menu-density` inheritance), frosted glass platter surfaces (`surface="glass"` and shadow-crossing `data-menu-surface` inheritance), cancelable `lustrous-open-change`, detached menu focus/Tab semantics, `.companionElement` toolbar pairing, WAI-ARIA keyboard navigation, RTL submenu mirroring, `align-offset`, `collision-avoidance`, `max-height` (`number | "available"`), `width` (`number | "max-content"`), `min-width`, custom `.anchor`, `.returnFocus`, `return-focus-on-escape`, `open-on-hover`, and item/truncation tooltips via `<lustrous-tooltip>`.
 
 ```ts
 html`
@@ -30,6 +30,7 @@ html`
 | `align-offset` | `number` | `0` | Reflected RTL-aware alignment-axis offset in pixels; with `align="end"`, negative values shift outward past the inline-end edge. |
 | `collision-avoidance` | `"flip" \| "none" \| FloatingCollisionAvoidance` | `"flip"` | Controls viewport-edge flipping and clamping (`"flip"` or `"none"` via attribute; also accepts a `FloatingCollisionAvoidance` object property). |
 | `density` | `"responsive" \| "compact"` | inherited, or `"responsive"` | Row density for this menu and nested submenus. `compact` pins rows to `32px` height using `--lustrous-menu-compact-*` tokens across desktop and mobile and keeps hover truncation tooltips active at `<= 768px`. When unset, inherits the nearest ancestor's `data-menu-density` attribute across Shadow DOM boundaries. |
+| `surface` | `"default" \| "glass"` | inherited, or `"default"` | Surface material for this menu and nested submenus. `glass` renders a translucent frosted Mineral Slate platter using `--lustrous-platter-*` tokens (falling back to opaque `--lustrous-color-surface-bright` under `prefers-reduced-transparency: reduce` and `Canvas` / `CanvasText` under `forced-colors: active`). When unset, inherits the nearest ancestor's `data-menu-surface` attribute across Shadow DOM boundaries. |
 | `max-height` | `number \| "available"` | `320` | Maximum height in pixels or `"available"` viewport height. |
 | `width` | `number \| "max-content"` | `240` | Root menu width in pixels or `"max-content"`. |
 | `min-width` | `number` | `240` | Reflected minimum width in pixels when `width="max-content"`, bounded by available viewport width. |

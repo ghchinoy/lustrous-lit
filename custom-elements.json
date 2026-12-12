@@ -1894,6 +1894,122 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/components/lustrous-background-glow/lustrous-background-glow.ts",
+      "declarations": [
+        {
+          "kind": "variable",
+          "name": "LUSTROUS_GLOW_MASK_URL",
+          "type": {
+            "text": "string"
+          },
+          "default": "\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1484' height='2070' viewBox='0 0 1484 2070'%3E%3Csvg y='0' width='1484' height='1035' viewBox='-125 -125 1484 1035'%3E%3Cfilter id='b' x='-125' y='-125' width='1484' height='1035' filterUnits='userSpaceOnUse' color-interpolation-filters='sRGB'%3E%3CfeGaussianBlur stdDeviation='125'/%3E%3C/filter%3E%3Cpath d='M984 371.5C984 438.603 929.603 493 862.5 493L757.001 493C737.446 518.534 706.646 535 672 535L530 535C482.421 535 442.096 503.945 428.187 461L333 461C287.16 461 250 423.84 250 378C250 332.16 287.16 295 333 295L436 295C461.803 295 484.856 306.774 500.079 325.242C509.574 322.482 519.614 321 530 321L594.963 321C614.133 279.107 656.416 250 705.5 250L862.5 250C929.603 250 984 304.397 984 371.5Z' fill='%23fff' filter='url(%23b)'/%3E%3C/svg%3E%3Csvg y='1035' width='1484' height='1035' viewBox='-125 -125 1484 1035'%3E%3Cfilter id='l' x='98.091' y='-60.0699' width='996.375' height='638.3739' filterUnits='userSpaceOnUse' color-interpolation-filters='sRGB'%3E%3CfeGaussianBlur stdDeviation='50'/%3E%3C/filter%3E%3Cpath d='M937.763 365.306C931.06 403.1 894.988 428.304 857.194 421.601L593.312 374.801C580.83 372.587 569.723 367.169 560.684 359.545C536.389 372.614 507.684 377.898 478.412 372.707L363.21 352.276C294.148 340.027 248.091 274.111 260.339 205.049C272.588 135.987 338.503 89.9301 407.565 102.178L522.768 122.61C581.653 133.053 623.814 182.513 627.368 239.672L881.467 284.737C919.261 291.44 944.466 327.512 937.763 365.306Z' fill='%23fff' filter='url(%23l)'/%3E%3C/svg%3E%3C/svg%3E\"",
+          "description": "Pre-blurred glow geometry, white on transparent, stacked as a two-frame vertical sprite\n(frame 0 = body, frame 1 = bloom)."
+        },
+        {
+          "kind": "class",
+          "description": "`<lustrous-background-glow>` — Ambient decorative glow for zero-state and\nlanding views, adapting automatically across light and dark Mineral Slate themes.\n\n- `radial` (default): blurred capsule (max 794×300px) centered just below the\n  middle of its container on desktop; bottom-anchored wash on mobile (≤768px).\n- `linear`: full-bleed 45° wash.\n- `masked`: two-frame SVG mask (`body` + `50%` `bloom` layers).\n\nPositioned `absolute` with `inset: 0`: place it first inside a `position: relative`\ncontainer, with foreground content after it. Decorative (`aria-hidden=\"true\"`),\nno pointer events, disables animation under `prefers-reduced-motion: reduce`, and\nhides under `forced-colors: active`.",
+          "name": "LustrousBackgroundGlow",
+          "members": [
+            {
+              "kind": "field",
+              "name": "variant",
+              "type": {
+                "text": "LustrousBackgroundGlowVariant"
+              },
+              "default": "\"radial\"",
+              "description": "Geometry mode: `radial` (default), `linear`, or `masked` (two-frame SVG mask).",
+              "attribute": "variant",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "tint",
+              "type": {
+                "text": "LustrousBackgroundGlowTint"
+              },
+              "default": "\"accent\"",
+              "description": "Glow palette: `accent` (`surface-accent` / `accent`, default), `tertiary` (Mineral Teal dual-color gradient), or `neutral` (`outline-variant`).",
+              "attribute": "tint",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "animated",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "true",
+              "description": "Play the 1s entrance animation. Set `animated=\"false\"` to disable.",
+              "attribute": "animated",
+              "reflects": true
+            }
+          ],
+          "attributes": [
+            {
+              "name": "variant",
+              "type": {
+                "text": "LustrousBackgroundGlowVariant"
+              },
+              "default": "\"radial\"",
+              "description": "Geometry mode: `radial` (default), `linear`, or `masked` (two-frame SVG mask).",
+              "fieldName": "variant"
+            },
+            {
+              "name": "tint",
+              "type": {
+                "text": "LustrousBackgroundGlowTint"
+              },
+              "default": "\"accent\"",
+              "description": "Glow palette: `accent` (`surface-accent` / `accent`, default), `tertiary` (Mineral Teal dual-color gradient), or `neutral` (`outline-variant`).",
+              "fieldName": "tint"
+            },
+            {
+              "name": "animated",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "true",
+              "description": "Play the 1s entrance animation. Set `animated=\"false\"` to disable.",
+              "fieldName": "animated"
+            }
+          ],
+          "superclass": {
+            "name": "LustrousElement",
+            "module": "/src/theme/lustrous-element.js"
+          },
+          "tagName": "lustrous-background-glow",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "LUSTROUS_GLOW_MASK_URL",
+          "declaration": {
+            "name": "LUSTROUS_GLOW_MASK_URL",
+            "module": "src/components/lustrous-background-glow/lustrous-background-glow.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "LustrousBackgroundGlow",
+          "declaration": {
+            "name": "LustrousBackgroundGlow",
+            "module": "src/components/lustrous-background-glow/lustrous-background-glow.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "lustrous-background-glow",
+          "declaration": {
+            "name": "LustrousBackgroundGlow",
+            "module": "src/components/lustrous-background-glow/lustrous-background-glow.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/components/lustrous-badge-indicator/lustrous-badge-indicator.ts",
       "declarations": [
         {
@@ -5107,7 +5223,7 @@
           "type": {
             "text": "array"
           },
-          "default": "[ lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousSrOnly, css` :host { display: inline-flex; vertical-align: middle; } .btn { all: unset; box-sizing: border-box; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: var(--lustrous-space-s); width: 100%; min-width: 0; border-radius: var(--lustrous-radius-m); cursor: pointer; user-select: none; white-space: nowrap; text-decoration: none; transition: border-radius 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease; ${lustrousType(\"body-medium-emphasized\")} } .btn ::slotted(*) { min-width: 0; } .shape-pill { border-radius: var(--lustrous-radius-full); } .variant-primary { --lustrous-text-muted: color-mix(in srgb, var(--lustrous-color-on-primary) 80%, transparent); background-color: var(--lustrous-color-primary); color: var(--lustrous-color-on-primary); } .variant-primary.focus-ring:focus-visible { outline-color: var(--lustrous-color-on-surface); } .variant-accent { --lustrous-text-muted: var(--lustrous-color-on-accent); background-color: var(--lustrous-color-accent); color: var(--lustrous-color-on-accent); } .variant-tonal { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: var(--lustrous-color-surface-container-high); color: var(--lustrous-color-on-surface); } .variant-outline { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: transparent; border: 1px solid var(--lustrous-color-outline); color: var(--lustrous-color-on-surface); } .variant-bright { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: var(--lustrous-color-surface-bright); color: var(--lustrous-color-on-surface); box-shadow: var(--lustrous-elevation-level1); } .variant-on-surface { background-color: transparent; color: inherit; } .variant-on-surface-variant { background-color: transparent; color: var(--lustrous-color-on-surface-variant); } .variant-translucent { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: color-mix(in srgb, var(--lustrous-color-surface) 65%, transparent); color: var(--lustrous-color-on-surface); backdrop-filter: blur(32px); } .btn.selected { background-color: var(--lustrous-color-accent-container); color: var(--lustrous-color-on-accent-container); } .btn.muted:not(.disabled):not(.aria-disabled) { color: var(--lustrous-text-muted); } .btn:is(.disabled, .aria-disabled) { --lustrous-text-muted: var(--lustrous-color-state-disabled-label); cursor: default; color: var(--lustrous-color-state-disabled-label); box-shadow: none; } .btn.disabled { pointer-events: none; } .btn.aria-disabled:not(:disabled):focus-visible::after { background-color: var(--lustrous-color-state-focus); opacity: 1; } .btn:is(.disabled, .aria-disabled):is(.variant-primary, .variant-accent, .variant-tonal, .variant-bright, .selected) { background-color: var(--lustrous-color-state-disabled); } .btn:is(.disabled, .aria-disabled).variant-outline { border-color: var(--lustrous-color-state-disabled); } @media (forced-colors: active) { .variant-primary.focus-ring:focus-visible { outline-color: Highlight; } .btn::before { content: \"\"; position: absolute; inset: 0; border: 1px solid currentColor; border-radius: inherit; pointer-events: none; } .btn.selected { background-color: Highlight; color: HighlightText; forced-color-adjust: none; } .btn.selected::before { border-color: Highlight; } .btn:is(.disabled, .aria-disabled), .btn:is(.disabled, .aria-disabled).selected { background-color: Canvas; color: GrayText; } .btn:is(.disabled, .aria-disabled)::before { border-color: GrayText; } } `, lustrousChevronStyles, ]",
+          "default": "[ lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousSrOnly, css` :host { display: inline-flex; vertical-align: middle; } .btn { all: unset; box-sizing: border-box; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: var(--lustrous-space-s); width: 100%; min-width: 0; border-radius: var(--lustrous-radius-m); cursor: pointer; user-select: none; white-space: nowrap; text-decoration: none; transition: border-radius 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease; ${lustrousType(\"body-medium-emphasized\")} } .btn ::slotted(*) { min-width: 0; } .shape-pill { border-radius: var(--lustrous-radius-full); } .variant-primary { --lustrous-text-muted: color-mix(in srgb, var(--lustrous-color-on-primary) 80%, transparent); background-color: var(--lustrous-color-primary); color: var(--lustrous-color-on-primary); } .variant-primary.focus-ring:focus-visible { outline-color: var(--lustrous-color-on-surface); } .variant-accent { --lustrous-text-muted: var(--lustrous-button-accent-muted-foreground); background-color: var(--lustrous-button-accent-background); color: var(--lustrous-button-accent-foreground); } .variant-tonal { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: var(--lustrous-surface-control); color: var(--lustrous-color-on-surface); } .variant-outline { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: transparent; border: 1px solid var(--lustrous-color-outline); color: var(--lustrous-color-on-surface); } .variant-bright { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: var(--lustrous-color-surface-bright); color: var(--lustrous-color-on-surface); box-shadow: var(--lustrous-elevation-level1); } .variant-on-surface { background-color: transparent; color: inherit; } .variant-on-surface-variant { background-color: transparent; color: var(--lustrous-color-on-surface-variant); } .variant-translucent { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: color-mix(in srgb, var(--lustrous-color-surface) 65%, transparent); color: var(--lustrous-color-on-surface); backdrop-filter: blur(32px); } .btn.selected { background-color: var(--lustrous-color-accent-container); color: var(--lustrous-color-on-accent-container); } .btn.muted:not(.disabled):not(.aria-disabled) { color: var(--lustrous-text-muted); } .btn:is(.disabled, .aria-disabled) { --lustrous-text-muted: var(--lustrous-color-state-disabled-label); cursor: default; color: var(--lustrous-color-state-disabled-label); box-shadow: none; } .btn.disabled { pointer-events: none; } .btn.aria-disabled:not(:disabled):focus-visible::after { background-color: var(--lustrous-color-state-focus); opacity: 1; } .btn:is(.disabled, .aria-disabled):is(.variant-primary, .variant-accent, .variant-tonal, .variant-bright, .selected) { background-color: var(--lustrous-color-state-disabled); } .btn:is(.disabled, .aria-disabled).variant-outline { border-color: var(--lustrous-color-state-disabled); } @media (forced-colors: active) { .variant-primary.focus-ring:focus-visible { outline-color: Highlight; } .btn::before { content: \"\"; position: absolute; inset: 0; border: 1px solid currentColor; border-radius: inherit; pointer-events: none; } .btn.selected { background-color: Highlight; color: HighlightText; forced-color-adjust: none; } .btn.selected::before { border-color: Highlight; } .btn:is(.disabled, .aria-disabled), .btn:is(.disabled, .aria-disabled).selected { background-color: Canvas; color: GrayText; } .btn:is(.disabled, .aria-disabled)::before { border-color: GrayText; } } `, lustrousChevronStyles, ]",
           "description": "Shared styles for button-like elements (`lustrous-button`, `lustrous-icon-button`, togglable buttons)."
         },
         {
@@ -8676,6 +8792,198 @@
           "declaration": {
             "name": "LustrousDialog",
             "module": "src/components/lustrous-dialog/lustrous-dialog.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/lustrous-elicitation/lustrous-elicitation.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "`<lustrous-elicitation>` — Suggestion prompts and choice cards with an\noptional `headline-small` heading:\n\n- `single`: one tonal action button, end-aligned (fires `lustrous-action`).\n- `binary`: two choice cards side by side.\n- `multiple`: three cards per row (a single column on mobile, with icons\n  inline).\n\nCards are `surface-dim` buttons (radius `xl`, padding `l`, `body-medium`)\nwith a trailing 20px icon, and fire `lustrous-select` with the chosen card's\nindex and item.\n\n```ts\nhtml`<lustrous-elicitation variant=\"binary\" heading=\"Which tone fits best?\"\n  .items=${[{ label: \"Formal\" }, { label: \"Friendly\" }]}",
+          "name": "LustrousElicitation",
+          "cssParts": [
+            {
+              "description": "Each choice card.",
+              "name": "card"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "variant",
+              "type": {
+                "text": "LustrousElicitationVariant"
+              },
+              "default": "\"single\"",
+              "attribute": "variant",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "heading",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "Prompt question or statement (rendered as an `<h3>`).",
+              "attribute": "heading"
+            },
+            {
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "LustrousElicitationItem[]"
+              },
+              "default": "[]",
+              "description": "Choice cards for `binary` and `multiple` (property only)."
+            },
+            {
+              "kind": "field",
+              "name": "buttonText",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "`single` button label.",
+              "attribute": "button-text"
+            },
+            {
+              "kind": "field",
+              "name": "buttonIcon",
+              "type": {
+                "text": "LustrousIconName"
+              },
+              "default": "\"arrowForward\"",
+              "description": "`single` button icon.",
+              "attribute": "button-icon"
+            },
+            {
+              "kind": "field",
+              "name": "itemIcon",
+              "type": {
+                "text": "LustrousIconName"
+              },
+              "default": "\"arrowForward\"",
+              "description": "Default card icon.",
+              "attribute": "item-icon"
+            },
+            {
+              "kind": "method",
+              "name": "choose",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "index",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "handlePrimaryAction",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "lustrous-select",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "description": "`CustomEvent<{ index: number; item: LustrousElicitationItem }>` when a card is chosen."
+            },
+            {
+              "name": "lustrous-action",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "description": "`CustomEvent<{ action: \"primary\" }>` from the `single` button."
+            }
+          ],
+          "attributes": [
+            {
+              "name": "variant",
+              "type": {
+                "text": "LustrousElicitationVariant"
+              },
+              "default": "\"single\"",
+              "fieldName": "variant"
+            },
+            {
+              "name": "heading",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "Prompt question or statement (rendered as an `<h3>`).",
+              "fieldName": "heading"
+            },
+            {
+              "name": "button-text",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "`single` button label.",
+              "fieldName": "buttonText"
+            },
+            {
+              "name": "button-icon",
+              "type": {
+                "text": "LustrousIconName"
+              },
+              "default": "\"arrowForward\"",
+              "description": "`single` button icon.",
+              "fieldName": "buttonIcon"
+            },
+            {
+              "name": "item-icon",
+              "type": {
+                "text": "LustrousIconName"
+              },
+              "default": "\"arrowForward\"",
+              "description": "Default card icon.",
+              "fieldName": "itemIcon"
+            }
+          ],
+          "superclass": {
+            "name": "LustrousElement",
+            "module": "/src/theme/lustrous-element.js"
+          },
+          "tagName": "lustrous-elicitation",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "LustrousElicitation",
+          "declaration": {
+            "name": "LustrousElicitation",
+            "module": "src/components/lustrous-elicitation/lustrous-elicitation.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "lustrous-elicitation",
+          "declaration": {
+            "name": "LustrousElicitation",
+            "module": "src/components/lustrous-elicitation/lustrous-elicitation.ts"
           }
         }
       ]
@@ -22096,7 +22404,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "`<lustrous-menu>` — Top-layer dropdown, context, and overflow menu with nested submenus.\n\nSupports `action`, `link`, `selection` (`single` | `multi`), `toggle` (`switch` | `checkbox`),\n`submenu`, `header`, `section`, and `divider` items, compact and responsive density modes\n(including shadow-crossing `data-menu-density` inheritance), cancelable `lustrous-open-change`,\ndetached menus with `initial-focus-target` and forward-`Tab` traversal, `.companionElement`\ntoolbar pairing, full WAI-ARIA menu keyboard navigation (arrows, Home/End, typeahead, RTL-aware\nsubmenu arrows, Escape), `item.tooltip` and automatic label truncation tooltips via\n`<lustrous-tooltip>`, and keyboard-only focus restoration.",
+          "description": "`<lustrous-menu>` — Top-layer dropdown, context, and overflow menu with nested submenus.\n\nSupports `action`, `link`, `selection` (`single` | `multi`), `toggle` (`switch` | `checkbox`),\n`submenu`, `header`, `section`, and `divider` items, compact and responsive density modes\n(including shadow-crossing `data-menu-density` inheritance), frosted glass platter surfaces\n(`surface=\"glass\"` and shadow-crossing `data-menu-surface` inheritance), cancelable `lustrous-open-change`,\ndetached menus with `initial-focus-target` and forward-`Tab` traversal, `.companionElement`\ntoolbar pairing, full WAI-ARIA menu keyboard navigation (arrows, Home/End, typeahead, RTL-aware\nsubmenu arrows, Escape), `item.tooltip` and automatic label truncation tooltips via\n`<lustrous-tooltip>`, and keyboard-only focus restoration.",
           "name": "LustrousMenu",
           "cssParts": [
             {
@@ -22195,6 +22503,16 @@
               },
               "description": "Row density for this menu and nested submenus (`\"responsive\"` | `\"compact\"`).\nWhen unset, inherits the nearest ancestor's `data-menu-density` attribute, defaulting to `\"responsive\"`.",
               "attribute": "density",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "type": {
+                "text": "LustrousMenuSurface | undefined"
+              },
+              "description": "Visual surface material for this menu and nested submenus (`\"default\"` | `\"glass\"`).\nWhen unset, inherits the nearest ancestor's `data-menu-surface` attribute, defaulting to `\"default\"`.",
+              "attribute": "surface",
               "reflects": true
             },
             {
@@ -22397,6 +22715,15 @@
               },
               "privacy": "private",
               "default": "\"responsive\""
+            },
+            {
+              "kind": "field",
+              "name": "inheritedSurface",
+              "type": {
+                "text": "LustrousMenuSurface"
+              },
+              "privacy": "private",
+              "default": "\"default\""
             },
             {
               "kind": "field",
@@ -22692,6 +23019,15 @@
             {
               "kind": "field",
               "name": "effectiveCompact",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "effectiveGlass",
               "type": {
                 "text": "boolean"
               },
@@ -23968,6 +24304,14 @@
               },
               "description": "Row density for this menu and nested submenus (`\"responsive\"` | `\"compact\"`).\nWhen unset, inherits the nearest ancestor's `data-menu-density` attribute, defaulting to `\"responsive\"`.",
               "fieldName": "density"
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "LustrousMenuSurface | undefined"
+              },
+              "description": "Visual surface material for this menu and nested submenus (`\"default\"` | `\"glass\"`).\nWhen unset, inherits the nearest ancestor's `data-menu-surface` attribute, defaulting to `\"default\"`.",
+              "fieldName": "surface"
             },
             {
               "name": "max-height",

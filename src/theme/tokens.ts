@@ -12,6 +12,9 @@
  * - `--lustrous-z-<token>`
  * - `--lustrous-focus-ring-<token>`
  * - `--lustrous-font-<family>`
+ * - `--lustrous-type-scale-<variant>-<size|line-height>`
+ * - `--lustrous-platter-<token>`
+ * - `--lustrous-button-size-<token>`, `--lustrous-icon-button-size-<token>`, `--lustrous-icon-size-<token>`
  * - `--lustrous-duration-<token>`, `--lustrous-easing-<token>`, `--lustrous-motion-<token>`
  */
 
@@ -50,6 +53,7 @@ export const lightColors = {
   "on-accent": "#ffffff",
   "accent-container": "#e0e7ff",
   "on-accent-container": "#1e1b4b",
+  "user-bubble": "#dbeafe",
   "accent-fixed": "#2563eb",
 
   tertiary: "#0f766e",
@@ -169,6 +173,7 @@ export const darkColors: Partial<Record<LustrousColorToken, string>> = {
   "on-accent": "#081226",
   "accent-container": "#1e2b58",
   "on-accent-container": "#e0e7ff",
+  "user-bubble": "#1e3a8a",
   "accent-fixed": "#3b82f6",
 
   tertiary: "#5eead4",
@@ -246,6 +251,51 @@ export const darkColors: Partial<Record<LustrousColorToken, string>> = {
   "data5-focus": "#fda4af",
   "data5-pressed": "#f43f5e",
 };
+
+/** Cool Mineral Slate frosted light platter material tokens (`--lustrous-platter-*`). */
+export const platterMaterialLight = {
+  "backdrop-filter": "blur(36px) saturate(180%)",
+  background: "rgba(248, 250, 252, 0.78)",
+  "background-hover": "rgba(226, 232, 240, 0.86)",
+  "border-color": "rgba(15, 23, 42, 0.14)",
+  highlight: "rgba(255, 255, 255, 0.6)",
+} as const;
+
+/** Translucent dark Mineral Slate platter material tokens (`--lustrous-platter-*`). */
+export const platterMaterialDark = {
+  "backdrop-filter": "blur(26px) saturate(180%)",
+  background: "rgba(17, 24, 39, 0.76)",
+  "background-hover": "rgba(31, 41, 55, 0.86)",
+  "border-color": "rgba(241, 245, 249, 0.16)",
+  highlight: "rgba(241, 245, 249, 0.18)",
+} as const;
+
+export type LustrousPlatterMaterialToken = keyof typeof platterMaterialLight;
+
+/** Light frosted platter foreground, surface, and state colors. */
+export const platterMaterialLightColors = {
+  "on-surface": "#0f172a",
+  "on-surface-control": "#0f172a",
+  "on-surface-low": "rgba(15, 23, 42, 0.14)",
+  "on-surface-variant": "#0f172a",
+  "state-disabled": "transparent",
+  "state-focus": "rgba(15, 23, 42, 0.08)",
+  "state-hover": "rgba(15, 23, 42, 0.08)",
+  "state-pressed": "rgba(15, 23, 42, 0.14)",
+  surface: platterMaterialLight.background,
+  "surface-bright": platterMaterialLight.background,
+  "surface-container": "rgba(15, 23, 42, 0.08)",
+  "surface-container-high": "rgba(15, 23, 42, 0.14)",
+  "surface-container-highest": "rgba(15, 23, 42, 0.14)",
+  "surface-container-low": "transparent",
+  "surface-dim": "rgba(15, 23, 42, 0.14)",
+} as const;
+
+/** Light frosted platter elevation shadows. */
+export const platterMaterialLightShadows = {
+  elevation1: "0 1px 2px 0 rgba(15, 23, 42, 0.08), 0 4px 16px -2px rgba(15, 23, 42, 0.14)",
+  elevation2: `0 1.375rem 3.125rem rgba(15, 23, 42, 0.16), inset 0 0.0625rem 0.03125rem ${platterMaterialLight.highlight}`,
+} as const;
 
 /** Spacing scale (`--lustrous-space-*`). */
 export const spacing = {
@@ -463,6 +513,51 @@ export const typography = {
   },
 } as const satisfies Record<string, TypographyVariantSpec>;
 
+/** Desktop scalar values emitted as `--lustrous-type-scale-*`. */
+export const typeScale = {
+  "display-large-size": "44px",
+  "display-large-line-height": "52px",
+  "display-medium-size": "36px",
+  "display-medium-line-height": "44px",
+  "display-small-size": "30px",
+  "display-small-line-height": "38px",
+  "headline-large-size": "26px",
+  "headline-large-line-height": "34px",
+  "headline-medium-size": "22px",
+  "headline-medium-line-height": "28px",
+  "headline-small-size": "18px",
+  "headline-small-line-height": "24px",
+  "body-large-size": "17px",
+  "body-large-line-height": "26px",
+  "body-medium-size": "15px",
+  "body-medium-line-height": "22px",
+  "body-small-size": "13px",
+  "body-small-line-height": "18px",
+  "lead-size": "20px",
+  "lead-line-height": "28px",
+  "callout-size": "16px",
+  "callout-line-height": "24px",
+  "caption-size": "12px",
+  "caption-line-height": "16px",
+  "overline-size": "11px",
+  "overline-line-height": "16px",
+} as const;
+export type LustrousTypeScaleToken = keyof typeof typeScale;
+
+/** Mobile (`breakpoints.mobile`, ≤768px) overrides for display and headline `--lustrous-type-scale-*` tokens. */
+export const mobileTypeScale = {
+  "display-large-size": "36px",
+  "display-large-line-height": "44px",
+  "display-medium-size": "30px",
+  "display-medium-line-height": "38px",
+  "display-small-size": "26px",
+  "display-small-line-height": "34px",
+  "headline-large-size": "22px",
+  "headline-large-line-height": "28px",
+  "headline-medium-size": "18px",
+  "headline-medium-line-height": "24px",
+} as const satisfies Partial<Record<LustrousTypeScaleToken, string>>;
+
 /** Display and headline variants step down one notch on mobile (≤768px). */
 export const mobileTypographySteps = {
   "display-large": "display-medium",
@@ -473,6 +568,18 @@ export const mobileTypographySteps = {
 } as const;
 
 export type LustrousTextVariant = keyof typeof typography;
+
+/** Button height scale (`--lustrous-button-size-*`). */
+export const buttonSize = { m: "44px", s: "36px", xs: "28px" } as const;
+export type LustrousButtonSizeToken = keyof typeof buttonSize;
+
+/** Icon-button width/height scale (`--lustrous-icon-button-size-*`). */
+export const iconButtonSize = { m: "44px", s: "36px", xs: "28px" } as const;
+export type LustrousIconButtonSizeToken = keyof typeof iconButtonSize;
+
+/** Rendered icon dimension scale (`--lustrous-icon-size-*`). */
+export const iconScale = { xs: "16px", s: "20px", m: "24px", l: "32px", xl: "40px" } as const;
+export type LustrousIconScaleToken = keyof typeof iconScale;
 
 /** Fixed sizing and spacing tokens for compact menu rows (`--lustrous-menu-compact-*`). */
 export const menuCompactItem = {

@@ -4,7 +4,13 @@ import { VISUALLY_HIDDEN } from "../../internal/a11y.js";
 import { attrRules, keywordRules, spacingRules, toCss } from "../../internal/style-gen.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, typographyDeclarations } from "../../theme/theme.js";
-import { breakpoints, mobileTypographySteps, typography, type LustrousTextVariant } from "../../theme/tokens.js";
+import {
+  breakpoints,
+  mobileTypographySteps,
+  typography,
+  type LustrousTextVariant,
+  type TypographyVariantSpec,
+} from "../../theme/tokens.js";
 import type { LustrousMarginValue, LustrousPaddingValue } from "../lustrous-box/lustrous-box.js";
 
 export type LustrousTextTone = "default" | "error" | "positive" | "warning" | "primary" | "tertiary";
@@ -94,6 +100,16 @@ export const lustrousTextShimmer: CSSResult = unsafeCSS(
 
 const hostShimmerRules = shimmerRulesFor(":host([shimmer])", ":host([shimmer]:dir(rtl))");
 
+function mobileStepDeclarations(to: LustrousTextVariant): string {
+  const step: TypographyVariantSpec = typography[to];
+  return [
+    `font-weight: ${step.weight ?? 400};`,
+    `font-variation-settings: ${step.axes ?? "normal"};`,
+    `letter-spacing: ${step.letterSpacing ?? "normal"};`,
+    `text-transform: ${step.textTransform ?? "none"};`,
+  ].join(" ");
+}
+
 const variantRules = attrRules(
   "variant",
   Object.fromEntries((Object.keys(typography) as LustrousTextVariant[]).map((v) => [v, typographyDeclarations(v)])),
@@ -141,7 +157,7 @@ export class LustrousText extends LustrousElement {
       `@media ${breakpoints.mobile} {\n${attrRules(
         "variant",
         Object.fromEntries(
-          Object.entries(mobileTypographySteps).map(([v, to]) => [v, typographyDeclarations(to as LustrousTextVariant)]),
+          Object.entries(mobileTypographySteps).map(([v, to]) => [v, mobileStepDeclarations(to as LustrousTextVariant)]),
         ),
       )}\n${attrRules(
         "mobile-variant",

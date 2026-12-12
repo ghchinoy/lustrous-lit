@@ -65,7 +65,7 @@ This project's Baseline target is Baseline 2024.
 | `pnpm test:ssr` | `node scripts/ssr-smoke.mjs && node scripts/ssr-hydrate.mjs` | Verify `@lit-labs/ssr` Declarative Shadow DOM rendering and Chromium client hydration |
 | `pnpm test` | `vitest run` | Run Vitest Browser Mode unit & interaction tests in headless Chromium |
 | `pnpm test:browsers` | `LUSTROUS_BROWSERS=chromium,firefox,webkit vitest run` | Run the full unit test suite across Chromium, Firefox, and WebKit |
-| `pnpm storybook` | `storybook dev -p 6006` | Start interactive Storybook 10 workbench on port `6006` (`pnpm build-storybook` for static build) |
+| `pnpm storybook` | `storybook dev -p 6006` | Start interactive Storybook 11 workbench on port `6006` (`pnpm build-storybook` for static build) |
 | `pnpm example` | `vite examples/app` | Start the **Meridian Studio** reference application (`pnpm build:example` for production build) |
 | `pnpm test:visual` | `playwright test -c playwright.visual.config.ts` | Run Playwright screenshot regression checks across `light`, `dark`, and `forced-colors` (`test:visual:update` refreshes baselines; `test:visual:ci` disables updates) |
 | `pnpm test:a11y` | `playwright test -c playwright.a11y.config.ts` | Run `@axe-core/playwright` WCAG 2.1 AA accessibility audits |
@@ -77,7 +77,7 @@ This project's Baseline target is Baseline 2024.
 ```text
 lustrous-lit/
 ├── src/
-│   ├── index.ts                        # Root barrel registering all 52 components + re-exporting ./theme
+│   ├── index.ts                        # Root barrel registering all 54 components + re-exporting ./theme
 │   ├── theme/                          # Side-effect-free entry (@ghchinoy/lustrous-lit/theme)
 │   │   ├── tokens.ts                   # Single source of truth for all colors, spacing, radius, fonts, breakpoints, typography, icons & motion
 │   │   ├── theme.ts                    # @layer lustrous CSS generator, installLustrousTheme, setLustrousTheme, lustrousBase, lustrousStateLayer, lustrousFocusRing
@@ -95,7 +95,7 @@ lustrous-lit/
 │   │   ├── motion.ts                   # Reduced-motion & animation helpers
 │   │   └── style-gen.ts                # Static responsive attribute CSS rule generators for box/flex/grid
 │   └── components/
-│       ├── lustrous-<name>/            # 52 self-contained component folders:
+│       ├── lustrous-<name>/            # 54 self-contained component folders:
 │       │   ├── lustrous-<name>.ts      #   Custom element class + HTMLElementTagNameMap augmentation
 │       │   ├── lustrous-<name>.test.ts #   Vitest Browser Mode unit/interaction tests
 │       │   ├── lustrous-<name>.stories.ts # Storybook stories (used by docs, visual & a11y suites)

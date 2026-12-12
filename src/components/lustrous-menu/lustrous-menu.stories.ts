@@ -40,3 +40,34 @@ export const Default: StoryObj = {
     </div>
   `,
 };
+
+export const Glass: StoryObj = {
+  tags: ["skip-visual"],
+  render: () => html`
+    <div style="height: 360px; padding: 32px; background: var(--lustrous-color-surface-container);">
+      <lustrous-menu
+        open
+        surface="glass"
+        label="Appearance"
+        .items=${[
+          { type: "header", label: "Appearance" },
+          { type: "selection", selectionType: "single", label: "System", selected: true },
+          { type: "selection", selectionType: "single", label: "Light", selected: false },
+          { type: "selection", selectionType: "single", label: "Dark", selected: false },
+          { type: "divider" },
+          {
+            type: "submenu",
+            label: "More options",
+            icon: "layers",
+            items: [
+              { type: "action", label: "High contrast" },
+              { type: "action", label: "Reduced motion" },
+            ],
+          },
+        ]}
+      >
+        <lustrous-button slot="trigger" variant="tonal" trailing-icon="chevronDown">Glass</lustrous-button>
+      </lustrous-menu>
+    </div>
+  `,
+};

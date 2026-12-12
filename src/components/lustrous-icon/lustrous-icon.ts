@@ -1100,6 +1100,7 @@ export function renderIcon(
   const filledPaths =
     !custom && filled && Object.hasOwn(FILLED_PATHS, name) ? FILLED_PATHS[name as LustrousCoreIconName] : undefined;
   const classes = ["lustrous-icon"];
+  if (typeof size === "string" && Object.hasOwn(iconSizes, size)) classes.push(`lustrous-icon-${size}`);
   if (isDirectional(name)) classes.push("lustrous-icon-directional");
   else if (isInlineEndIcon(name)) classes.push("lustrous-icon-inline-end");
   if (filledPaths) classes.push("lustrous-icon-filled");

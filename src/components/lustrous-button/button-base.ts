@@ -69,13 +69,13 @@ export const lustrousButtonStyles = [
       outline-color: var(--lustrous-color-on-surface);
     }
     .variant-accent {
-      --lustrous-text-muted: var(--lustrous-color-on-accent);
-      background-color: var(--lustrous-color-accent);
-      color: var(--lustrous-color-on-accent);
+      --lustrous-text-muted: var(--lustrous-button-accent-muted-foreground);
+      background-color: var(--lustrous-button-accent-background);
+      color: var(--lustrous-button-accent-foreground);
     }
     .variant-tonal {
       --lustrous-text-muted: var(--lustrous-color-on-surface-variant);
-      background-color: var(--lustrous-color-surface-container-high);
+      background-color: var(--lustrous-surface-control);
       color: var(--lustrous-color-on-surface);
     }
     .variant-outline {

@@ -199,4 +199,24 @@ describe("lustrous-icon", () => {
     expect(startSvg.classList.contains("lustrous-icon-inline-end")).toBe(false);
     expect(endSvg.innerHTML.trim()).toBe(startSvg.innerHTML.trim());
   });
+
+  it("applies lustrous-icon-<size> class and respects --lustrous-icon-size-m override", async () => {
+    const el = await fixture<LustrousIcon>(
+      `<lustrous-icon name="search" size="m" style="--lustrous-icon-size-m: 36px;"></lustrous-icon>`,
+    );
+    const svgEl = el.shadowRoot!.querySelector("svg")!;
+    expect(svgEl.classList.contains("lustrous-icon-m")).toBe(true);
+    expect(svgEl.getAttribute("width")).toBe("24");
+    expect(svgEl.getAttribute("height")).toBe("24");
+    expect(css(svgEl, "width")).toBe("36px");
+    expect(css(svgEl, "height")).toBe("36px");
+
+    const numHost = await fixture<HTMLDivElement>(`<div></div>`);
+    render(renderIcon("search", 28), numHost);
+    const numSvg = numHost.querySelector("svg")!;
+    expect(numSvg.getAttribute("width")).toBe("28");
+    expect([...numSvg.classList].some((c) => c.startsWith("lustrous-icon-") && c !== "lustrous-icon-directional")).toBe(
+      false,
+    );
+  });
 });

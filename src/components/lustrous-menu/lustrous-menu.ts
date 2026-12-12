@@ -140,6 +140,9 @@ export type LustrousMenuItem =
 /** Row density mode for `<lustrous-menu>` and its nested submenus. */
 export type LustrousMenuDensity = "responsive" | "compact";
 
+/** Surface material for `<lustrous-menu>` and its nested submenus. */
+export type LustrousMenuSurface = "default" | "glass";
+
 /** Positioning collision-avoidance setting for `<lustrous-menu>`. */
 export type LustrousMenuCollisionAvoidance = "flip" | "none" | FloatingCollisionAvoidance;
 
@@ -438,6 +441,11 @@ const MENU_ITEM_BG_DECLARATIONS: Record<Exclude<LustrousBackground, "none">, str
   "warning-container": menuContainerBg("warning"),
   "error-container": menuContainerBg("error"),
   "on-surface-low": menuSurfaceBg("var(--lustrous-color-on-surface-low)"),
+  "user-bubble": menuSurfaceBg(
+    "var(--lustrous-color-user-bubble)",
+    "var(--lustrous-color-on-surface)",
+    "color-mix(in srgb, var(--lustrous-color-on-surface) 72%, transparent)",
+  ),
 };
 
 /**
@@ -445,7 +453,8 @@ const MENU_ITEM_BG_DECLARATIONS: Record<Exclude<LustrousBackground, "none">, str
  *
  * Supports `action`, `link`, `selection` (`single` | `multi`), `toggle` (`switch` | `checkbox`),
  * `submenu`, `header`, `section`, and `divider` items, compact and responsive density modes
- * (including shadow-crossing `data-menu-density` inheritance), cancelable `lustrous-open-change`,
+ * (including shadow-crossing `data-menu-density` inheritance), frosted glass platter surfaces
+ * (`surface="glass"` and shadow-crossing `data-menu-surface` inheritance), cancelable `lustrous-open-change`,
  * detached menus with `initial-focus-target` and forward-`Tab` traversal, `.companionElement`
  * toolbar pairing, full WAI-ARIA menu keyboard navigation (arrows, Home/End, typeahead, RTL-aware
  * submenu arrows, Escape), `item.tooltip` and automatic label truncation tooltips via
@@ -687,6 +696,34 @@ export class LustrousMenu extends LustrousElement {
       .menu.compact lustrous-badge::part(badge) {
         padding-inline: var(--lustrous-menu-compact-badge-padding-inline);
       }
+      /* Frosted glass platter surface: remapped on internal .menu panels (never :host) via non-cyclic platter tokens. */
+      .menu.glass {
+        --lustrous-color-on-surface: var(--lustrous-platter-on-surface);
+        --lustrous-color-on-surface-control: var(--lustrous-platter-on-surface-control);
+        --lustrous-color-on-surface-low: var(--lustrous-platter-on-surface-low);
+        --lustrous-color-on-surface-variant: var(--lustrous-platter-on-surface-variant);
+        --lustrous-color-outline-variant: var(--lustrous-platter-border-color);
+        --lustrous-color-state-disabled: var(--lustrous-platter-state-disabled);
+        --lustrous-color-state-focus: var(--lustrous-platter-state-focus);
+        --lustrous-color-state-hover: var(--lustrous-platter-state-hover);
+        --lustrous-color-state-pressed: var(--lustrous-platter-state-pressed);
+        --lustrous-color-surface: var(--lustrous-platter-surface);
+        --lustrous-color-surface-container: var(--lustrous-platter-surface-container);
+        --lustrous-color-surface-container-high: var(--lustrous-platter-surface-container-high);
+        --lustrous-color-surface-container-highest: var(--lustrous-platter-surface-container-highest);
+        --lustrous-color-surface-container-low: var(--lustrous-platter-surface-container-low);
+        --lustrous-color-surface-dim: var(--lustrous-platter-surface-dim);
+        --lustrous-elevation-level1: var(--lustrous-platter-elevation-level1);
+        --lustrous-elevation-level2: var(--lustrous-platter-elevation-level2);
+        --lustrous-text-muted: var(--lustrous-platter-on-surface-variant);
+        border: 1px solid var(--lustrous-platter-border-color);
+        background-color: var(--lustrous-platter-background);
+        box-shadow: var(--lustrous-platter-elevation-level2);
+        backdrop-filter: var(--lustrous-platter-backdrop-filter);
+      }
+      .menu.glass .item.sub-open:not([data-bg]) {
+        background-color: var(--lustrous-platter-submenu-open-bg);
+      }
       .desc {
         color: var(--lustrous-color-on-surface-variant);
         display: -webkit-box;
@@ -730,9 +767,20 @@ export class LustrousMenu extends LustrousElement {
       lustrous-switch {
         pointer-events: none;
       }
+      @media (prefers-reduced-transparency: reduce) {
+        .menu.glass {
+          background-color: var(--lustrous-color-surface-bright);
+          backdrop-filter: none;
+        }
+      }
       @media (forced-colors: active) {
         .menu {
           border: 1px solid CanvasText;
+        }
+        .menu.glass {
+          border: 1px solid CanvasText;
+          background-color: Canvas;
+          backdrop-filter: none;
         }
         .item:focus-visible {
           outline-color: Highlight;
@@ -798,6 +846,12 @@ export class LustrousMenu extends LustrousElement {
    * When unset, inherits the nearest ancestor's `data-menu-density` attribute, defaulting to `"responsive"`.
    */
   @property({ reflect: true }) density?: LustrousMenuDensity;
+
+  /**
+   * Visual surface material for this menu and nested submenus (`"default"` | `"glass"`).
+   * When unset, inherits the nearest ancestor's `data-menu-surface` attribute, defaulting to `"default"`.
+   */
+  @property({ reflect: true }) surface?: LustrousMenuSurface;
 
   @property({
     reflect: true,
@@ -875,6 +929,7 @@ export class LustrousMenu extends LustrousElement {
   @query("lustrous-tooltip.item-tip") private itemTip?: LustrousTooltip;
   private readonly arrivedWithShadowRoot = Boolean(this.shadowRoot);
   @state() private inheritedDensity: LustrousMenuDensity = "responsive";
+  @state() private inheritedSurface: LustrousMenuSurface = "default";
   @state() private openSubs = new Set<string>();
   /** Mobile (`<=768px`) in-place submenu drill-down path (`null` = not yet interacted, uses `defaultOpen` path). */
   @state() private mobileSubPath: string[] | null = null;
@@ -922,9 +977,14 @@ export class LustrousMenu extends LustrousElement {
     return (this.density ?? this.inheritedDensity) === "compact";
   }
 
+  private get effectiveGlass(): boolean {
+    return (this.surface ?? this.inheritedSurface) === "glass";
+  }
+
   private syncInheritedContext(): void {
     if (isServer || !this.isConnected) return;
     this.inheritedDensity = findAncestorAttr(this, "data-menu-density", ["compact", "responsive"]) ?? "responsive";
+    this.inheritedSurface = findAncestorAttr(this, "data-menu-surface", ["glass", "default"]) ?? "default";
   }
 
   override connectedCallback(): void {
@@ -971,7 +1031,7 @@ export class LustrousMenu extends LustrousElement {
       !isServer &&
       this.isConnected &&
       (this.hasUpdated || !this.arrivedWithShadowRoot) &&
-      (!this.hasUpdated || (changed.has("open") && this.open) || changed.has("density"))
+      (!this.hasUpdated || (changed.has("open") && this.open) || changed.has("density") || changed.has("surface"))
     ) {
       this.syncInheritedContext();
     }
@@ -2442,7 +2502,7 @@ export class LustrousMenu extends LustrousElement {
         })()
       : nothing;
     const chunks = this.renderItems(effectiveItems, path, "/", roving, "", mobileDepth);
-    const panelCls = `menu${this.effectiveCompact ? " compact" : ""}`;
+    const panelCls = `menu${this.effectiveCompact ? " compact" : ""}${this.effectiveGlass ? " glass" : ""}`;
     return html`<div
       part="menu"
       class=${panelCls}

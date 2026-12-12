@@ -3,10 +3,13 @@ import "../components/lustrous-box/lustrous-box.js";
 import { css, fixture, setViewport } from "../test/fixture.js";
 import {
   breakpoints,
+  buttonSize,
   darkColors,
   DEFAULT_LUSTROUS_LABELS,
   focusRing,
   getLustrousLabels,
+  iconButtonSize,
+  iconScale,
   installLustrousTheme,
   lightColors,
   lustrousFocusRing,
@@ -14,10 +17,17 @@ import {
   lustrousStateLayer,
   lustrousThemeCssText,
   menuCompactItem,
+  mobileTypeScale,
+  platterMaterialDark,
+  platterMaterialLight,
+  platterMaterialLightColors,
+  platterMaterialLightShadows,
   readLustrousThemePreference,
   resolveLustrousTheme,
   setLustrousLabels,
   setLustrousTheme,
+  typeScale,
+  typographyDeclarations,
   type LustrousColorToken,
 } from "./index.js";
 
@@ -50,10 +60,12 @@ describe("Lustrous theme & tokens", () => {
     setLustrousTheme("light");
     expect(css(el, "--lustrous-color-surface")).toBe("#ffffff");
     expect(css(el, "--lustrous-color-accent")).toBe("#1d4ed8");
+    expect(css(el, "--lustrous-color-user-bubble")).toBe("#dbeafe");
 
     setLustrousTheme("dark");
     expect(css(el, "--lustrous-color-surface")).toBe("#111827");
     expect(css(el, "--lustrous-color-accent")).toBe("#60a5fa");
+    expect(css(el, "--lustrous-color-user-bubble")).toBe("#1e3a8a");
   });
 
   it("supports nested light-DOM theme islands and resolveLustrousTheme()", async () => {
@@ -98,6 +110,7 @@ describe("Lustrous theme & tokens", () => {
       ["on-primary-container", "primary-container"],
       ["on-accent", "accent"],
       ["on-accent-container", "accent-container"],
+      ["on-surface", "user-bubble"],
       ["tertiary", "surface"],
       ["on-tertiary-container", "tertiary-container"],
       ["positive", "surface"],
@@ -196,15 +209,123 @@ describe("Lustrous theme & tokens", () => {
 
     expect(css(outer, "--lustrous-text-muted")).toBe(lightColors["on-surface-variant"]);
     expect(css(outer, "--lustrous-color-surface")).toBe(lightColors.surface);
+    expect(css(outer, "--lustrous-surface-control")).toBe(lightColors["surface-container-high"]);
+    expect(css(outer, "--lustrous-button-accent-background")).toBe(lightColors.accent);
+    expect(css(outer, "--lustrous-button-accent-foreground")).toBe(lightColors["on-accent"]);
+    expect(css(outer, "--lustrous-button-accent-muted-foreground")).toBe(lightColors["on-accent"]);
 
     expect(css(nestedDark, "--lustrous-text-muted")).toBe(darkColors["on-surface-variant"]);
     expect(css(nestedDark, "--lustrous-color-surface")).toBe(darkColors.surface);
     expect(css(nestedDark, "--lustrous-elevation-level1")).toContain(darkColors.elevation1!);
+    expect(css(nestedDark, "--lustrous-surface-control")).toBe(darkColors["surface-container-high"]);
+    expect(css(nestedDark, "--lustrous-button-accent-background")).toBe(darkColors.accent);
+    expect(css(nestedDark, "--lustrous-button-accent-foreground")).toBe(darkColors["on-accent"]);
+    expect(css(nestedDark, "--lustrous-button-accent-muted-foreground")).toBe(darkColors["on-accent"]);
 
     expect(css(selfDark, "--lustrous-text-muted")).toBe(darkColors["on-surface-variant"]);
     expect(css(selfDark, "--lustrous-color-surface")).toBe(darkColors.surface);
+    expect(css(selfDark, "--lustrous-surface-control")).toBe(darkColors["surface-container-high"]);
+    expect(css(selfDark, "--lustrous-button-accent-background")).toBe(darkColors.accent);
 
     expect(css(nestedLight, "--lustrous-text-muted")).toBe(lightColors["on-surface-variant"]);
     expect(css(nestedLight, "--lustrous-color-surface")).toBe(lightColors.surface);
+    expect(css(nestedLight, "--lustrous-surface-control")).toBe(lightColors["surface-container-high"]);
+    expect(css(nestedLight, "--lustrous-button-accent-background")).toBe(lightColors.accent);
+    expect(css(nestedLight, "--lustrous-button-accent-foreground")).toBe(lightColors["on-accent"]);
+  });
+
+  it("emits and scopes platterMaterialLight and platterMaterialDark tokens without color cycles", async () => {
+    installLustrousTheme();
+    setLustrousTheme("light");
+    const root = await fixture<HTMLDivElement>(`
+      <div>
+        <div id="light-el"></div>
+        <div id="dark-el" data-theme="dark"></div>
+      </div>
+    `);
+    const lightEl = root.querySelector<HTMLElement>("#light-el")!;
+    const darkEl = root.querySelector<HTMLElement>("#dark-el")!;
+
+    expect(css(lightEl, "--lustrous-platter-backdrop-filter")).toBe(platterMaterialLight["backdrop-filter"]);
+    expect(css(lightEl, "--lustrous-platter-background")).toBe(platterMaterialLight.background);
+    expect(css(lightEl, "--lustrous-platter-background-hover")).toBe(platterMaterialLight["background-hover"]);
+    expect(css(lightEl, "--lustrous-platter-border-color")).toBe(platterMaterialLight["border-color"]);
+    expect(css(lightEl, "--lustrous-platter-highlight")).toBe(platterMaterialLight.highlight);
+    expect(css(lightEl, "--lustrous-platter-on-surface")).toBe(platterMaterialLightColors["on-surface"]);
+    expect(css(lightEl, "--lustrous-platter-surface")).toBe(platterMaterialLightColors.surface);
+    expect(css(lightEl, "--lustrous-platter-elevation-level1")).toBe(platterMaterialLightShadows.elevation1);
+    expect(css(lightEl, "--lustrous-platter-elevation-level2")).toBe(platterMaterialLightShadows.elevation2);
+    expect(css(lightEl, "--lustrous-platter-submenu-open-bg")).toBe(platterMaterialLightColors["state-pressed"]);
+
+    expect(css(darkEl, "--lustrous-platter-backdrop-filter")).toBe(platterMaterialDark["backdrop-filter"]);
+    expect(css(darkEl, "--lustrous-platter-background")).toBe(platterMaterialDark.background);
+    expect(css(darkEl, "--lustrous-platter-background-hover")).toBe(platterMaterialDark["background-hover"]);
+    expect(css(darkEl, "--lustrous-platter-border-color")).toBe(platterMaterialDark["border-color"]);
+    expect(css(darkEl, "--lustrous-platter-highlight")).toBe(platterMaterialDark.highlight);
+    expect(css(darkEl, "--lustrous-platter-on-surface")).toBe(darkColors["on-surface"]);
+    expect(css(darkEl, "--lustrous-platter-surface")).toBe(darkColors.surface);
+    expect(css(darkEl, "--lustrous-platter-submenu-open-bg")).toBe(platterMaterialDark["background-hover"]);
+
+    for (const line of lustrousThemeCssText.split("\n")) {
+      if (line.startsWith("--lustrous-platter-")) {
+        expect(line).not.toContain("var(--lustrous-color-");
+      }
+    }
+  });
+
+  it("resolves --lustrous-type-scale-* across desktop and mobile and preserves consumer overrides", async () => {
+    installLustrousTheme();
+    await setViewport(1200, 800);
+    const root = await fixture<HTMLDivElement>(`
+      <div>
+        <h1 id="default-heading" class="lustrous-display-large">Default</h1>
+        <div id="custom-scope" style="--lustrous-type-scale-display-large-size: 50px;">
+          <h1 id="custom-heading" class="lustrous-display-large">Custom</h1>
+        </div>
+      </div>
+    `);
+    const defaultHeading = root.querySelector<HTMLElement>("#default-heading")!;
+    const customHeading = root.querySelector<HTMLElement>("#custom-heading")!;
+
+    expect(css(defaultHeading, "--lustrous-type-scale-display-large-size")).toBe(typeScale["display-large-size"]);
+    expect(css(defaultHeading, "--lustrous-type-scale-body-medium-size")).toBe(typeScale["body-medium-size"]);
+    expect(css(defaultHeading, "--lustrous-type-scale-overline-size")).toBe(typeScale["overline-size"]);
+    expect(css(defaultHeading, "font-size")).toBe("44px");
+    expect(css(defaultHeading, "line-height")).toBe("52px");
+    expect(css(customHeading, "font-size")).toBe("50px");
+
+    await setViewport(500, 800);
+    await expect.poll(() => css(defaultHeading, "--lustrous-type-scale-display-large-size")).toBe(
+      mobileTypeScale["display-large-size"],
+    );
+    expect(css(defaultHeading, "font-size")).toBe("36px");
+    expect(css(defaultHeading, "line-height")).toBe("44px");
+    expect(css(customHeading, "font-size")).toBe("50px");
+    await setViewport(1200, 800);
+
+    expect(typographyDeclarations("display-large")).toContain("var(--lustrous-type-scale-display-large-size)");
+    expect(typographyDeclarations("display-large")).toContain("var(--lustrous-type-scale-display-large-line-height)");
+    expect(typographyDeclarations("code")).toContain("font-size: 14px;");
+  });
+
+  it("emits buttonSize, iconButtonSize, and iconScale tokens and icon sizing rules", async () => {
+    installLustrousTheme();
+    const el = await fixture<HTMLDivElement>(`<div>tokens</div>`);
+
+    expect(buttonSize).toEqual({ m: "44px", s: "36px", xs: "28px" });
+    expect(iconButtonSize).toEqual({ m: "44px", s: "36px", xs: "28px" });
+    expect(iconScale).toEqual({ xs: "16px", s: "20px", m: "24px", l: "32px", xl: "40px" });
+
+    for (const [k, v] of Object.entries(buttonSize)) {
+      expect(css(el, `--lustrous-button-size-${k}`)).toBe(v);
+    }
+    for (const [k, v] of Object.entries(iconButtonSize)) {
+      expect(css(el, `--lustrous-icon-button-size-${k}`)).toBe(v);
+    }
+    for (const [k, v] of Object.entries(iconScale)) {
+      expect(css(el, `--lustrous-icon-size-${k}`)).toBe(v);
+      expect(lustrousIconStyles.cssText).toContain(`:where(svg.lustrous-icon-${k})`);
+      expect(lustrousIconStyles.cssText).toContain(`var(--lustrous-icon-size-${k})`);
+    }
   });
 });

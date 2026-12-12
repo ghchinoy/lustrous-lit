@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { css, fixture, setViewport } from "../../test/fixture.js";
 import { DEFAULT_LUSTROUS_LABELS, setLustrousLabels } from "../../theme/labels.js";
+import { lightColors } from "../../theme/tokens.js";
+import "../lustrous-box/lustrous-box.js";
 import "./lustrous-banner.js";
 import type { LustrousBanner, LustrousBannerActionEvent } from "./lustrous-banner.js";
 
@@ -205,4 +207,43 @@ describe("lustrous-banner", () => {
       expect(css(heading, "margin-bottom")).toBe("0px");
     },
   );
+
+  it("propagates --lustrous-surface-control for overlay vs tinted and clickable banners", async () => {
+    const root = await fixture<HTMLElement>(`
+      <lustrous-box background="surface-dim">
+        <lustrous-banner id="overlay" variant="overlay" heading="Overlay">
+          <lustrous-button id="overlay-tonal" variant="tonal">Action</lustrous-button>
+        </lustrous-banner>
+        <lustrous-banner id="overlay-click" variant="overlay" clickable heading="Clickable Overlay"></lustrous-banner>
+        <lustrous-banner id="inline" variant="inline" heading="Inline">
+          <lustrous-button id="inline-tonal" variant="tonal">Action</lustrous-button>
+        </lustrous-banner>
+        <lustrous-banner id="info" variant="info" heading="Info"></lustrous-banner>
+        <lustrous-banner id="positive" variant="positive" heading="Positive"></lustrous-banner>
+        <lustrous-banner id="warning" variant="warning" heading="Warning"></lustrous-banner>
+        <lustrous-banner id="error" variant="error" heading="Error"></lustrous-banner>
+      </lustrous-box>
+    `);
+    const overlay = root.querySelector<LustrousBanner>("#overlay")!;
+    const overlayClick = root.querySelector<LustrousBanner>("#overlay-click")!;
+    const overlayTonal = root.querySelector<HTMLElement>("#overlay-tonal")!;
+    const inlineTonal = root.querySelector<HTMLElement>("#inline-tonal")!;
+    await Promise.all([overlay.updateComplete, overlayClick.updateComplete]);
+
+    expect(css(banner(overlay), "--lustrous-surface-control")).toBe(lightColors["surface-container-high"]);
+    expect(css(overlayTonal, "--lustrous-surface-control")).toBe(lightColors["surface-container-high"]);
+    expect(css(overlayTonal.shadowRoot!.querySelector("[part=button]")!, "background-color")).toBe(
+      "rgb(226, 232, 240)",
+    );
+    expect(css(overlayClick.shadowRoot!.querySelector("[part=surface]")!, "--lustrous-surface-control")).toBe(
+      lightColors["surface-container-high"],
+    );
+
+    for (const v of ["inline", "info", "positive", "warning", "error"] as const) {
+      const el = root.querySelector<LustrousBanner>(`#${v}`)!;
+      await el.updateComplete;
+      expect(css(banner(el), "--lustrous-surface-control"), v).toBe(lightColors["surface-bright"]);
+    }
+    expect(css(inlineTonal.shadowRoot!.querySelector("[part=button]")!, "background-color")).toBe("rgb(255, 255, 255)");
+  });
 });

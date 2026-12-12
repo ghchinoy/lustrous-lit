@@ -14,6 +14,8 @@ const ATTRS = {
   "lustrous-grid": 'columns="3" mobile-columns="1"',
   "lustrous-text": 'variant="body-medium" shimmer',
   "lustrous-live-region": 'message="Saved" region-role="status"',
+  "lustrous-background-glow": 'variant="masked" tint="tertiary"',
+  "lustrous-elicitation": 'variant="single" heading="Next step" button-text="Continue"',
   "lustrous-progress-bar": 'value="40" tone="warning" label="Upload"',
   "lustrous-popover": 'heading="H" content="C" max-height="200px" padding="m"',
   "lustrous-modal": 'keep-mounted dialog-role="alertdialog" label="Notice"',

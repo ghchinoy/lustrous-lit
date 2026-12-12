@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { css, fixture, setViewport } from "../../test/fixture.js";
+import { lightColors } from "../../theme/tokens.js";
 import type { LustrousBox } from "./lustrous-box.js";
 import "./lustrous-box.js";
 
@@ -126,5 +127,47 @@ describe("lustrous-box", () => {
     const forcedFocusRing = forcedRules.find((r) => r.selectorText.includes("focus-ring"));
     expect(forcedFocusRing).toBeTruthy();
     expect(forcedFocusRing!.style.outlineColor.toLowerCase()).toBe("highlight");
+  });
+
+  it("supports background='user-bubble' and flips --lustrous-surface-control across nested surfaces", async () => {
+    const root = await fixture<LustrousBox>(`
+      <lustrous-box id="outer" background="surface">
+        <lustrous-box id="dim" background="surface-dim">
+          <lustrous-box id="nested-bright" background="surface-bright"></lustrous-box>
+        </lustrous-box>
+        <lustrous-box id="bubble" background="user-bubble">
+          <lustrous-box id="nested-low" background="surface-container-low"></lustrous-box>
+        </lustrous-box>
+        <lustrous-box id="high" background="surface-container-high"></lustrous-box>
+        <lustrous-box id="highest" background="surface-container-highest"></lustrous-box>
+        <lustrous-box id="container" background="surface-container"></lustrous-box>
+        <lustrous-box id="accent" background="surface-accent"></lustrous-box>
+      </lustrous-box>
+    `);
+    const q = (id: string) => root.querySelector<LustrousBox>(`#${id}`)!;
+    await Promise.all([
+      root.updateComplete,
+      q("dim").updateComplete,
+      q("nested-bright").updateComplete,
+      q("bubble").updateComplete,
+      q("nested-low").updateComplete,
+      q("high").updateComplete,
+      q("highest").updateComplete,
+      q("container").updateComplete,
+      q("accent").updateComplete,
+    ]);
+
+    expect(css(root, "--lustrous-surface-control")).toBe(lightColors["surface-container-high"]);
+    expect(css(q("dim"), "--lustrous-surface-control")).toBe(lightColors["surface-bright"]);
+    expect(css(q("nested-bright"), "--lustrous-surface-control")).toBe(lightColors["surface-container-high"]);
+
+    expect(css(q("bubble"), "background-color")).toBe("rgb(219, 234, 254)");
+    expect(css(q("bubble"), "--lustrous-surface-control")).toBe(lightColors["surface-bright"]);
+    expect(css(q("bubble"), "--lustrous-text-muted")).toContain("color-mix");
+    expect(css(q("nested-low"), "--lustrous-surface-control")).toBe(lightColors["surface-container-high"]);
+
+    for (const id of ["high", "highest", "container", "accent"]) {
+      expect(css(q(id), "--lustrous-surface-control"), id).toBe(lightColors["surface-bright"]);
+    }
   });
 });

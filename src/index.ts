@@ -47,6 +47,8 @@ export * from "./components/lustrous-snackbar/lustrous-snackbar.js";
 export * from "./components/lustrous-live-region/lustrous-live-region.js";
 export * from "./components/lustrous-banner/lustrous-banner.js";
 export * from "./components/lustrous-action-bar/lustrous-action-bar.js";
+export * from "./components/lustrous-background-glow/lustrous-background-glow.js";
+export * from "./components/lustrous-elicitation/lustrous-elicitation.js";
 
 // Navigation shells, lists & disclosure
 export * from "./components/lustrous-sidebar/lustrous-sidebar.js";

@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { css, fixture, setViewport } from "../../test/fixture.js";
 import { DEFAULT_LUSTROUS_LABELS, setLustrousLabels } from "../../theme/labels.js";
+import { installLustrousTheme, setLustrousTheme } from "../../theme/theme.js";
+import { darkColors, platterMaterialDark, platterMaterialLight, platterMaterialLightColors } from "../../theme/tokens.js";
 import "../lustrous-badge-indicator/lustrous-badge-indicator.js";
 import "../lustrous-button/lustrous-button.js";
 import type {
@@ -1132,5 +1134,120 @@ describe("lustrous-menu", () => {
     } finally {
       await setViewport(1200, 800);
     }
+  });
+
+  it("supports frosted glass platter surface via attribute, shadow-crossing data-menu-surface, nested submenus, and light/dark tokens", async () => {
+    await setViewport(1200, 800);
+    installLustrousTheme();
+    setLustrousTheme("light");
+
+    const outer = await fixture<HTMLElement>(`<div data-menu-surface="glass"><div id="inner-host"></div></div>`);
+    const shadow = outer.querySelector("#inner-host")!.attachShadow({ mode: "open" });
+    const el = document.createElement("lustrous-menu") as LustrousMenu;
+    el.innerHTML = `<button slot="trigger">Glass</button>`;
+    el.items = [
+      {
+        type: "submenu",
+        label: "Appearance",
+        items: [
+          {
+            type: "submenu",
+            label: "Density",
+            items: [{ type: "action", label: "Compact" }],
+          },
+        ],
+      },
+      { type: "divider" },
+      { type: "action", label: "Reset" },
+    ];
+    shadow.append(el);
+    await el.updateComplete;
+
+    el.open = true;
+    await el.updateComplete;
+
+    const menu = root(el);
+    menu.getAnimations().forEach((a) => a.finish());
+    expect(menu.classList.contains("glass")).toBe(true);
+    expect(css(menu, "background-color")).toBe(platterMaterialLight.background);
+    expect(css(menu, "backdrop-filter")).toMatch(/^blur\(36px\) saturate\((1\.8|180%)\)$/);
+    expect(css(menu, "--lustrous-platter-backdrop-filter")).toBe(platterMaterialLight["backdrop-filter"]);
+    expect(css(menu, "border-top-color")).toBe(platterMaterialLight["border-color"]);
+    expect(css(menu, "border-top-style")).toBe("solid");
+    expect(css(menu, "border-top-width")).toBe("1px");
+    expect(css(menu, "box-shadow")).not.toBe("none");
+    expect(css(menu, "--lustrous-color-on-surface")).toBe(platterMaterialLightColors["on-surface"]);
+    expect(css(menu, "--lustrous-color-on-surface-variant")).toBe(platterMaterialLightColors["on-surface-variant"]);
+    expect(css(menu, "--lustrous-color-state-hover")).toBe(platterMaterialLightColors["state-hover"]);
+    expect(css(menu, "--lustrous-color-state-pressed")).toBe(platterMaterialLightColors["state-pressed"]);
+    expect(css(menu, "--lustrous-color-state-focus")).toBe(platterMaterialLightColors["state-focus"]);
+    expect(css(menu, "--lustrous-color-outline-variant")).toBe(platterMaterialLight["border-color"]);
+
+    // Propagates .glass to all nested submenu panels and applies platter submenu-open fill.
+    const subTrigger = menu.querySelector<HTMLElement>(".item[data-sub='0']")!;
+    subTrigger.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await el.updateComplete;
+    const sub1 = el.shadowRoot!.querySelector<HTMLElement>(".menu[data-path='0']")!;
+    expect(sub1.matches(":popover-open")).toBe(true);
+    expect(sub1.classList.contains("glass")).toBe(true);
+    expect(css(subTrigger, "background-color")).toBe(platterMaterialLightColors["state-pressed"]);
+
+    await userEvent.keyboard("{ArrowRight}");
+    await el.updateComplete;
+    const sub2 = el.shadowRoot!.querySelector<HTMLElement>(".menu[data-path='0/0']")!;
+    expect(sub2.matches(":popover-open")).toBe(true);
+    expect(sub2.classList.contains("glass")).toBe(true);
+
+    // Explicit surface="default" overrides inherited data-menu-surface="glass".
+    el.surface = "default";
+    await el.updateComplete;
+    expect(el.getAttribute("surface")).toBe("default");
+    expect(menu.classList.contains("glass")).toBe(false);
+    expect(sub1.classList.contains("glass")).toBe(false);
+    expect(sub2.classList.contains("glass")).toBe(false);
+
+    // Explicit surface="glass" on a dark-themed menu resolves dark platter tokens.
+    const darkWrap = await fixture<HTMLElement>(`<div data-theme="dark"><lustrous-menu surface="glass"><button slot="trigger">Dark glass</button></lustrous-menu></div>`);
+    const darkMenu = darkWrap.querySelector<LustrousMenu>("lustrous-menu")!;
+    darkMenu.items = [
+      { type: "submenu", label: "Theme", items: [{ type: "action", label: "Slate" }] },
+    ];
+    darkMenu.open = true;
+    await darkMenu.updateComplete;
+    const darkPanel = root(darkMenu);
+    darkPanel.getAnimations().forEach((a) => a.finish());
+    expect(darkPanel.classList.contains("glass")).toBe(true);
+    expect(css(darkPanel, "background-color")).toBe(platterMaterialDark.background);
+    expect(css(darkPanel, "backdrop-filter")).toMatch(/^blur\(26px\) saturate\((1\.8|180%)\)$/);
+    expect(css(darkPanel, "--lustrous-platter-backdrop-filter")).toBe(platterMaterialDark["backdrop-filter"]);
+    expect(css(darkPanel, "border-top-color")).toBe(platterMaterialDark["border-color"]);
+    expect(css(darkPanel, "--lustrous-color-on-surface")).toBe(darkColors["on-surface"]);
+    expect(css(darkPanel, "--lustrous-color-on-surface-variant")).toBe(darkColors["on-surface-variant"]);
+    expect(css(darkPanel, "--lustrous-color-outline-variant")).toBe(platterMaterialDark["border-color"]);
+    const darkSubTrigger = darkPanel.querySelector<HTMLElement>(".item[data-sub='0']")!;
+    darkSubTrigger.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await darkMenu.updateComplete;
+    expect(css(darkSubTrigger, "background-color")).toBe(platterMaterialDark["background-hover"]);
+    expect(darkMenu.shadowRoot!.querySelector<HTMLElement>(".menu[data-path='0']")!.classList.contains("glass")).toBe(true);
+
+    // Verify prefers-reduced-transparency and forced-colors media fallback rules exist.
+    const mediaRules = darkMenu.shadowRoot!.adoptedStyleSheets
+      .flatMap((sheet) => [...sheet.cssRules])
+      .filter((r): r is CSSMediaRule => r instanceof CSSMediaRule);
+    const reducedTransparencyCss = mediaRules
+      .filter((r) => r.conditionText.toLowerCase().includes("prefers-reduced-transparency: reduce"))
+      .map((r) => r.cssText.toLowerCase())
+      .join("\n");
+    expect(reducedTransparencyCss).toContain("var(--lustrous-color-surface-bright)");
+    expect(reducedTransparencyCss).toMatch(/backdrop-filter:\s*none/);
+
+    const forcedColorsCss = mediaRules
+      .filter((r) => r.conditionText.toLowerCase().includes("forced-colors: active"))
+      .map((r) => r.cssText.toLowerCase())
+      .join("\n");
+    expect(forcedColorsCss).toMatch(/\.menu\.glass[^}]*border:\s*1px solid canvastext/);
+    expect(forcedColorsCss).toMatch(/\.menu\.glass[^}]*backdrop-filter:\s*none/);
   });
 });

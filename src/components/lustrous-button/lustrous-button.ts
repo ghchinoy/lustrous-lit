@@ -31,15 +31,15 @@ export class LustrousButton extends LustrousButtonBase {
     ...lustrousButtonStyles,
     css`
       .size-m {
-        height: 44px;
+        height: var(--lustrous-button-size-m);
         padding-inline: var(--lustrous-space-l);
       }
       .size-s {
-        height: 36px;
+        height: var(--lustrous-button-size-s);
         padding-inline: var(--lustrous-space-m);
       }
       .size-xs {
-        height: 28px;
+        height: var(--lustrous-button-size-xs);
         padding-inline: var(--lustrous-space-s);
         gap: var(--lustrous-space-xs);
         ${lustrousType("body-small-emphasized")}

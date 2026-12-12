@@ -1,10 +1,11 @@
 # Component API Catalog
 
-Generated from `custom-elements.json` for `@ghchinoy/lustrous-lit@0.2.0` (72 custom elements).
+Generated from `custom-elements.json` for `@ghchinoy/lustrous-lit@0.2.0` (74 custom elements).
 
 | Tag | Module Import | Form | Own Attributes / Properties | Events | CSS Parts |
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | `<lustrous-action-bar>` | `.../components/lustrous-action-bar` | — | `variant`, `label` | — | — |
+| `<lustrous-background-glow>` | `.../components/lustrous-background-glow` | — | `variant`, `tint`, `animated` | — | — |
 | `<lustrous-badge>` | `.../components/lustrous-badge` | — | `tone`, `variant`, `size`, `icon` | — | `badge` |
 | `<lustrous-badge-indicator>` | `.../components/lustrous-badge-indicator` | — | `aria-label` | — | `dot` |
 | `<lustrous-banner>` | `.../components/lustrous-banner` | — | `heading`, `heading-level`, `title-as`, `description`, `icon`, `image-url`, `image-size`, `image-alt`, `image-border-radius`, `badge`, `media-placement`, `variant`, `layout`, `mobile-layout`, `row-alignment`, `primary-action`, `secondary-action`, `primary-action-variant`, `secondary-action-variant`, `primary-action-description`, `secondary-action-description`, `clickable`, `dismissible`, `close-label` | `lustrous-action`, `lustrous-click`, `lustrous-close-request` | `banner`, `surface` |
@@ -17,6 +18,7 @@ Generated from `custom-elements.json` for `@ghchinoy/lustrous-lit@0.2.0` (72 cus
 | `<lustrous-collapsible-card>` | `.../components/lustrous-collapsible-card` | — | `heading`, `heading-level`, `subtitle`, `icon`, `badge`, `badge-tone`, `storage-key`, `open` | `lustrous-toggle` | `card`, `header`, `toggle`, `badge`, `body` |
 | `<lustrous-collapsible-container>` | `.../components/lustrous-collapsible-container` | — | `expanded`, `inline-bleed`, `.open` | `lustrous-toggle` | `content` |
 | `<lustrous-dialog>` | `.../components/lustrous-dialog` | — | `heading`, `label`, `size`, `primary-action`, `secondary-action`, `primary-disabled`, `secondary-disabled`, `primary-aria-disabled`, `secondary-aria-disabled`, `dismissible`, `close-label`, `close-disabled`, `.onClose`, `dialog-role`, `modal`, `mobile-drawer`, `scrim-blur`, `focus-heading`, `.returnFocus`, `.finalFocus`, `.initialFocus`, `open`, `.headingElement` | `lustrous-open-change-complete`, `lustrous-toggle`, `lustrous-action`, `lustrous-close-request` | `card`, `scroller`, `header-banner`, `heading`, `close-button`, `body`, `actions`, `drawer` |
+| `<lustrous-elicitation>` | `.../components/lustrous-elicitation` | — | `variant`, `heading`, `.items`, `button-text`, `button-icon`, `item-icon` | `lustrous-select`, `lustrous-action` | `card` |
 | `<lustrous-flex>` | `.../components/lustrous-flex` | — | `direction`, `mobile-direction`, `align`, `mobile-align`, `justify`, `mobile-justify`, `wrap`, `gap`, `mobile-gap`, `row-gap`, `column-gap`, `inline` | — | — |
 | `<lustrous-flex-item>` | `.../components/lustrous-flex` | — | `grow`, `shrink`, `basis`, `align-self`, `order` | — | — |
 | `<lustrous-grid>` | `.../components/lustrous-grid` | — | `columns`, `mobile-columns`, `rows`, `gap`, `mobile-gap`, `row-gap`, `column-gap`, `align`, `mobile-align`, `justify`, `auto-flow`, `inline` | — | — |
@@ -30,7 +32,7 @@ Generated from `custom-elements.json` for `@ghchinoy/lustrous-lit@0.2.0` (72 cus
 | `<lustrous-list>` | `.../components/lustrous-list` | — | `label` | — | — |
 | `<lustrous-list-item>` | `.../components/lustrous-list` | — | `label`, `description`, `start-icon`, `end-icon`, `selected`, `disabled`, `static`, `href`, `target`, `rel` | — | `row` |
 | `<lustrous-live-region>` | `.../components/lustrous-live-region` | — | `message`, `announcement-key`, `clear-after-ms`, `region-role` | `lustrous-clear` | `region` |
-| `<lustrous-menu>` | `.../components/lustrous-menu` | — | `.items`, `open`, `side`, `align`, `offset`, `align-offset`, `collision-avoidance`, `density`, `max-height`, `width`, `min-width`, `.anchor`, `.returnFocus`, `return-focus-on-escape`, `.companionElement`, `initial-focus-target`, `label`, `open-on-hover`, `hover-open-delay`, `hover-close-delay` | `lustrous-select`, `lustrous-toggle`, `lustrous-open-change`, `lustrous-submenu-open-change` | `menu`, `item` |
+| `<lustrous-menu>` | `.../components/lustrous-menu` | — | `.items`, `open`, `side`, `align`, `offset`, `align-offset`, `collision-avoidance`, `density`, `surface`, `max-height`, `width`, `min-width`, `.anchor`, `.returnFocus`, `return-focus-on-escape`, `.companionElement`, `initial-focus-target`, `label`, `open-on-hover`, `hover-open-delay`, `hover-close-delay` | `lustrous-select`, `lustrous-toggle`, `lustrous-open-change`, `lustrous-submenu-open-change` | `menu`, `item` |
 | `<lustrous-modal>` | `.../components/lustrous-modal` | — | `open`, `label`, `padding`, `full-screen`, `dialog-role`, `scrim`, `scrim-blur`, `keep-mounted`, `.returnFocus`, `.finalFocus`, `.initialFocus` | `lustrous-open-change-complete`, `lustrous-toggle`, `lustrous-close-request` | `dialog`, `viewport` |
 | `<lustrous-photo-lightbox>` | `.../components/lustrous-photo-lightbox` | — | `src`, `ambient-src`, `cross-origin`, `loading` | `error` | `stage`, `actions` |
 | `<lustrous-popover>` | `.../components/lustrous-popover` | — | `open`, `arrow`, `heading`, `content`, `label`, `side`, `align`, `offset`, `align-offset`, `size`, `padding`, `max-height`, `elevation`, `primary-action`, `secondary-action`, `open-on-hover`, `delay`, `close-delay`, `close-label`, `interactive`, `mobile-drawer`, `disabled`, `.anchor` | `lustrous-toggle`, `lustrous-action` | `panel`, `close-button`, `actions` |

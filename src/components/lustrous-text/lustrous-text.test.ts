@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { css, fixture } from "../../test/fixture.js";
+import { css, fixture, setViewport } from "../../test/fixture.js";
 import { lustrousTextShimmer, type LustrousText } from "./lustrous-text.js";
 import "./lustrous-text.js";
 
@@ -80,5 +80,33 @@ describe("lustrous-text", () => {
     expect(cssText).toContain("prefers-reduced-motion: reduce");
     expect(cssText).toContain("forced-colors: active");
     expect(cssText).toContain("mask-image: none");
+  });
+
+  it("persists --lustrous-type-scale-display-large-size override at mobile viewport (<= 768px)", async () => {
+    await setViewport(1200, 800);
+    try {
+      const wrap = await fixture<HTMLDivElement>(`
+        <div>
+          <lustrous-text id="default" variant="display-large">Default</lustrous-text>
+          <div style="--lustrous-type-scale-display-large-size: 50px; --lustrous-type-scale-display-large-line-height: 58px;">
+            <lustrous-text id="custom" variant="display-large">Custom</lustrous-text>
+          </div>
+        </div>
+      `);
+      const def = wrap.querySelector<LustrousText>("#default")!;
+      const custom = wrap.querySelector<LustrousText>("#custom")!;
+      await Promise.all([def.updateComplete, custom.updateComplete]);
+
+      expect(css(def, "font-size")).toBe("44px");
+      expect(css(custom, "font-size")).toBe("50px");
+      expect(css(custom, "line-height")).toBe("58px");
+
+      await setViewport(500, 800);
+      await expect.poll(() => css(def, "font-size")).toBe("36px");
+      expect(css(custom, "font-size")).toBe("50px");
+      expect(css(custom, "line-height")).toBe("58px");
+    } finally {
+      await setViewport(1200, 800);
+    }
   });
 });

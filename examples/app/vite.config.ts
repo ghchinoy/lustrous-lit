@@ -5,6 +5,7 @@ const repoPath = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
 
 const COMPONENTS = [
   "lustrous-action-bar",
+  "lustrous-background-glow",
   "lustrous-badge",
   "lustrous-badge-indicator",
   "lustrous-banner",
@@ -17,6 +18,7 @@ const COMPONENTS = [
   "lustrous-collapsible-card",
   "lustrous-collapsible-container",
   "lustrous-dialog",
+  "lustrous-elicitation",
   "lustrous-flex",
   "lustrous-grid",
   "lustrous-icon",
@@ -26,6 +28,7 @@ const COMPONENTS = [
   "lustrous-keyboard-shortcuts-modal",
   "lustrous-link",
   "lustrous-list",
+  "lustrous-live-region",
   "lustrous-menu",
   "lustrous-modal",
   "lustrous-photo-lightbox",

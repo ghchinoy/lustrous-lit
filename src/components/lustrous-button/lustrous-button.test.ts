@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { css, fixture, setViewport } from "../../test/fixture.js";
+import "../lustrous-box/lustrous-box.js";
 import { lustrousButtonStyles, type LustrousButton } from "./lustrous-button.js";
 import "./lustrous-button.js";
 
@@ -133,5 +134,48 @@ describe("lustrous-button", () => {
     expect(rawStyles).toMatch(
       /@media\s*\(forced-colors:\s*active\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\.btn\.selected\s*\{[^}]*forced-color-adjust:\s*none\b/,
     );
+  });
+
+  it("flips tonal background inside surface-dim box and respects --lustrous-button-size-m and --lustrous-button-accent-* overrides", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div>
+        <lustrous-button id="default-tonal" variant="tonal">Default</lustrous-button>
+        <lustrous-box background="surface-dim">
+          <lustrous-button id="dim-tonal" variant="tonal">Dim</lustrous-button>
+        </lustrous-box>
+        <lustrous-button
+          id="custom-accent"
+          variant="accent"
+          style="--lustrous-button-size-m: 52px; --lustrous-button-accent-background: rgb(10, 20, 30); --lustrous-button-accent-foreground: rgb(250, 240, 230);"
+        >Custom</lustrous-button>
+        <lustrous-button
+          id="custom-accent-muted"
+          variant="accent"
+          muted
+          style="--lustrous-button-accent-muted-foreground: rgb(180, 190, 200);"
+        >Muted</lustrous-button>
+      </div>
+    `);
+    const defaultTonal = wrap.querySelector<LustrousButton>("#default-tonal")!;
+    const dimTonal = wrap.querySelector<LustrousButton>("#dim-tonal")!;
+    const customAccent = wrap.querySelector<LustrousButton>("#custom-accent")!;
+    const customAccentMuted = wrap.querySelector<LustrousButton>("#custom-accent-muted")!;
+    await Promise.all([
+      defaultTonal.updateComplete,
+      dimTonal.updateComplete,
+      customAccent.updateComplete,
+      customAccentMuted.updateComplete,
+    ]);
+
+    expect(css(defaultTonal.shadowRoot!.querySelector("[part=button]")!, "background-color")).toBe("rgb(226, 232, 240)");
+    expect(css(dimTonal.shadowRoot!.querySelector("[part=button]")!, "background-color")).toBe("rgb(255, 255, 255)");
+
+    const accentBtn = customAccent.shadowRoot!.querySelector<HTMLElement>("[part=button]")!;
+    expect(css(accentBtn, "height")).toBe("52px");
+    expect(css(accentBtn, "background-color")).toBe("rgb(10, 20, 30)");
+    expect(css(accentBtn, "color")).toBe("rgb(250, 240, 230)");
+
+    const mutedBtn = customAccentMuted.shadowRoot!.querySelector<HTMLElement>("[part=button]")!;
+    expect(css(mutedBtn, "color")).toBe("rgb(180, 190, 200)");
   });
 });

@@ -62,6 +62,44 @@
       "cssProperties": []
     },
     {
+      "tag": "lustrous-background-glow",
+      "className": "LustrousBackgroundGlow",
+      "importPath": "@ghchinoy/lustrous-lit/components/lustrous-background-glow",
+      "superclass": "LustrousElement",
+      "formAssociated": false,
+      "summary": "Ambient decorative glow for zero-state and landing views, adapting automatically across light and dark Mineral Slate themes.",
+      "properties": [
+        {
+          "name": "variant",
+          "attribute": "variant",
+          "type": "LustrousBackgroundGlowVariant",
+          "default": "\"radial\"",
+          "reflects": true,
+          "description": "Geometry mode: `radial` (default), `linear`, or `masked` (two-frame SVG mask)."
+        },
+        {
+          "name": "tint",
+          "attribute": "tint",
+          "type": "LustrousBackgroundGlowTint",
+          "default": "\"accent\"",
+          "reflects": true,
+          "description": "Glow palette: `accent` (`surface-accent` / `accent`, default), `tertiary` (Mineral Teal dual-color gradient), or `neutral` (`outline-variant`)."
+        },
+        {
+          "name": "animated",
+          "attribute": "animated",
+          "type": "boolean",
+          "default": "true",
+          "reflects": true,
+          "description": "Play the 1s entrance animation. Set `animated=\"false\"` to disable."
+        }
+      ],
+      "events": [],
+      "slots": [],
+      "cssParts": [],
+      "cssProperties": []
+    },
+    {
       "tag": "lustrous-badge",
       "className": "LustrousBadge",
       "importPath": "@ghchinoy/lustrous-lit/components/lustrous-badge",
@@ -1455,6 +1493,77 @@
       "cssProperties": []
     },
     {
+      "tag": "lustrous-elicitation",
+      "className": "LustrousElicitation",
+      "importPath": "@ghchinoy/lustrous-lit/components/lustrous-elicitation",
+      "superclass": "LustrousElement",
+      "formAssociated": false,
+      "summary": "Suggestion prompts and choice cards with an optional `headline-small` heading:",
+      "properties": [
+        {
+          "name": "variant",
+          "attribute": "variant",
+          "type": "LustrousElicitationVariant",
+          "default": "\"single\"",
+          "reflects": true
+        },
+        {
+          "name": "heading",
+          "attribute": "heading",
+          "type": "string",
+          "default": "\"\"",
+          "description": "Prompt question or statement (rendered as an `<h3>`)."
+        },
+        {
+          "name": "items",
+          "type": "LustrousElicitationItem[]",
+          "default": "[]",
+          "description": "Choice cards for `binary` and `multiple` (property only)."
+        },
+        {
+          "name": "buttonText",
+          "attribute": "button-text",
+          "type": "string",
+          "default": "\"\"",
+          "description": "`single` button label."
+        },
+        {
+          "name": "buttonIcon",
+          "attribute": "button-icon",
+          "type": "LustrousIconName",
+          "default": "\"arrowForward\"",
+          "description": "`single` button icon."
+        },
+        {
+          "name": "itemIcon",
+          "attribute": "item-icon",
+          "type": "LustrousIconName",
+          "default": "\"arrowForward\"",
+          "description": "Default card icon."
+        }
+      ],
+      "events": [
+        {
+          "name": "lustrous-select",
+          "type": "CustomEvent",
+          "description": "`CustomEvent<{ index: number; item: LustrousElicitationItem }>` when a card is chosen."
+        },
+        {
+          "name": "lustrous-action",
+          "type": "CustomEvent",
+          "description": "`CustomEvent<{ action: \"primary\" }>` from the `single` button."
+        }
+      ],
+      "slots": [],
+      "cssParts": [
+        {
+          "name": "card",
+          "description": "Each choice card."
+        }
+      ],
+      "cssProperties": []
+    },
+    {
       "tag": "lustrous-flex",
       "className": "LustrousFlex",
       "importPath": "@ghchinoy/lustrous-lit/components/lustrous-flex",
@@ -2416,6 +2525,13 @@
           "type": "LustrousMenuDensity | undefined",
           "reflects": true,
           "description": "Row density for this menu and nested submenus (`\"responsive\"` | `\"compact\"`). When unset, inherits the nearest ancestor's `data-menu-density` attribute, defaulting to `\"responsive\"`."
+        },
+        {
+          "name": "surface",
+          "attribute": "surface",
+          "type": "LustrousMenuSurface | undefined",
+          "reflects": true,
+          "description": "Visual surface material for this menu and nested submenus (`\"default\"` | `\"glass\"`). When unset, inherits the nearest ancestor's `data-menu-surface` attribute, defaulting to `\"default\"`."
         },
         {
           "name": "maxHeight",
@@ -6155,6 +6271,12 @@
       "category": "color",
       "value": "#1e1b4b",
       "dark": "#e0e7ff"
+    },
+    {
+      "name": "--lustrous-color-user-bubble",
+      "category": "color",
+      "value": "#dbeafe",
+      "dark": "#1e3a8a"
     },
     {
       "name": "--lustrous-color-accent-fixed",

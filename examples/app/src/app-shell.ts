@@ -384,6 +384,16 @@ export class MeridianAppShell extends LustrousElement {
           expand-label="Expand sidebar"
         >
           <lustrous-icon slot="logo" name="meridianLogo" size="m" tone="primary"></lustrous-icon>
+          <lustrous-sidebar-icon-button
+            slot="actions"
+            icon="palette"
+            muted
+            aria-label="Open Theme Studio"
+            @click=${() => {
+              this.drawerOpen = false;
+              this.navigate("theming", true);
+            }}
+          ></lustrous-sidebar-icon-button>
         </lustrous-sidebar-header>
 
         <lustrous-sidebar-nav label="Primary">
@@ -391,6 +401,10 @@ export class MeridianAppShell extends LustrousElement {
             <lustrous-sidebar-item
               icon="activity"
               label="Overview"
+              pill-badge="Live"
+              badge-placement="inline"
+              badge-size="compact"
+              badge-variant="inverse"
               .active=${this.route === "overview"}
               @click=${() => this.navigate("overview", true)}
             ></lustrous-sidebar-item>
@@ -451,6 +465,19 @@ export class MeridianAppShell extends LustrousElement {
               ></lustrous-sidebar-item>
             </lustrous-sidebar-section>
 
+            <lustrous-sidebar-collapse visible-when="collapsed">
+              <lustrous-sidebar-item
+                icon="verifiedUser"
+                label="Mesh Synced · 14 edge POPs"
+                badge="unread"
+                badge-label="Mesh synced"
+                @click=${() => {
+                  this.navigate("overview", true);
+                  showSnack("14 edge POPs reconciled on release train 2026.11.", { variant: "default" });
+                }}
+              ></lustrous-sidebar-item>
+            </lustrous-sidebar-collapse>
+
             <lustrous-sidebar-message
               icon="verifiedUser"
               heading="Mesh Synced"
@@ -480,13 +507,12 @@ export class MeridianAppShell extends LustrousElement {
             >
               ${collapsed
                 ? html`
-                    <lustrous-icon-button
+                    <lustrous-sidebar-icon-button
                       slot="trigger"
-                      size="s"
                       variant="on-surface"
                       icon=${currentTheme.icon}
                       aria-label="Theme preference: ${currentTheme.label}"
-                    ></lustrous-icon-button>
+                    ></lustrous-sidebar-icon-button>
                   `
                 : html`
                     <lustrous-button
@@ -558,7 +584,7 @@ export class MeridianAppShell extends LustrousElement {
                   <span class="mobile-title">Meridian · ${ROUTE_TITLES[this.route]}</span>
                 </div>
 
-                <lustrous-menu side="bottom" align="end" label="Theme preference" .items=${this.themeMenuItems}>
+                <lustrous-menu surface="glass" side="bottom" align="end" label="Theme preference" .items=${this.themeMenuItems}>
                   <lustrous-icon-button
                     slot="trigger"
                     icon=${currentTheme.icon}

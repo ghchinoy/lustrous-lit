@@ -1,5 +1,6 @@
 import { css, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import "@ghchinoy/lustrous-lit/components/lustrous-background-glow";
 import "@ghchinoy/lustrous-lit/components/lustrous-badge";
 import "@ghchinoy/lustrous-lit/components/lustrous-banner";
 import type { LustrousBannerActionEvent } from "@ghchinoy/lustrous-lit/components/lustrous-banner";
@@ -7,8 +8,14 @@ import "@ghchinoy/lustrous-lit/components/lustrous-box";
 import "@ghchinoy/lustrous-lit/components/lustrous-button";
 import "@ghchinoy/lustrous-lit/components/lustrous-code-block";
 import "@ghchinoy/lustrous-lit/components/lustrous-collapsible-card";
+import "@ghchinoy/lustrous-lit/components/lustrous-elicitation";
+import type {
+  LustrousElicitationItem,
+  LustrousElicitationSelectEvent,
+} from "@ghchinoy/lustrous-lit/components/lustrous-elicitation";
 import "@ghchinoy/lustrous-lit/components/lustrous-flex";
 import "@ghchinoy/lustrous-lit/components/lustrous-grid";
+import "@ghchinoy/lustrous-lit/components/lustrous-live-region";
 import "@ghchinoy/lustrous-lit/components/lustrous-progress-bar";
 import "@ghchinoy/lustrous-lit/components/lustrous-skeleton";
 import { showSnack } from "@ghchinoy/lustrous-lit/components/lustrous-snackbar";
@@ -29,6 +36,11 @@ const ROLLOUT_ACTIONS: readonly LustrousSplitButtonAction[] = [
   { id: "verify", label: "Run Synthetic Verification" },
 ];
 
+const QUICK_ACTIONS: readonly LustrousElicitationItem[] = [
+  { label: "Inspect eu-west1 telemetry ingest latency", icon: "activity" },
+  { label: "Run synthetic SLO probes across 14 edge POPs", icon: "rocketLaunch" },
+];
+
 const MANIFEST_YAML = `apiVersion: meridian.studio/v1alpha2
 kind: ProgressiveRollout
 metadata:
@@ -47,8 +59,9 @@ spec:
 
 /**
  * `<meridian-overview-page>` — Control plane overview demonstrating `<lustrous-banner>`,
- * `<lustrous-split-button>`, responsive `<lustrous-grid mobile-columns="1">` KPI cards,
- * toggleable `aria-busy` `<lustrous-skeleton>` loading state, `<lustrous-progress-bar>`,
+ * `<lustrous-background-glow>`, `<lustrous-live-region>`, `<lustrous-text shimmer>`,
+ * `<lustrous-elicitation>`, `<lustrous-split-button>`, responsive `<lustrous-grid mobile-columns="1">`
+ * KPI cards, toggleable `aria-busy` `<lustrous-skeleton>` loading state, `<lustrous-progress-bar>`,
  * `<lustrous-timeline>`, `<lustrous-collapsible-card>` with `slot="actions"`, and `<lustrous-code-block>`.
  */
 @customElement("meridian-overview-page")
@@ -59,6 +72,16 @@ export class MeridianOverviewPage extends LustrousElement {
       :host {
         display: block;
         min-width: 0;
+      }
+      .hero-content {
+        position: relative;
+        z-index: 1;
+      }
+      .status-strip {
+        display: flex;
+        align-items: center;
+        gap: var(--lustrous-space-s);
+        flex-wrap: wrap;
       }
       .kpi-region {
         display: block;
@@ -72,16 +95,72 @@ export class MeridianOverviewPage extends LustrousElement {
 
   @state() private loadingPreview = false;
   @state() private canaryProgress = 65;
+  @state() private refreshing = false;
+  @state() private liveAnnouncement = "";
+  @state() private announcementKey = "";
+  @state() private lastSyncedLabel = "09:42 UTC";
+
+  private refreshCount = 0;
+  private refreshTimer?: ReturnType<typeof setTimeout>;
+
+  override disconnectedCallback(): void {
+    if (this.refreshTimer !== undefined) {
+      clearTimeout(this.refreshTimer);
+      this.refreshTimer = undefined;
+    }
+    super.disconnectedCallback();
+  }
+
+  private navigateToServices(): void {
+    this.dispatchEvent(
+      new CustomEvent("meridian-navigate", {
+        detail: { route: "services" },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  private startTelemetryRefresh = (): void => {
+    if (this.refreshing) return;
+    this.refreshing = true;
+    this.refreshCount += 1;
+    this.liveAnnouncement = "Refreshing global control plane telemetry across 14 edge POPs.";
+    this.announcementKey = `refresh-start-${this.refreshCount}`;
+
+    this.refreshTimer = setTimeout(() => {
+      this.refreshTimer = undefined;
+      this.refreshing = false;
+      this.lastSyncedLabel = `${new Date().toISOString().slice(11, 16)} UTC`;
+      this.liveAnnouncement = `Telemetry refresh complete at ${this.lastSyncedLabel}. All 14 edge POPs nominal.`;
+      this.announcementKey = `refresh-done-${this.refreshCount}`;
+    }, 1400);
+  };
+
+  private handleQuickActionSelect(e: LustrousElicitationSelectEvent): void {
+    if (e.detail.index === 0) {
+      showSnack("Queued deep trace snapshot for eu-west1 telemetry ingest.", {
+        variant: "warning",
+        action: {
+          label: "Open Services",
+          onClick: () => this.navigateToServices(),
+        },
+      });
+    } else {
+      this.startTelemetryRefresh();
+      showSnack("Synthetic SLO probes started across 14 edge POPs.", {
+        variant: "positive",
+        action: {
+          label: "View Services",
+          onClick: () => this.navigateToServices(),
+        },
+      });
+    }
+  }
 
   private handleBannerAction(e: LustrousBannerActionEvent): void {
     if (e.detail.action === "primary") {
-      this.dispatchEvent(
-        new CustomEvent("meridian-navigate", {
-          detail: { route: "services" },
-          bubbles: true,
-          composed: true,
-        }),
-      );
+      this.navigateToServices();
     } else {
       showSnack("Release train 2026.11 passed all 14 regional preflight checks.", {
         variant: "default",
@@ -192,39 +271,94 @@ export class MeridianOverviewPage extends LustrousElement {
             @lustrous-action=${this.handleBannerAction}
           ></lustrous-banner>
 
-          <lustrous-flex
-            align="center"
-            mobile-align="stretch"
-            justify="space-between"
-            mobile-direction="column"
-            gap="l"
+          <lustrous-live-region
+            region-role="status"
+            .message=${this.liveAnnouncement}
+            .announcementKey=${this.announcementKey}
+            clear-after-ms="5000"
+            @lustrous-clear=${() => {
+              this.liveAnnouncement = "";
+            }}
+          ></lustrous-live-region>
+
+          <lustrous-box
+            position="relative"
+            overflow="hidden"
+            background="surface-bright"
+            border
+            border-radius="xl"
+            padding="xl"
+            shadow="1"
           >
-            <lustrous-flex direction="column" gap="xs">
-              <lustrous-text heading="1" variant="headline-large">Control Plane Overview</lustrous-text>
-              <lustrous-text variant="body-medium" muted>
-                Real-time progressive delivery telemetry, regional quotas, and rollout history.
-              </lustrous-text>
-            </lustrous-flex>
+            <lustrous-background-glow variant="radial" tint="accent"></lustrous-background-glow>
+            <div class="hero-content">
+              <lustrous-flex direction="column" gap="l">
+                <lustrous-flex
+                  align="center"
+                  mobile-align="stretch"
+                  justify="space-between"
+                  mobile-direction="column"
+                  gap="l"
+                >
+                  <lustrous-flex direction="column" gap="xs">
+                    <div class="status-strip">
+                      <lustrous-badge size="compact" variant="inverse">Production Mesh</lustrous-badge>
+                      <lustrous-text
+                        variant="body-small"
+                        tone=${this.refreshing ? "primary" : "default"}
+                        ?muted=${!this.refreshing}
+                        ?shimmer=${this.refreshing}
+                      >
+                        ${this.refreshing
+                          ? "Syncing live edge telemetry across 14 regions…"
+                          : `Telemetry synced · 14 edge POPs nominal (${this.lastSyncedLabel})`}
+                      </lustrous-text>
+                    </div>
+                    <lustrous-text heading="1" variant="headline-large">Control Plane Overview</lustrous-text>
+                    <lustrous-text variant="body-medium" muted>
+                      Real-time progressive delivery telemetry, regional quotas, and rollout history.
+                    </lustrous-text>
+                  </lustrous-flex>
 
-            <lustrous-flex align="center" wrap="wrap" gap="s">
-              <lustrous-togglable-button
-                variant="outline"
-                size="m"
-                icon="hourglassEmpty"
-                .selected=${this.loadingPreview}
-                @lustrous-change=${this.handleToggleLoading}
-              >
-                Skeleton Preview
-              </lustrous-togglable-button>
+                  <lustrous-flex align="center" wrap="wrap" gap="s">
+                    <lustrous-button
+                      variant="tonal"
+                      size="m"
+                      icon="refresh"
+                      ?disabled=${this.refreshing}
+                      @click=${this.startTelemetryRefresh}
+                    >
+                      ${this.refreshing ? "Refreshing…" : "Refresh Telemetry"}
+                    </lustrous-button>
 
-              <lustrous-split-button
-                variant="accent"
-                size="m"
-                .actions=${ROLLOUT_ACTIONS}
-                @lustrous-action=${this.handleRolloutAction}
-              ></lustrous-split-button>
-            </lustrous-flex>
-          </lustrous-flex>
+                    <lustrous-togglable-button
+                      variant="outline"
+                      size="m"
+                      icon="hourglassEmpty"
+                      .selected=${this.loadingPreview}
+                      @lustrous-change=${this.handleToggleLoading}
+                    >
+                      Skeleton Preview
+                    </lustrous-togglable-button>
+
+                    <lustrous-split-button
+                      variant="accent"
+                      size="m"
+                      .actions=${ROLLOUT_ACTIONS}
+                      @lustrous-action=${this.handleRolloutAction}
+                    ></lustrous-split-button>
+                  </lustrous-flex>
+                </lustrous-flex>
+
+                <lustrous-elicitation
+                  variant="binary"
+                  heading="Suggested Next Actions"
+                  .items=${QUICK_ACTIONS}
+                  @lustrous-select=${this.handleQuickActionSelect}
+                ></lustrous-elicitation>
+              </lustrous-flex>
+            </div>
+          </lustrous-box>
 
           <div class="kpi-region" aria-busy=${this.loadingPreview ? "true" : "false"}>
             ${this.loadingPreview ? this.renderKpiSkeletons() : this.renderKpiCards()}

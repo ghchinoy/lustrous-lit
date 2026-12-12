@@ -96,6 +96,7 @@
     "--lustrous-color-surface-dim",
     "--lustrous-color-tertiary",
     "--lustrous-color-tertiary-container",
+    "--lustrous-color-user-bubble",
     "--lustrous-color-warning",
     "--lustrous-color-warning-container",
     "--lustrous-color-white",

@@ -30,6 +30,7 @@ export type LustrousBackground =
   | "surface-container-low"
   | "surface-container-high"
   | "surface-container-highest"
+  | "user-bubble"
   | "primary-container"
   | "tertiary-container"
   | "error-container"
@@ -80,8 +81,13 @@ export type LustrousTransitionValue = LustrousTransitionPreset | boolean;
 export type LustrousFocusRingValue = boolean | "outset" | "inset";
 export type LustrousBreakpointValue = "mobile" | "desktop" | "shell-mobile" | "shell-desktop";
 
-const surface = (bg: string, fg = "var(--lustrous-color-on-surface)", muted = "var(--lustrous-color-on-surface-variant)") =>
-  `background-color: ${bg}; color: ${fg}; --lustrous-text-muted: ${muted};`;
+const surface = (
+  bg: string,
+  fg = "var(--lustrous-color-on-surface)",
+  muted = "var(--lustrous-color-on-surface-variant)",
+  control?: string,
+) =>
+  `background-color: ${bg}; color: ${fg}; --lustrous-text-muted: ${muted};${control ? ` --lustrous-surface-control: ${control};` : ""}`;
 const container = (name: string) =>
   surface(
     `var(--lustrous-color-${name}-container)`,
@@ -96,19 +102,60 @@ const backgroundRules = attrRules("background", {
     "var(--lustrous-color-code-primary-text)",
     "var(--lustrous-color-code-grey-text)",
   ),
-  surface: surface("var(--lustrous-color-surface)"),
-  "surface-accent": surface("var(--lustrous-color-surface-accent)"),
-  "surface-bright": surface("var(--lustrous-color-surface-bright)"),
-  "surface-dim": surface("var(--lustrous-color-surface-dim)"),
+  surface: surface("var(--lustrous-color-surface)", undefined, undefined, "var(--lustrous-color-surface-container-high)"),
+  "surface-accent": surface(
+    "var(--lustrous-color-surface-accent)",
+    undefined,
+    undefined,
+    "var(--lustrous-color-surface-bright)",
+  ),
+  "surface-bright": surface(
+    "var(--lustrous-color-surface-bright)",
+    undefined,
+    undefined,
+    "var(--lustrous-color-surface-container-high)",
+  ),
+  "surface-dim": surface(
+    "var(--lustrous-color-surface-dim)",
+    undefined,
+    undefined,
+    "var(--lustrous-color-surface-bright)",
+  ),
   "surface-inverted": surface(
     "var(--lustrous-color-on-surface)",
     "var(--lustrous-color-surface)",
     "color-mix(in srgb, var(--lustrous-color-surface) 74%, var(--lustrous-color-on-surface))",
   ),
-  "surface-container": surface("var(--lustrous-color-surface-container)"),
-  "surface-container-low": surface("var(--lustrous-color-surface-container-low)"),
-  "surface-container-high": surface("var(--lustrous-color-surface-container-high)"),
-  "surface-container-highest": surface("var(--lustrous-color-surface-container-highest)"),
+  "surface-container": surface(
+    "var(--lustrous-color-surface-container)",
+    undefined,
+    undefined,
+    "var(--lustrous-color-surface-bright)",
+  ),
+  "surface-container-low": surface(
+    "var(--lustrous-color-surface-container-low)",
+    undefined,
+    undefined,
+    "var(--lustrous-color-surface-container-high)",
+  ),
+  "surface-container-high": surface(
+    "var(--lustrous-color-surface-container-high)",
+    undefined,
+    undefined,
+    "var(--lustrous-color-surface-bright)",
+  ),
+  "surface-container-highest": surface(
+    "var(--lustrous-color-surface-container-highest)",
+    undefined,
+    undefined,
+    "var(--lustrous-color-surface-bright)",
+  ),
+  "user-bubble": surface(
+    "var(--lustrous-color-user-bubble)",
+    "var(--lustrous-color-on-surface)",
+    "color-mix(in srgb, var(--lustrous-color-on-surface) 72%, transparent)",
+    "var(--lustrous-color-surface-bright)",
+  ),
   "primary-container": container("primary"),
   "tertiary-container": container("tertiary"),
   "error-container": container("error"),

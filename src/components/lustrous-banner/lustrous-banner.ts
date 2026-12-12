@@ -66,33 +66,39 @@ export class LustrousBanner extends LustrousElement {
         color: var(--lustrous-color-on-surface);
         box-shadow: var(--lustrous-elevation-level1);
         --lustrous-text-muted: var(--lustrous-color-on-surface-variant);
+        --lustrous-surface-control: var(--lustrous-color-surface-container-high);
       }
       :host([variant="inline"]) .banner {
         background-color: var(--lustrous-color-surface-dim);
+        --lustrous-surface-control: var(--lustrous-color-surface-bright);
         box-shadow: none;
       }
       :host([variant="info"]) .banner {
         background-color: var(--lustrous-color-primary-container);
         color: var(--lustrous-color-on-primary-container);
         --lustrous-text-muted: var(--lustrous-color-on-primary-container);
+        --lustrous-surface-control: var(--lustrous-color-surface-bright);
         box-shadow: none;
       }
       :host([variant="positive"]) .banner {
         background-color: var(--lustrous-color-positive-container);
         color: var(--lustrous-color-on-positive-container);
         --lustrous-text-muted: var(--lustrous-color-on-positive-container);
+        --lustrous-surface-control: var(--lustrous-color-surface-bright);
         box-shadow: none;
       }
       :host([variant="warning"]) .banner {
         background-color: var(--lustrous-color-warning-container);
         color: var(--lustrous-color-on-warning-container);
         --lustrous-text-muted: var(--lustrous-color-on-warning-container);
+        --lustrous-surface-control: var(--lustrous-color-surface-bright);
         box-shadow: none;
       }
       :host([variant="error"]) .banner {
         background-color: var(--lustrous-color-error-container);
         color: var(--lustrous-color-on-error-container);
         --lustrous-text-muted: var(--lustrous-color-on-error-container);
+        --lustrous-surface-control: var(--lustrous-color-surface-bright);
         box-shadow: none;
       }
       .banner.row {
