@@ -15,6 +15,7 @@ import { chromium } from "playwright";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const COMPONENTS = [
   "lustrous-flex",
+  "lustrous-text",
   "lustrous-button",
   "lustrous-text-input",
   "lustrous-checkbox",
@@ -28,6 +29,7 @@ for (const c of COMPONENTS) await import(join(ROOT, `dist/components/${c}/${c}.j
 
 const body = collectResultSync(
   render(html`<lustrous-flex gap="m" direction="column" padding="l" width="400">
+    <lustrous-text id="ssr-heading" variant="headline-small" heading="2">Profile</lustrous-text>
     <lustrous-button icon="bolt">Save</lustrous-button>
     <lustrous-text-input label="Name" value="Sam"></lustrous-text-input>
     <lustrous-checkbox>Weekly digest</lustrous-checkbox>
@@ -99,11 +101,19 @@ try {
   await pp.goto(base);
   const pre = await pp.evaluate(() => {
     const inner = document.querySelector("lustrous-button").shadowRoot?.querySelector("button");
-    return inner ? { bg: getComputedStyle(inner).backgroundColor, h: inner.getBoundingClientRect().height } : null;
+    const heading = document.querySelector("#ssr-heading");
+    return inner && heading
+      ? {
+          bg: getComputedStyle(inner).backgroundColor,
+          h: inner.getBoundingClientRect().height,
+          role: heading.getAttribute("role"),
+          level: heading.getAttribute("aria-level"),
+        }
+      : null;
   });
   // lightColors.accent = #1d4ed8 -> rgb(29, 78, 216)
-  if (!pre || pre.bg !== "rgb(29, 78, 216)" || pre.h !== 44) {
-    problems.push(`not styled before JS: ${JSON.stringify(pre)}`);
+  if (!pre || pre.bg !== "rgb(29, 78, 216)" || pre.h !== 44 || pre.role !== "heading" || pre.level !== "2") {
+    problems.push(`not styled/semantic before JS: ${JSON.stringify(pre)}`);
   }
   await preCtx.close();
   const p = await (await browser.newContext()).newPage();
@@ -119,10 +129,15 @@ try {
   const state = await p.evaluate(() => ({
     errors: window.__errors,
     buttons: document.querySelector("lustrous-button").shadowRoot.querySelectorAll("button").length,
+    headingRole: document.querySelector("#ssr-heading").getAttribute("role"),
+    headingLevel: document.querySelector("#ssr-heading").getAttribute("aria-level"),
     value: document.querySelector("lustrous-text-input").shadowRoot.querySelector("input").value,
     progress: document.querySelector("lustrous-progress-bar").style.getPropertyValue("--_lustrous-progress"),
   }));
   if (state.buttons !== 1) problems.push(`lustrous-button rendered ${state.buttons} buttons (duplicated on hydration?)`);
+  if (state.headingRole !== "heading" || state.headingLevel !== "2") {
+    problems.push(`lustrous-text heading attrs after hydration: ${state.headingRole}/${state.headingLevel}`);
+  }
   if (state.value !== "Sam") problems.push(`text input value ${state.value}`);
   if (state.progress !== "40%") problems.push(`progress var ${state.progress}`);
   await p.click("lustrous-checkbox");

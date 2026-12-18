@@ -1,6 +1,6 @@
 # `<lustrous-text>`
 
-Typography primitive covering the full Lustrous type scale (`display-*`, `headline-*`, `body-*[-emphasized]`, `lead`, `blockquote`, `callout`, `caption`, `code`, `overline`), semantic `tone`, surface-aware `muted`, `shimmer`, truncation, and ARIA `heading="1"…"6"`.
+Typography primitive covering the full Lustrous type scale (`display-*`, `headline-*`, `body-*[-emphasized]`, `lead`, `blockquote`, `callout`, `caption`, `code`, `overline`), semantic `tone`, surface-aware `muted`, `shimmer`, truncation, and ARIA `heading="1"…"6"` (reflecting `role="heading"` and `aria-level` onto the host alongside `ElementInternals`).
 
 ```ts
 import { lustrousTextShimmer } from "@ghchinoy/lustrous-lit/components/lustrous-text";

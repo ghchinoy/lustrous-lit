@@ -5447,7 +5447,8 @@
           "name": "heading",
           "attribute": "heading",
           "type": "1 | 2 | 3 | 4 | 5 | 6 | undefined",
-          "reflects": true
+          "reflects": true,
+          "description": "Semantic heading level (`1`–`6`). Renders block-level and reflects `role=\"heading\"` and `aria-level` on the host element (alongside `ElementInternals`) unless a custom non-heading `role` is explicitly set by the consumer."
         },
         {
           "name": "padding",

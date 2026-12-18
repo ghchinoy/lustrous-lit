@@ -12,7 +12,7 @@ const ATTRS = {
   "lustrous-box": 'padding="m" width="200" top="s" background="surface-container" focus-ring="outset"',
   "lustrous-flex": 'gap="s" mobile-direction="column" width="full"',
   "lustrous-grid": 'columns="3" mobile-columns="1"',
-  "lustrous-text": 'variant="body-medium" shimmer',
+  "lustrous-text": 'variant="body-medium" heading="2" shimmer',
   "lustrous-live-region": 'message="Saved" region-role="status"',
   "lustrous-background-glow": 'variant="masked" tint="tertiary"',
   "lustrous-elicitation": 'variant="single" heading="Next step" button-text="Continue"',
@@ -50,6 +50,9 @@ for (const dir of dirs) {
     const out = collectResultSync(render(html`<${tag} ${attrs}>content</${tag}>`));
     if (!out.includes('shadowroot="open"') && !out.includes("shadowrootmode")) {
       failures.push(`${dir}: no declarative shadow root`);
+    }
+    if (dir === "lustrous-text" && (!out.includes('role="heading"') || !out.includes('aria-level="2"'))) {
+      failures.push(`${dir}: missing SSR host role="heading" / aria-level="2"`);
     }
   } catch (e) {
     failures.push(`${dir}: ${String(e?.message ?? e).split("\n")[0]}`);

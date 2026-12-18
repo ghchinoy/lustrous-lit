@@ -30,3 +30,21 @@ export const Shimmer: StoryObj = {
     </lustrous-flex>
   `,
 };
+
+export const Headings: StoryObj = {
+  tags: ["skip-visual"],
+  render: () => html`
+    <main>
+      <lustrous-flex direction="column" gap="s">
+        <lustrous-text variant="display-small" heading="1">Document Title</lustrous-text>
+        <section aria-labelledby="section-overview-heading">
+          <lustrous-text id="section-overview-heading" variant="headline-medium" heading="2">Overview</lustrous-text>
+          <lustrous-text variant="headline-small" heading="3">Subtopic</lustrous-text>
+          <lustrous-text variant="body-large-emphasized" heading="4">Detail Group</lustrous-text>
+          <lustrous-text variant="body-medium-emphasized" heading="5">Nested Item</lustrous-text>
+          <lustrous-text variant="body-small-emphasized" heading="6">Footnote Group</lustrous-text>
+        </section>
+      </lustrous-flex>
+    </main>
+  `,
+};

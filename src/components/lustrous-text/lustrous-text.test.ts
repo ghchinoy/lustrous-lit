@@ -1,14 +1,98 @@
 import { describe, expect, it } from "vitest";
+import { page } from "vitest/browser";
 import { css, fixture, setViewport } from "../../test/fixture.js";
+import "../lustrous-prose-text/lustrous-prose-text.js";
 import { lustrousTextShimmer, type LustrousText } from "./lustrous-text.js";
 import "./lustrous-text.js";
 
 describe("lustrous-text", () => {
-  it("applies typography variants and exposes ARIA heading via ElementInternals", async () => {
-    const el = await fixture<LustrousText>(`<lustrous-text variant="headline-medium" heading="2">Section</lustrous-text>`);
-    expect(css(el, "display")).toBe("block");
-    expect(el.internals?.role).toBe("heading");
-    expect(el.internals?.ariaLevel).toBe("2");
+  it("applies typography variants and reflects host role='heading' + aria-level for levels 1-6 without duplicates", async () => {
+    const wrap = await fixture<HTMLDivElement>(`
+      <div>
+        <lustrous-text variant="display-small" heading="1">Level 1</lustrous-text>
+        <lustrous-text variant="headline-medium" heading="2">Level 2</lustrous-text>
+        <lustrous-text variant="headline-small" heading="3">Level 3</lustrous-text>
+        <lustrous-text variant="body-large-emphasized" heading="4">Level 4</lustrous-text>
+        <lustrous-text variant="body-medium-emphasized" heading="5">Level 5</lustrous-text>
+        <lustrous-text variant="body-small-emphasized" heading="6">Level 6</lustrous-text>
+      </div>
+    `);
+    const headings = [...wrap.querySelectorAll<LustrousText>("lustrous-text")];
+    await Promise.all(headings.map((h) => h.updateComplete));
+
+    for (let i = 0; i < headings.length; i++) {
+      const level = i + 1;
+      const el = headings[i];
+      expect(css(el, "display")).toBe("block");
+      expect(el.getAttribute("role")).toBe("heading");
+      expect(el.getAttribute("aria-level")).toBe(String(level));
+      expect(el.internals?.role).toBe("heading");
+      expect(el.internals?.ariaLevel).toBe(String(level));
+      await expect.element(page.getByRole("heading", { level, name: `Level ${level}` })).toBeVisible();
+    }
+
+    // Exactly 6 heading nodes in the accessibility tree — no duplicate shadow headings.
+    expect(page.getByRole("heading").elements()).toHaveLength(6);
+  });
+
+  it("updates and clears host role/aria-level dynamically, ignores invalid levels, and preserves custom roles", async () => {
+    const el = await fixture<LustrousText>(`<lustrous-text heading="2">Section</lustrous-text>`);
+    expect(el.getAttribute("role")).toBe("heading");
+    expect(el.getAttribute("aria-level")).toBe("2");
+    await expect.element(page.getByRole("heading", { level: 2, name: "Section" })).toBeVisible();
+
+    el.heading = 4;
+    await el.updateComplete;
+    expect(el.getAttribute("role")).toBe("heading");
+    expect(el.getAttribute("aria-level")).toBe("4");
+    expect(el.internals?.ariaLevel).toBe("4");
+    await expect.element(page.getByRole("heading", { level: 4, name: "Section" })).toBeVisible();
+
+    el.heading = undefined;
+    await el.updateComplete;
+    expect(el.hasAttribute("role")).toBe(false);
+    expect(el.hasAttribute("aria-level")).toBe(false);
+    expect(el.internals?.role).toBeNull();
+    expect(el.internals?.ariaLevel).toBeNull();
+    expect(page.getByRole("heading").elements()).toHaveLength(0);
+
+    // Out-of-range levels do not emit invalid ARIA attributes.
+    el.setAttribute("heading", "7");
+    await el.updateComplete;
+    expect(el.hasAttribute("role")).toBe(false);
+    expect(el.hasAttribute("aria-level")).toBe(false);
+
+    // Consumer-authored non-heading roles are preserved.
+    const status = await fixture<LustrousText>(`<lustrous-text role="status">Saved</lustrous-text>`);
+    expect(status.getAttribute("role")).toBe("status");
+    expect(status.hasAttribute("aria-level")).toBe(false);
+
+    const presentational = await fixture<LustrousText>(`<lustrous-text heading="2" role="presentation">Decor</lustrous-text>`);
+    expect(presentational.getAttribute("role")).toBe("presentation");
+    expect(presentational.hasAttribute("aria-level")).toBe(false);
+    expect(presentational.internals?.role).toBeNull();
+  });
+
+  it("resolves aria-labelledby references targeting a <lustrous-text heading> host and propagates to <lustrous-prose-text>", async () => {
+    const wrap = await fixture<HTMLDivElement>(`
+      <div>
+        <section aria-labelledby="cluster-heading">
+          <lustrous-text id="cluster-heading" variant="headline-small" heading="2">Cluster Health</lustrous-text>
+          <p>All regions operational.</p>
+        </section>
+        <lustrous-prose-text variant="headline-small" heading="3">Multilingual Section</lustrous-prose-text>
+      </div>
+    `);
+    const heading = wrap.querySelector<LustrousText>("#cluster-heading")!;
+    const prose = wrap.querySelector<LustrousText>("lustrous-prose-text")!;
+    await Promise.all([heading.updateComplete, prose.updateComplete]);
+
+    await expect.element(page.getByRole("region", { name: "Cluster Health" })).toBeVisible();
+    await expect.element(page.getByRole("heading", { level: 2, name: "Cluster Health" })).toBeVisible();
+
+    expect(prose.getAttribute("role")).toBe("heading");
+    expect(prose.getAttribute("aria-level")).toBe("3");
+    await expect.element(page.getByRole("heading", { level: 3, name: "Multilingual Section" })).toBeVisible();
   });
 
   it("applies RTL-aware mask-image shimmer and disables it under reduced-motion and forced-colors", async () => {

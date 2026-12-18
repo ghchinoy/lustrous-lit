@@ -30205,6 +30205,7 @@
               "type": {
                 "text": "1 | 2 | 3 | 4 | 5 | 6 | undefined"
               },
+              "description": "Semantic heading level (`1`–`6`). Renders block-level and reflects `role=\"heading\"` and\n`aria-level` on the host element (alongside `ElementInternals`) unless a custom non-heading\n`role` is explicitly set by the consumer.",
               "attribute": "heading",
               "reflects": true,
               "inheritedFrom": {
@@ -30258,6 +30259,32 @@
                 "text": "ElementInternals | undefined"
               },
               "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousText",
+                "module": "src/components/lustrous-text/lustrous-text.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "managedHeadingRole",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false",
+              "inheritedFrom": {
+                "name": "LustrousText",
+                "module": "src/components/lustrous-text/lustrous-text.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "managedAriaLevel",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false",
               "inheritedFrom": {
                 "name": "LustrousText",
                 "module": "src/components/lustrous-text/lustrous-text.ts"
@@ -30421,6 +30448,7 @@
               "type": {
                 "text": "1 | 2 | 3 | 4 | 5 | 6 | undefined"
               },
+              "description": "Semantic heading level (`1`–`6`). Renders block-level and reflects `role=\"heading\"` and\n`aria-level` on the host element (alongside `ElementInternals`) unless a custom non-heading\n`role` is explicitly set by the consumer.",
               "fieldName": "heading",
               "inheritedFrom": {
                 "name": "LustrousText",
@@ -50316,6 +50344,7 @@
               "type": {
                 "text": "1 | 2 | 3 | 4 | 5 | 6 | undefined"
               },
+              "description": "Semantic heading level (`1`–`6`). Renders block-level and reflects `role=\"heading\"` and\n`aria-level` on the host element (alongside `ElementInternals`) unless a custom non-heading\n`role` is explicitly set by the consumer.",
               "attribute": "heading",
               "reflects": true
             },
@@ -50353,6 +50382,24 @@
                 "text": "ElementInternals | undefined"
               },
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "managedHeadingRole",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "managedAriaLevel",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
             }
           ],
           "attributes": [
@@ -50444,6 +50491,7 @@
               "type": {
                 "text": "1 | 2 | 3 | 4 | 5 | 6 | undefined"
               },
+              "description": "Semantic heading level (`1`–`6`). Renders block-level and reflects `role=\"heading\"` and\n`aria-level` on the host element (alongside `ElementInternals`) unless a custom non-heading\n`role` is explicitly set by the consumer.",
               "fieldName": "heading"
             },
             {

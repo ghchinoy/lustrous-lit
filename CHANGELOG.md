@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`<lustrous-text heading="1"…"6">` DOM/ARIA heading semantics:** Reflected `role="heading"` and `aria-level` onto the host element (alongside `ElementInternals`) for valid heading levels `1`–`6`—including in `@lit-labs/ssr` output and `<lustrous-prose-text>`—while clearing both when unset and preserving explicit consumer non-heading `role` attributes so Playwright `getByRole("heading")`, `axe-core`, assistive technologies, and light-DOM `aria-labelledby` references work reliably across Chromium, Firefox, and WebKit.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added

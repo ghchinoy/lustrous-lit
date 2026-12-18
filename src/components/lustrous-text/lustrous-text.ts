@@ -182,6 +182,11 @@ export class LustrousText extends LustrousElement {
   @property({ reflect: true, attribute: "overflow-wrap" }) overflowWrap?: "normal" | "break-word" | "anywhere";
   @property({ type: Boolean, reflect: true }) block = false;
   @property({ type: Boolean, reflect: true, attribute: "visually-hidden" }) visuallyHidden = false;
+  /**
+   * Semantic heading level (`1`–`6`). Renders block-level and reflects `role="heading"` and
+   * `aria-level` on the host element (alongside `ElementInternals`) unless a custom non-heading
+   * `role` is explicitly set by the consumer.
+   */
   @property({ type: Number, reflect: true }) heading?: 1 | 2 | 3 | 4 | 5 | 6;
 
   @property({ reflect: true }) padding?: LustrousPaddingValue;
@@ -191,12 +196,51 @@ export class LustrousText extends LustrousElement {
   readonly internals: ElementInternals | undefined =
     typeof this.attachInternals === "function" ? this.attachInternals() : undefined;
 
+  private managedHeadingRole = false;
+  private managedAriaLevel = false;
+
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
-    if (changed.has("heading") && this.internals) {
-      const level = this.heading;
-      this.internals.role = level ? "heading" : null;
-      this.internals.ariaLevel = level ? String(level) : null;
+    if (changed.has("heading")) {
+      const raw = this.heading;
+      const level =
+        typeof raw === "number" && Number.isInteger(raw) && raw >= 1 && raw <= 6
+          ? (raw as 1 | 2 | 3 | 4 | 5 | 6)
+          : undefined;
+      const hasCustomRole =
+        typeof this.hasAttribute === "function" &&
+        this.hasAttribute("role") &&
+        this.getAttribute("role") !== "heading";
+
+      if (this.internals) {
+        this.internals.role = level && !hasCustomRole ? "heading" : null;
+        this.internals.ariaLevel = level && !hasCustomRole ? String(level) : null;
+      }
+
+      if (typeof this.setAttribute === "function") {
+        if (level) {
+          if (!hasCustomRole) {
+            if (this.getAttribute("role") !== "heading") {
+              this.setAttribute("role", "heading");
+            }
+            this.managedHeadingRole = true;
+            const levelText = String(level);
+            if (this.getAttribute("aria-level") !== levelText) {
+              this.setAttribute("aria-level", levelText);
+            }
+            this.managedAriaLevel = true;
+          }
+        } else {
+          if (this.managedHeadingRole && this.getAttribute("role") === "heading") {
+            this.removeAttribute("role");
+          }
+          this.managedHeadingRole = false;
+          if (this.managedAriaLevel) {
+            this.removeAttribute("aria-level");
+          }
+          this.managedAriaLevel = false;
+        }
+      }
     }
   }
 

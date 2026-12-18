@@ -88,7 +88,7 @@ Inherits all `<lustrous-box>` attributes plus:
 Scroll region with thin scrollbars, `36px` overflow edge-fade masks (`scrim="both | start | end | none"`), `scrollbar="hover | always | hidden"`, `label` (`role="region"`), and automatic `tabindex="0"` when overflowing.
 
 ### `<lustrous-text>` (`.../components/lustrous-text`)
-Inline by default; `block`, `heading="1"…"6"` (via `ElementInternals`), `wrap="truncate"`, and `max-lines="1 | 2 | 3"` render block-level:
+Inline by default; `block`, `heading="1"…"6"` (reflected host `role="heading"` + `aria-level` and `ElementInternals`), `wrap="truncate"`, and `max-lines="1 | 2 | 3"` render block-level:
 - `variant`: `display-large`, `display-medium`, `display-small`, `headline-large`, `headline-medium`, `headline-small`, `lead`, `body-large`, `body-large-emphasized`, `body-medium` (default), `body-medium-emphasized`, `body-small`, `body-small-emphasized`, `callout`, `blockquote`, `caption`, `overline`, `code`.
 - `mobile-variant`, `tone="default | primary | tertiary | positive | warning | error"`, `muted`, `text-align`, `visually-hidden`.
 
