@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-17
+
 ### Fixed
 
 - **`<lustrous-text heading="1"…"6">` DOM/ARIA heading semantics:** Reflected `role="heading"` and `aria-level` onto the host element (alongside `ElementInternals`) for valid heading levels `1`–`6`—including in `@lit-labs/ssr` output and `<lustrous-prose-text>`—while clearing both when unset and preserving explicit consumer non-heading `role` attributes so Playwright `getByRole("heading")`, `axe-core`, assistive technologies, and light-DOM `aria-labelledby` references work reliably across Chromium, Firefox, and WebKit.
@@ -112,7 +114,8 @@ _Initial release._
 - **Icons & Scoped Keyboard Shortcuts:** `<lustrous-icon>`, `<lustrous-chevron-icon>`, `renderIcon()`, `registerLustrousIcons()` with 137 core 24×24 stroke icons, plus `<lustrous-kbd>`, `<lustrous-keyboard-shortcuts-modal>`, `ShortcutManager`, and shortcut reactive controllers.
 - **Reference App, Agent Skill & Verification Suite:** **Meridian Studio** (`examples/app`), `.agents/skills/lustrous-lit/SKILL.md`, `custom-elements.json`, Storybook 10 docs, `@lit-labs/ssr` render + hydration checks, Vitest cross-browser unit suites (`chromium`, `firefox`, `webkit`), Playwright visual baselines (`light`, `dark`, `forced-colors`), and `axe-core` WCAG 2.1 AA audits.
 
-[Unreleased]: https://github.com/ghchinoy/lustrous-lit/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/ghchinoy/lustrous-lit/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ghchinoy/lustrous-lit/releases/tag/v0.1.0
