@@ -11,7 +11,7 @@ const EXPECTED_HEADINGS = [
 ] as const;
 
 test.describe("lustrous-text[heading] semantics", () => {
-  test("exposes role='heading', aria-level 1-6, aria-labelledby names, and passes axe heading rules without duplicates", async ({
+  test("detects heading levels 1-6 via getByRole, reflects host role/aria-level, and resolves aria-labelledby without duplicates", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -35,11 +35,16 @@ test.describe("lustrous-text[heading] semantics", () => {
     const region = page.getByRole("region", { name: "Overview" });
     await expect(region).toHaveCount(1);
     await expect(region).toBeVisible();
+  });
 
-    // axe-core recognizes heading semantics, heading hierarchy, and landmark-one-main / page-has-heading-one.
-    // Single-frame story: legacy mode avoids spawning an extra about:blank finishRun tab in Firefox/Docker.
+  test("passes axe-core heading and ARIA rules", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/iframe.html?id=primitives-text--headings&viewMode=story&globals=theme:light");
+    await page.waitForSelector("#storybook-root > *", { state: "attached" });
+    await page.evaluate(() => document.fonts.ready);
+
+    // axe-core recognizes heading semantics, heading hierarchy, and page-has-heading-one.
     const results = await new AxeBuilder({ page })
-      .setLegacyMode(true)
       .withRules([
         "page-has-heading-one",
         "heading-order",
