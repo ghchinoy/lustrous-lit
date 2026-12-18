@@ -37,7 +37,9 @@ test.describe("lustrous-text[heading] semantics", () => {
     await expect(region).toBeVisible();
 
     // axe-core recognizes heading semantics, heading hierarchy, and landmark-one-main / page-has-heading-one.
+    // Single-frame story: legacy mode avoids spawning an extra about:blank finishRun tab in Firefox/Docker.
     const results = await new AxeBuilder({ page })
+      .setLegacyMode(true)
       .withRules([
         "page-has-heading-one",
         "heading-order",
