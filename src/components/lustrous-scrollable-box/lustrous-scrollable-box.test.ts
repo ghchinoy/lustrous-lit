@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { css, fixture, setViewport } from "../../test/fixture.js";
 import {
@@ -247,5 +247,157 @@ describe("lustrous-scrollable-box", () => {
       .toLowerCase();
     expect(rules).toContain("forced-colors: active");
     expect(rules).toContain("outline-color: highlight");
+  });
+
+  it("clamps scrim variables and performs zero style writes or getComputedStyle calls during mid-list scrolling", async () => {
+    const el = await fixture<LustrousScrollableBox>(
+      `<lustrous-scrollable-box height="120" scrim-size="36">${tall}</lustrous-scrollable-box>`,
+    );
+    await tick();
+    await el.updateComplete;
+
+    const v = vp(el);
+    expect(v.style.getPropertyValue("--_ys")).toBe("0px");
+    expect(v.style.getPropertyValue("--_ye")).toBe("36px");
+
+    // Near start edge: --_ys tracks actual distance up to scrimSize.
+    v.scrollTop = 18;
+    v.dispatchEvent(new Event("scroll"));
+    await tick();
+    expect(v.style.getPropertyValue("--_ys")).toBe("18px");
+    expect(v.style.getPropertyValue("--_ye")).toBe("36px");
+
+    // Enter mid-list so both edges are clamped at scrimSize (36px).
+    v.scrollTop = 100;
+    v.dispatchEvent(new Event("scroll"));
+    await tick();
+    expect(v.style.getPropertyValue("--_ys")).toBe("36px");
+    expect(v.style.getPropertyValue("--_ye")).toBe("36px");
+
+    const setPropSpy = vi.spyOn(v.style, "setProperty");
+    const computedStyleSpy = vi.spyOn(window, "getComputedStyle");
+    let scrollEvents = 0;
+    el.addEventListener("scroll", () => {
+      scrollEvents += 1;
+    });
+
+    try {
+      for (const offset of [140, 180, 220, 260, 300]) {
+        v.scrollTop = offset;
+        v.dispatchEvent(new Event("scroll"));
+      }
+      expect(scrollEvents).toBe(5);
+      await tick();
+      expect(setPropSpy).not.toHaveBeenCalled();
+      expect(computedStyleSpy).not.toHaveBeenCalled();
+
+      // Approach bottom edge: --_ye unclamps below 36px, then snaps to 0px at bottom.
+      const maxY = v.scrollHeight - v.clientHeight;
+      v.scrollTop = maxY - 12;
+      v.dispatchEvent(new Event("scroll"));
+      await tick();
+      expect(v.style.getPropertyValue("--_ys")).toBe("36px");
+      expect(v.style.getPropertyValue("--_ye")).toBe("12px");
+
+      v.scrollTop = maxY;
+      v.dispatchEvent(new Event("scroll"));
+      await tick();
+      expect(v.style.getPropertyValue("--_ye")).toBe("0px");
+    } finally {
+      setPropSpy.mockRestore();
+      computedStyleSpy.mockRestore();
+    }
+  });
+
+  it("skips scrim writes when scrim is none and updates immediately when scrim or scrim sizes change", async () => {
+    const el = await fixture<LustrousScrollableBox>(
+      `<lustrous-scrollable-box height="120" scrim="none">${tall}</lustrous-scrollable-box>`,
+    );
+    await tick();
+    await el.updateComplete;
+
+    const v = vp(el);
+    expect(v.getAttribute("tabindex")).toBe("0");
+    expect(v.style.getPropertyValue("--_ys")).toBe("");
+    expect(v.style.getPropertyValue("--_ye")).toBe("");
+
+    const setPropSpy = vi.spyOn(v.style, "setProperty");
+    try {
+      v.scrollTop = 20;
+      v.dispatchEvent(new Event("scroll"));
+      v.scrollTop = 200;
+      v.dispatchEvent(new Event("scroll"));
+      await tick();
+      expect(setPropSpy).not.toHaveBeenCalled();
+    } finally {
+      setPropSpy.mockRestore();
+    }
+
+    // Switching scrim from "none" to "both" immediately populates clamped variables.
+    el.scrim = "both";
+    await el.updateComplete;
+    expect(v.style.getPropertyValue("--_ys")).toBe("36px");
+    expect(v.style.getPropertyValue("--_ye")).toBe("36px");
+
+    // Increasing scrimSize re-measures and unclamps up to the new size.
+    v.scrollTop = 50;
+    v.dispatchEvent(new Event("scroll"));
+    await tick();
+    expect(v.style.getPropertyValue("--_ys")).toBe("36px");
+
+    el.scrimSize = 60;
+    await el.updateComplete;
+    expect(v.style.getPropertyValue("--_ys")).toBe("50px");
+    expect(v.style.getPropertyValue("--_ye")).toBe("60px");
+
+    // Larger mobileScrimSize raises the clamp ceiling to max(scrimSize, mobileScrimSize).
+    el.mobileScrimSize = 80;
+    await el.updateComplete;
+    v.scrollTop = 70;
+    v.dispatchEvent(new Event("scroll"));
+    await tick();
+    expect(v.style.getPropertyValue("--_ys")).toBe("70px");
+  });
+
+  it("coalesces same-frame scroll updates into one rAF pass and cancels pending rAF on disconnect", async () => {
+    const el = await fixture<LustrousScrollableBox>(
+      `<lustrous-scrollable-box height="120" scrim-size="36">${tall}</lustrous-scrollable-box>`,
+    );
+    await tick();
+    await el.updateComplete;
+
+    const v = vp(el);
+    const setPropSpy = vi.spyOn(v.style, "setProperty");
+    let syncScrollCount = 0;
+    el.addEventListener("scroll", () => {
+      syncScrollCount += 1;
+    });
+
+    try {
+      v.scrollTop = 10;
+      v.dispatchEvent(new Event("scroll"));
+      v.scrollTop = 20;
+      v.dispatchEvent(new Event("scroll"));
+      v.scrollTop = 30;
+      v.dispatchEvent(new Event("scroll"));
+
+      // Scroll events are re-dispatched synchronously; scrim writes wait for rAF.
+      expect(syncScrollCount).toBe(3);
+      expect(setPropSpy).not.toHaveBeenCalled();
+
+      await tick();
+      expect(setPropSpy).toHaveBeenCalledTimes(1);
+      expect(setPropSpy).toHaveBeenCalledWith("--_ys", "30px");
+
+      // Disconnecting cancels any scheduled rAF callback.
+      setPropSpy.mockClear();
+      v.scrollTop = 15;
+      v.dispatchEvent(new Event("scroll"));
+      el.remove();
+      await tick();
+      expect(setPropSpy).not.toHaveBeenCalled();
+    } finally {
+      setPropSpy.mockRestore();
+    }
   });
 });
