@@ -10,6 +10,7 @@ import {
   type LustrousProseDirectionScope,
   type LustrousProseText,
   reconnectProseScopes,
+  renderIsolatedTechnicalTokens,
   resolveDirection,
   resolveLanguageDirection,
 } from "./lustrous-prose-text.js";
@@ -106,6 +107,41 @@ describe("technical-token BiDi isolation", () => {
       "C++ (2023)",
       "Clang (C++)",
     ]);
+  });
+
+  it("handles balanced brackets, mixed bracket types, stray angle comparisons, and segment boundaries", () => {
+    expect(extractRangeTexts("בדוק את foo(bar) ו-arr[0] ו-Map<string, number> עכשיו.")).toEqual([
+      "foo(bar)",
+      "arr[0]",
+      "Map<string, number>",
+    ]);
+    expect(extractRangeTexts("ערך a([)] תקין")).toEqual(["a([)]"]);
+    expect(extractRangeTexts("השוואה 1 < 2 עם foo(bar) ו-C++ (x > 0) עובדת")).toEqual([
+      "foo(bar)",
+      "C++ (x > 0)",
+    ]);
+    expect(findTechnicalLtrRanges("foo(\nbar)")).toEqual([]);
+    expect(findTechnicalLtrRanges("foo(א)")).toEqual([]);
+  });
+
+  it("completes in linear time on repeated unclosed brackets", () => {
+    const payloads = [
+      "א " + "a(".repeat(8000),
+      "a (".repeat(8000),
+      "א " + "a[".repeat(8000),
+      "a [".repeat(8000),
+      "א " + "a{".repeat(8000),
+      "א " + "a<".repeat(8000),
+      "א " + "a([".repeat(4000) + ")".repeat(4000),
+    ];
+
+    for (const payload of payloads) {
+      const start = performance.now();
+      expect(findTechnicalLtrRanges(payload)).toEqual([]);
+      expect(renderIsolatedTechnicalTokens(payload, "rtl")).toBe(payload);
+      const elapsedMs = performance.now() - start;
+      expect(elapsedMs).toBeLessThan(100);
+    }
   });
 });
 
