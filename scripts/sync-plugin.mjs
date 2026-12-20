@@ -30,14 +30,15 @@ const syncToTarget = syncToIdx >= 0 ? args[syncToIdx + 1] : null;
 
 const pkg = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"));
 const cem = JSON.parse(readFileSync(resolve(ROOT, "custom-elements.json"), "utf8"));
-const iconSrc = readFileSync(resolve(ROOT, "src/components/lustrous-icon/lustrous-icon.ts"), "utf8");
+const iconNamesSrc = readFileSync(resolve(ROOT, "src/icons/names.ts"), "utf8");
+const iconRuntimeSrc = readFileSync(resolve(ROOT, "src/icons/runtime.ts"), "utf8");
 
-// 1. Extract core icons + directional set from lustrous-icon.ts
-const coreBlockMatch = iconSrc.match(/export type LustrousCoreIconName\s*=([\s\S]*?);/);
-if (!coreBlockMatch) throw new Error("Could not parse LustrousCoreIconName from lustrous-icon.ts");
+// 1. Extract core icons + directional set from src/icons/names.ts and src/icons/runtime.ts
+const coreBlockMatch = iconNamesSrc.match(/export type LustrousCoreIconName\s*=([\s\S]*?);/);
+if (!coreBlockMatch) throw new Error("Could not parse LustrousCoreIconName from src/icons/names.ts");
 const coreIconNames = [...coreBlockMatch[1].matchAll(/"([A-Za-z0-9_-]+)"/g)].map((m) => m[1]).sort();
 
-const dirBlockMatch = iconSrc.match(/LUSTROUS_DIRECTIONAL_ICONS[^=]*=\s*new Set<string>\(\[([\s\S]*?)\]\)/);
+const dirBlockMatch = iconRuntimeSrc.match(/LUSTROUS_DIRECTIONAL_ICONS[^=]*=\s*(?:\/\*\s*@__PURE__\s*\*\/\s*)?new Set<string>\(\[([\s\S]*?)\]\)/);
 const directionalSet = new Set(
   dirBlockMatch ? [...dirBlockMatch[1].matchAll(/"([A-Za-z0-9_-]+)"/g)].map((m) => m[1]) : [],
 );

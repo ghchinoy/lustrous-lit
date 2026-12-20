@@ -3,7 +3,7 @@ import { customElement, property } from "lit/decorators.js";
 import "../../theme/events.js";
 import "../lustrous-badge-indicator/lustrous-badge-indicator.js";
 import { renderChevron } from "../lustrous-chevron-icon/lustrous-chevron-icon.js";
-import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
+import { renderIcon, type LustrousIconName } from "../../icons/runtime.js";
 import { LustrousIconButton, type LustrousIconButtonVariant } from "../lustrous-icon-button/lustrous-icon-button.js";
 import { requestToggle } from "../lustrous-togglable-button/toggle.js";
 

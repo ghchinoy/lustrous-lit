@@ -2,7 +2,7 @@ import { css, html, isServer, nothing, type PropertyValues } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import { LustrousCheckBase } from "../lustrous-checkbox/check-base.js";
-import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
+import { renderIcon, type LustrousIconName } from "../../icons/runtime.js";
 
 export type LustrousSwitchSize = "m" | "s";
 

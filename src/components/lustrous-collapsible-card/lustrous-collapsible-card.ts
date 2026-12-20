@@ -5,7 +5,7 @@ import { lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousType } fro
 import "../lustrous-badge/lustrous-badge.js";
 import type { LustrousBadgeTone } from "../lustrous-badge/lustrous-badge.js";
 import { lustrousChevronStyles, renderChevron } from "../lustrous-chevron-icon/lustrous-chevron-icon.js";
-import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
+import { renderIcon, type LustrousIconName } from "../../icons/runtime.js";
 
 const STORAGE_PREFIX = "lustrous.card.open.";
 

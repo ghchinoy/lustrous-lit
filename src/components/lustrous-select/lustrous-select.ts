@@ -9,7 +9,10 @@ import { LustrousShortcutScopeController } from "../../theme/shortcuts.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import { radius, type LustrousRadiusToken } from "../../theme/tokens.js";
 import { lustrousChevronStyles, renderChevron } from "../lustrous-chevron-icon/lustrous-chevron-icon.js";
-import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
+import { check } from "../../icons/check.js";
+import { registerCoreLustrousIcons, renderIcon, type LustrousIconName } from "../../icons/runtime.js";
+
+registerCoreLustrousIcons({ check });
 import "../lustrous-spinner/lustrous-spinner.js";
 
 export type LustrousSelectSize = "m" | "s";

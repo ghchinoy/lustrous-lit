@@ -7,7 +7,7 @@ import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import { breakpoints } from "../../theme/tokens.js";
 import "../lustrous-button/lustrous-button.js";
-import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
+import { renderIcon, type LustrousIconName } from "../../icons/runtime.js";
 import "../lustrous-icon-button/lustrous-icon-button.js";
 
 export type LustrousSnackbarPosition = "bottom-start" | "bottom-end" | "top-start" | "top-end";

@@ -1,4 +1,5 @@
 import "@ghchinoy/lustrous-lit/fonts.css";
+import "@ghchinoy/lustrous-lit/icons/all";
 import { svg } from "lit";
 import { registerLustrousIcons } from "@ghchinoy/lustrous-lit/components/lustrous-icon";
 import {

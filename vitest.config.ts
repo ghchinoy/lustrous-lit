@@ -20,16 +20,31 @@ export default defineConfig({
     ],
   },
   test: {
-    include: ["src/**/*.test.ts"],
-    browser: {
-      enabled: true,
-      headless: true,
-      provider: playwright(),
-      instances: browsers.map((browser) =>
-        browser === "chromium"
-          ? { browser, provider: playwright({ launchOptions: { executablePath } }) }
-          : { browser },
-      ),
-    },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "browser",
+          include: ["src/**/*.test.ts"],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: browsers.map((browser) =>
+              browser === "chromium"
+                ? { browser, provider: playwright({ launchOptions: { executablePath } }) }
+                : { browser },
+            ),
+          },
+        },
+      },
+      {
+        test: {
+          name: "node",
+          environment: "node",
+          include: ["tests/**/*.test.mjs"],
+        },
+      },
+    ],
   },
 });

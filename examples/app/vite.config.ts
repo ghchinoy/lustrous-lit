@@ -75,6 +75,22 @@ export default defineConfig({
         find: /^@ghchinoy\/lustrous-lit\/theme$/,
         replacement: repoPath("../../src/theme/index.ts"),
       },
+      {
+        find: /^@ghchinoy\/lustrous-lit\/icons$/,
+        replacement: repoPath("../../src/icons/index.ts"),
+      },
+      {
+        find: /^@ghchinoy\/lustrous-lit\/icons\/runtime$/,
+        replacement: repoPath("../../src/icons/runtime.ts"),
+      },
+      {
+        find: /^@ghchinoy\/lustrous-lit\/icons\/all$/,
+        replacement: repoPath("../../src/icons/all.ts"),
+      },
+      {
+        find: /^@ghchinoy\/lustrous-lit\/icons\/(.+)$/,
+        replacement: repoPath("../../src/icons/$1.ts"),
+      },
       ...COMPONENTS.map((name) => ({
         find: new RegExp(`^@ghchinoy/lustrous-lit/components/${name}$`),
         replacement: repoPath(`../../src/components/${name}/${name}.ts`),

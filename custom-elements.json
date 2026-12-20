@@ -16009,130 +16009,6 @@
       "path": "src/components/lustrous-icon/lustrous-icon.ts",
       "declarations": [
         {
-          "kind": "function",
-          "name": "registerLustrousIcons",
-          "return": {
-            "type": {
-              "text": "void"
-            }
-          },
-          "parameters": [
-            {
-              "name": "icons",
-              "type": {
-                "text": "Readonly<Record<string, LustrousCustomIconDefinition>>"
-              }
-            }
-          ],
-          "description": "Registers custom icons into the Lustrous runtime icon registry so they work\nseamlessly in `<lustrous-icon>`, `renderIcon()`, `<lustrous-button icon=\"...\">`,\n`<lustrous-sidebar-item icon=\"...\">`, and all other Lustrous components."
-        },
-        {
-          "kind": "function",
-          "name": "clearCustomLustrousIcons",
-          "return": {
-            "type": {
-              "text": "void"
-            }
-          },
-          "description": "Clears custom registered icons (intended for unit tests)."
-        },
-        {
-          "kind": "variable",
-          "name": "LUSTROUS_FILLED_ICON_NAMES",
-          "type": {
-            "text": "ReadonlySet<string>"
-          },
-          "default": "new Set<string>(Object.keys(FILLED_PATHS))",
-          "description": "Subset of `LustrousCoreIconName` with dedicated filled SVG artwork when `filled` is enabled."
-        },
-        {
-          "kind": "variable",
-          "name": "LUSTROUS_ICON_NAMES",
-          "type": {
-            "text": "readonly LustrousCoreIconName[]"
-          },
-          "default": "[ \"accountBalance\", \"activity\", \"add\", \"addImage\", \"addPhotoAlternate\", \"album\", \"altRoute\", \"alternateEmail\", \"apps\", \"archive\", \"arrowBack\", \"arrowCircleDown\", \"arrowDownward\", \"arrowDropDown\", \"arrowForward\", \"arrowForwardIos\", \"arrowOutward\", \"arrowSplit\", \"arrowUpward\", \"aspectRatio\", \"assignment\", \"attachMoney\", \"autoAwesome\", \"autoStories\", \"autorenew\", \"avatar\", \"backgroundReplace\", \"backspace\", \"bell\", \"block\", \"bolt\", \"book\", \"bookmark\", \"bookmarkSpark\", \"brush\", \"building\", \"calendar\", \"calendarMonth\", \"cancel\", \"canvas\", \"cast\", \"celebration\", \"chatPasteGo\", \"chatSpark2\", \"check\", \"checkBox\", \"checkBoxOutlineBlank\", \"checkCircle\", \"checklist\", \"checkroom\", \"checkSmall\", \"chevronDown\", \"chevronLeft\", \"chevronRight\", \"chevronRightAlt\", \"chevronUp\", \"clock\", \"close\", \"cloud\", \"cloudDone\", \"cloudOff\", \"code\", \"codeBlocks\", \"codeOff\", \"codeXml\", \"collapseAll\", \"collapseEnd\", \"compareArrows\", \"compass\", \"contacts\", \"contrast\", \"copy\", \"creditCard\", \"crop169\", \"crop916\", \"cropFree\", \"cropLandscape\", \"cropPortrait\", \"cropSquare\", \"darkMode\", \"dashboard\", \"database\", \"delete\", \"designServices\", \"desktopWindows\", \"devices\", \"directionsCar\", \"directionsRun\", \"directionsTransit\", \"directionsWalk\", \"docs\", \"domain\", \"doNotDisturbOn\", \"download\", \"draw\", \"edit\", \"editPrompt\", \"editRectangle\", \"editSquare\", \"encrypted\", \"enterprise\", \"enterpriseOff\", \"error\", \"event\", \"expandAll\", \"explore\", \"extension\", \"favorite\", \"features\", \"fileExport\", \"filter\", \"filterAlt\", \"filterList\", \"finance\", \"financeMode\", \"fitnessCenter\", \"flag\", \"flight\", \"floatLandscape2\", \"folder\", \"folderOpen\", \"formatBold\", \"formatItalic\", \"formatListBulleted\", \"formatListNumbered\", \"formatUnderlined\", \"forward10\", \"function\", \"genMedia\", \"gif2\", \"globe\", \"grid\", \"grocery\", \"group\", \"groups\", \"headset\", \"health\", \"healthAndSafety\", \"helpOutline\", \"hideImage\", \"hiking\", \"home\", \"homeStorage\", \"hotel\", \"hourglassEmpty\", \"imageEditAuto\", \"inbox\", \"info\", \"inkEraser\", \"keyboard\", \"label\", \"language\", \"lassoSelect\", \"layers\", \"lightbulb\", \"lightMode\", \"link\", \"linkOff\", \"localCafe\", \"localFireDepartment\", \"localHospital\", \"localShipping\", \"locationOn\", \"lock\", \"mail\", \"map\", \"markChatRead\", \"markChatUnread\", \"matchCase\", \"megaphone\", \"menu\", \"menuBook\", \"mic\", \"micAlert\", \"micOff\", \"mobile3\", \"mobileChat\", \"modeAuto\", \"mood\", \"moreHoriz\", \"moreVert\", \"musicAudio\", \"musicNote2\", \"networkNode\", \"newReleases\", \"note\", \"notes\", \"noteStack\", \"openInBrowser\", \"openInNew\", \"package\", \"palette\", \"park\", \"pause\", \"pauseCircle\", \"person\", \"personAlert\", \"phone\", \"photo\", \"photoCamera\", \"photoLibrary\", \"photoPrints\", \"picture\", \"pin\", \"place\", \"play\", \"playArrow\", \"playCircle\", \"plug\", \"pottedPlant\", \"progressActivity\", \"provisional\", \"psychology\", \"public\", \"ramenDining\", \"recordVoiceOver\", \"redo\", \"refresh\", \"remove\", \"repeat\", \"replay\", \"replay10\", \"report\", \"restaurant\", \"rocketLaunch\", \"route\", \"scale\", \"scheduleAuto\", \"science\", \"screenShare\", \"screensaverAuto\", \"screenshotRegion\", \"search\", \"searchActivity\", \"selectWindow2\", \"selfImprovement\", \"sell\", \"send\", \"settings\", \"settingsAlt\", \"share\", \"share2\", \"shield\", \"shoeCleats\", \"shoppingBag\", \"showChart\", \"shuffle\", \"sideNav\", \"skillet\", \"skipNext\", \"skipPrevious\", \"sliders\", \"smartphone\", \"sms\", \"spa\", \"spoke\", \"sportsCricket\", \"sportsEsports\", \"sportsSoccer\", \"star\", \"stickyNote\", \"stop\", \"stopCircle\", \"storefront\", \"subdirectoryArrowRight\", \"subtitles\", \"subtitlesOff\", \"sync\", \"target\", \"teamDashboard\", \"terminal\", \"terrain\", \"timeline\", \"travelExplore\", \"trendingDown\", \"trendingFlat\", \"trendingUp\", \"trophy\", \"tts\", \"undo\", \"unfoldLess\", \"unfoldMore\", \"unlock\", \"unpin\", \"upload\", \"users\", \"verifiedUser\", \"visibility\", \"visibilityOff\", \"voiceOverOff\", \"voiceSelection\", \"volumeOff\", \"volumeUp\", \"wallet\", \"warning\", \"wbSunny\", \"webTraffic\", \"weekend\", \"widgets\", \"wifiOff\", \"work\", \"zoomIn\", \"zoomOut\", ]",
-          "description": "Built-in core icon names for docs, Storybook pickers, and tests."
-        },
-        {
-          "kind": "variable",
-          "name": "LUSTROUS_DIRECTIONAL_ICONS",
-          "type": {
-            "text": "ReadonlySet<string>"
-          },
-          "default": "new Set<string>([ \"arrowForward\", \"arrowBack\", \"backspace\", \"chevronLeft\", \"chevronRight\", \"chevronRightAlt\", \"arrowForwardIos\", \"formatListBulleted\", \"subdirectoryArrowRight\", \"sideNav\", \"send\", \"redo\", \"undo\", ])",
-          "description": "Icons that point in the reading direction and mirror automatically in RTL."
-        },
-        {
-          "kind": "variable",
-          "name": "LUSTROUS_INLINE_END_ICONS",
-          "type": {
-            "text": "ReadonlySet<string>"
-          },
-          "default": "new Set<string>([\"collapseEnd\"])",
-          "description": "Icons drawn for the inline-start edge that represent the inline-end edge:\nmirrored horizontally in LTR and left unmirrored in RTL."
-        },
-        {
-          "kind": "function",
-          "name": "isInlineEndIcon",
-          "return": {
-            "type": {
-              "text": "boolean"
-            }
-          },
-          "parameters": [
-            {
-              "name": "name",
-              "type": {
-                "text": "string"
-              }
-            }
-          ],
-          "description": "Returns whether an icon is mirrored horizontally in LTR and left unmirrored in RTL."
-        },
-        {
-          "kind": "function",
-          "name": "renderIcon",
-          "return": {
-            "type": {
-              "text": "SVGTemplateResult"
-            }
-          },
-          "parameters": [
-            {
-              "name": "name",
-              "type": {
-                "text": "LustrousIconName"
-              }
-            },
-            {
-              "name": "size",
-              "default": "\"s\"",
-              "type": {
-                "text": "LustrousIconSize | number"
-              }
-            },
-            {
-              "name": "label",
-              "optional": true,
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "name": "filled",
-              "default": "false"
-            }
-          ],
-          "description": "Renders an inline `<svg class=\"lustrous-icon\">` with no wrapper element.\nDecorative (`aria-hidden=\"true\"`) unless `label` is provided (`role=\"img\"`).\nWhen `filled` is true, icons in `LUSTROUS_FILLED_ICON_NAMES` render filled paths\nand all others fall back cleanly to stroked paths."
-        },
-        {
-          "kind": "variable",
-          "name": "lustrousIconToneStyles",
-          "default": "css` :host([muted]) { color: var(--lustrous-text-muted); } :host([tone=\"error\"]) { color: var(--lustrous-color-error); } :host([tone=\"positive\"]) { color: var(--lustrous-color-positive); } :host([tone=\"warning\"]) { color: var(--lustrous-color-warning); } :host([tone=\"primary\"]) { color: var(--lustrous-color-primary); } :host([tone=\"tertiary\"]) { color: var(--lustrous-color-tertiary); } `",
-          "description": "Shared `:host([tone])` / `:host([muted])` rules for `lustrous-icon` and `lustrous-chevron-icon`."
-        },
-        {
           "kind": "class",
           "description": "`<lustrous-icon>` — Monochrome vector icon element. Inherits `currentColor`,\nscales stroke weight by size, mirrors directional icons in RTL, and supports\ncustom icons registered via `registerLustrousIcons()`.",
           "name": "LustrousIcon",
@@ -16258,66 +16134,10 @@
       "exports": [
         {
           "kind": "js",
-          "name": "lustrousIconStyles",
-          "declaration": {
-            "name": "lustrousIconStyles",
-            "module": "../../theme/theme.js"
-          }
-        },
-        {
-          "kind": "js",
-          "name": "LustrousIconSize",
-          "declaration": {
-            "name": "LustrousIconSize",
-            "module": "../../theme/tokens.js"
-          }
-        },
-        {
-          "kind": "js",
-          "name": "registerLustrousIcons",
-          "declaration": {
-            "name": "registerLustrousIcons",
-            "module": "src/components/lustrous-icon/lustrous-icon.ts"
-          }
-        },
-        {
-          "kind": "js",
           "name": "clearCustomLustrousIcons",
           "declaration": {
             "name": "clearCustomLustrousIcons",
-            "module": "src/components/lustrous-icon/lustrous-icon.ts"
-          }
-        },
-        {
-          "kind": "js",
-          "name": "LUSTROUS_FILLED_ICON_NAMES",
-          "declaration": {
-            "name": "LUSTROUS_FILLED_ICON_NAMES",
-            "module": "src/components/lustrous-icon/lustrous-icon.ts"
-          }
-        },
-        {
-          "kind": "js",
-          "name": "LUSTROUS_ICON_NAMES",
-          "declaration": {
-            "name": "LUSTROUS_ICON_NAMES",
-            "module": "src/components/lustrous-icon/lustrous-icon.ts"
-          }
-        },
-        {
-          "kind": "js",
-          "name": "LUSTROUS_DIRECTIONAL_ICONS",
-          "declaration": {
-            "name": "LUSTROUS_DIRECTIONAL_ICONS",
-            "module": "src/components/lustrous-icon/lustrous-icon.ts"
-          }
-        },
-        {
-          "kind": "js",
-          "name": "LUSTROUS_INLINE_END_ICONS",
-          "declaration": {
-            "name": "LUSTROUS_INLINE_END_ICONS",
-            "module": "src/components/lustrous-icon/lustrous-icon.ts"
+            "module": "../../icons/runtime.js"
           }
         },
         {
@@ -16325,15 +16145,31 @@
           "name": "isInlineEndIcon",
           "declaration": {
             "name": "isInlineEndIcon",
-            "module": "src/components/lustrous-icon/lustrous-icon.ts"
+            "module": "../../icons/runtime.js"
           }
         },
         {
           "kind": "js",
-          "name": "renderIcon",
+          "name": "LUSTROUS_DIRECTIONAL_ICONS",
           "declaration": {
-            "name": "renderIcon",
-            "module": "src/components/lustrous-icon/lustrous-icon.ts"
+            "name": "LUSTROUS_DIRECTIONAL_ICONS",
+            "module": "../../icons/runtime.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "LUSTROUS_INLINE_END_ICONS",
+          "declaration": {
+            "name": "LUSTROUS_INLINE_END_ICONS",
+            "module": "../../icons/runtime.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "lustrousIconStyles",
+          "declaration": {
+            "name": "lustrousIconStyles",
+            "module": "../../icons/runtime.js"
           }
         },
         {
@@ -16341,7 +16177,87 @@
           "name": "lustrousIconToneStyles",
           "declaration": {
             "name": "lustrousIconToneStyles",
-            "module": "src/components/lustrous-icon/lustrous-icon.ts"
+            "module": "../../icons/runtime.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "registerLustrousIcons",
+          "declaration": {
+            "name": "registerLustrousIcons",
+            "module": "../../icons/runtime.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "renderIcon",
+          "declaration": {
+            "name": "renderIcon",
+            "module": "../../icons/runtime.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "LustrousCoreIconName",
+          "declaration": {
+            "name": "LustrousCoreIconName",
+            "module": "../../icons/runtime.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "LustrousCustomIconDefinition",
+          "declaration": {
+            "name": "LustrousCustomIconDefinition",
+            "module": "../../icons/runtime.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "LustrousIconDefinition",
+          "declaration": {
+            "name": "LustrousIconDefinition",
+            "module": "../../icons/runtime.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "LustrousIconName",
+          "declaration": {
+            "name": "LustrousIconName",
+            "module": "../../icons/runtime.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "LustrousIconSize",
+          "declaration": {
+            "name": "LustrousIconSize",
+            "module": "../../icons/runtime.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "LustrousIconTone",
+          "declaration": {
+            "name": "LustrousIconTone",
+            "module": "../../icons/runtime.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "LUSTROUS_FILLED_ICON_NAMES",
+          "declaration": {
+            "name": "LUSTROUS_FILLED_ICON_NAMES",
+            "module": "../../icons/names.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "LUSTROUS_ICON_NAMES",
+          "declaration": {
+            "name": "LUSTROUS_ICON_NAMES",
+            "module": "../../icons/names.js"
           }
         },
         {

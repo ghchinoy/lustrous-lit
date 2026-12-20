@@ -3,7 +3,7 @@ import { customElement, property } from "lit/decorators.js";
 import "../lustrous-badge-indicator/lustrous-badge-indicator.js";
 import { LustrousButtonBase, lustrousButtonStyles, type LustrousButtonSize, type LustrousButtonVariant } from "../lustrous-button/button-base.js";
 import { renderChevron, type LustrousChevronDirection } from "../lustrous-chevron-icon/lustrous-chevron-icon.js";
-import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
+import { renderIcon, type LustrousIconName } from "../../icons/runtime.js";
 
 export type LustrousIconButtonVariant = Exclude<LustrousButtonVariant, "primary">;
 export type LustrousIconButtonSize = LustrousButtonSize;

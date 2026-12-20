@@ -3,7 +3,15 @@ import { customElement, property } from "lit/decorators.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase } from "../../theme/theme.js";
 import type { LustrousIconSize } from "../../theme/tokens.js";
-import { lustrousIconToneStyles, renderIcon, type LustrousIconTone } from "../lustrous-icon/lustrous-icon.js";
+import { chevronDown } from "../../icons/chevronDown.js";
+import {
+  lustrousIconToneStyles,
+  registerCoreLustrousIcons,
+  renderIcon,
+  type LustrousIconTone,
+} from "../../icons/runtime.js";
+
+registerCoreLustrousIcons({ chevronDown });
 
 export type LustrousChevronDirection = "down" | "end";
 

@@ -30,7 +30,12 @@ import { LustrousButtonBase, lustrousButtonStyles } from "../lustrous-button/but
 import { lustrousChevronStyles, renderChevron } from "../lustrous-chevron-icon/lustrous-chevron-icon.js";
 import "../lustrous-icon-button/lustrous-icon-button.js";
 import type { LustrousIconButton } from "../lustrous-icon-button/lustrous-icon-button.js";
-import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
+import { flag } from "../../icons/flag.js";
+import { pin } from "../../icons/pin.js";
+import { sideNav } from "../../icons/sideNav.js";
+import { registerCoreLustrousIcons, renderIcon, type LustrousIconName } from "../../icons/runtime.js";
+
+registerCoreLustrousIcons({ flag, pin, sideNav });
 import "../lustrous-menu/lustrous-menu.js";
 import type { LustrousMenu, LustrousMenuItem } from "../lustrous-menu/lustrous-menu.js";
 import { LustrousModal } from "../lustrous-modal/lustrous-modal.js";

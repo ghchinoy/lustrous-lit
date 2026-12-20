@@ -3,7 +3,16 @@ import { customElement, property } from "lit/decorators.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase } from "../../theme/theme.js";
 import type { LustrousIconSize } from "../../theme/tokens.js";
-import { lustrousIconToneStyles, renderIcon, type LustrousIconName, type LustrousIconTone } from "../lustrous-icon/lustrous-icon.js";
+import { progressActivity } from "../../icons/progressActivity.js";
+import {
+  lustrousIconToneStyles,
+  registerCoreLustrousIcons,
+  renderIcon,
+  type LustrousIconName,
+  type LustrousIconTone,
+} from "../../icons/runtime.js";
+
+registerCoreLustrousIcons({ progressActivity });
 
 export type LustrousSpinnerVariant = "icon" | "ring";
 export type LustrousSpinnerSpeed = "default" | "slow";

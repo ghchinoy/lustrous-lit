@@ -15,6 +15,10 @@
     "paths": {
       "@ghchinoy/lustrous-lit": ["../../src/index.ts"],
       "@ghchinoy/lustrous-lit/theme": ["../../src/theme/index.ts"],
+      "@ghchinoy/lustrous-lit/icons": ["../../src/icons/index.ts"],
+      "@ghchinoy/lustrous-lit/icons/runtime": ["../../src/icons/runtime.ts"],
+      "@ghchinoy/lustrous-lit/icons/all": ["../../src/icons/all.ts"],
+      "@ghchinoy/lustrous-lit/icons/*": ["../../src/icons/*.ts"],
       "@ghchinoy/lustrous-lit/components/lustrous-action-bar": ["../../src/components/lustrous-action-bar/lustrous-action-bar.ts"],
       "@ghchinoy/lustrous-lit/components/lustrous-background-glow": ["../../src/components/lustrous-background-glow/lustrous-background-glow.ts"],
       "@ghchinoy/lustrous-lit/components/lustrous-badge": ["../../src/components/lustrous-badge/lustrous-badge.ts"],

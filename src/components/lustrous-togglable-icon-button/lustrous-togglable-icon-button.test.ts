@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { registerLustrousIcons, visibility, visibilityOff } from "../../icons/index.js";
 import { fixture } from "../../test/fixture.js";
 import type { LustrousTogglableIconButton } from "./lustrous-togglable-icon-button.js";
 import "./lustrous-togglable-icon-button.js";
+
+registerLustrousIcons({ visibility, visibilityOff });
 
 describe("lustrous-togglable-icon-button", () => {
   it("toggles selected and aria-pressed, supports selected-icon, and honors preventDefault()", async () => {

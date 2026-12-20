@@ -7,7 +7,10 @@ import {
   type LustrousButtonShape,
   type LustrousButtonSize,
 } from "../lustrous-button/button-base.js";
-import { renderIcon } from "../lustrous-icon/lustrous-icon.js";
+import { chevronDown } from "../../icons/chevronDown.js";
+import { registerCoreLustrousIcons, renderIcon } from "../../icons/runtime.js";
+
+registerCoreLustrousIcons({ chevronDown });
 import "../lustrous-menu/lustrous-menu.js";
 import type { LustrousMenuItem } from "../lustrous-menu/lustrous-menu.js";
 import "../lustrous-popover/lustrous-popover.js";
