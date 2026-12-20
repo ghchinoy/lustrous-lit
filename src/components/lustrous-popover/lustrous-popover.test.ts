@@ -315,4 +315,37 @@ describe("lustrous-popover", () => {
     expect(p.matches(":popover-open")).toBe(false);
     expect(outside.inert).toBe(false);
   });
+
+  it("keeps open-on-hover popover open on pointerleave while keyboard focus is inside, and closes when focus leaves or Escape is pressed", async () => {
+    const { el, wrap, btn } = await make(
+      'open-on-hover delay="0" close-delay="0"',
+      '<a slot="content" id="pop-link" href="#more">Details</a>',
+    );
+    const link = wrap.querySelector<HTMLAnchorElement>("#pop-link")!;
+    const after = wrap.querySelector<HTMLButtonElement>("#after")!;
+
+    await userEvent.hover(btn);
+    await expect.poll(() => el.open).toBe(true);
+
+    // Move keyboard focus inside the hover-opened popover, then move pointer away.
+    link.focus();
+    await userEvent.hover(after);
+    await tick(250);
+    expect(el.open).toBe(true);
+
+    // Moving focus outside closes the hover-opened popover.
+    after.focus();
+    await expect.poll(() => el.open).toBe(false);
+
+    // Reopen on hover, focus inside, move pointer away, then press Escape to dismiss.
+    await userEvent.hover(btn);
+    await expect.poll(() => el.open).toBe(true);
+    link.focus();
+    await userEvent.hover(after);
+    await tick(250);
+    expect(el.open).toBe(true);
+
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => el.open).toBe(false);
+  });
 });

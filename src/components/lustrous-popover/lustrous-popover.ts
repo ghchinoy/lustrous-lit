@@ -10,6 +10,7 @@ import {
   type FloatingOptions,
   type FloatingSide,
 } from "../../internal/floating.js";
+import { HoverIntentController } from "../../internal/hover-intent.js";
 import { expandInCss } from "../../internal/motion.js";
 import { setHostVar, toCss } from "../../internal/style-gen.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
@@ -322,7 +323,6 @@ export class LustrousPopover extends LustrousElement {
   @state() private hasContentSlot = false;
   protected trigger?: HTMLElement;
   private cleanupPosition?: () => void;
-  private hoverTimer?: ReturnType<typeof setTimeout>;
   private lastPopoverMode?: "auto" | "manual";
   private modalLockedElements: Array<{ el: HTMLElement; prevInert: boolean; prevAriaHidden: string | null }> = [];
   protected readonly panelId = `lustrous-popover-${++uid}`;
@@ -332,8 +332,20 @@ export class LustrousPopover extends LustrousElement {
   private wasMobileDrawer = false;
   private readonly viewport = new LustrousViewportController(this);
   private readonly shortcutScope = new LustrousShortcutScopeController(this, { active: false });
-
-  private static readonly HOVER_BRIDGE = 150;
+  private readonly hoverIntent = new HoverIntentController(this, {
+    openDelay: () => this.delay,
+    closeDelay: () => this.closeDelay,
+    canOpen: () => this.openOnHover && this.usePopoverPanel && !this.blocked && !this.open,
+    canClose: () => this.openOnHover && this.usePopoverPanel && this.open && this.openedByHover,
+    isFocusInside: () => this.focusInPanel(),
+    onOpen: () => {
+      this.openedByHover = true;
+      this.open = true;
+    },
+    onClose: () => {
+      this.open = false;
+    },
+  });
 
   show(): void {
     this.open = true;
@@ -358,7 +370,6 @@ export class LustrousPopover extends LustrousElement {
     this.cleanupPosition?.();
     this.cleanupPosition = undefined;
     this.lastPopoverMode = undefined;
-    clearTimeout(this.hoverTimer);
     this.removeManualDismiss();
     this.releaseModalLock();
   }
@@ -527,10 +538,11 @@ export class LustrousPopover extends LustrousElement {
   }
 
   private focusInPanel(): boolean {
-    const a = document.activeElement;
-    if (a && this.contains(a) && !this.trigger?.contains(a)) return true;
-    const inner = this.shadowRoot?.activeElement;
-    return !!inner && !!this.panel?.contains(inner);
+    const a = LustrousPopover.deepActive();
+    if (!a) return false;
+    if (this.panel && composedContains(this.panel, a)) return true;
+    if (composedContains(this, a) && !(this.trigger && composedContains(this.trigger, a))) return true;
+    return false;
   }
 
   private onDocPointerDown = (e: PointerEvent): void => {
@@ -588,7 +600,7 @@ export class LustrousPopover extends LustrousElement {
 
   private onTriggerClick = (): void => {
     if ((this.trigger as HTMLElement & { disabled?: boolean })?.disabled || this.blocked) return;
-    clearTimeout(this.hoverTimer);
+    this.hoverIntent.cancel();
     if (!this.open && performance.now() - this.dismissedAt < 300) return;
     if (this.open && this.openedByHover) {
       this.openedByHover = false;
@@ -623,25 +635,41 @@ export class LustrousPopover extends LustrousElement {
     }
   }
 
-  private onEnter = (): void => {
-    if (!this.openOnHover || !this.usePopoverPanel || this.blocked) return;
-    clearTimeout(this.hoverTimer);
-    if (this.open) return;
-    const show = () => {
-      this.openedByHover = true;
-      this.open = true;
-    };
-    if (this.delay > 0) this.hoverTimer = setTimeout(show, this.delay);
-    else show();
+  private onTriggerEnter = (e: PointerEvent): void => {
+    this.hoverIntent.onTriggerEnter(e);
   };
 
-  private onLeave = (): void => {
-    if (!this.openOnHover || !this.usePopoverPanel) return;
-    clearTimeout(this.hoverTimer);
-    if (!this.open || !this.openedByHover) return;
-    this.hoverTimer = setTimeout(() => {
+  private onTriggerLeave = (e: PointerEvent): void => {
+    this.hoverIntent.onTriggerLeave(e);
+  };
+
+  private onPanelEnter = (): void => {
+    this.hoverIntent.onSurfaceEnter();
+  };
+
+  private onPanelLeave = (e: PointerEvent): void => {
+    this.hoverIntent.onSurfaceLeave(e);
+  };
+
+  private onPanelFocusIn = (): void => {
+    this.hoverIntent.notifyFocusIn();
+  };
+
+  private onPanelFocusOut = (e: FocusEvent): void => {
+    if (!this.open || !this.openedByHover || !this.openOnHover || !this.usePopoverPanel) return;
+    const next = e.relatedTarget as Node | null;
+    if (
+      next &&
+      ((this.panel && composedContains(this.panel, next)) ||
+        (composedContains(this, next) && !(this.trigger && composedContains(this.trigger, next))))
+    ) {
+      return;
+    }
+    queueMicrotask(() => {
+      if (!this.isConnected || !this.open || !this.openedByHover) return;
+      if (this.focusInPanel() || this.hoverIntent.isPointerInside) return;
       this.open = false;
-    }, this.closeDelay + LustrousPopover.HOVER_BRIDGE);
+    });
   };
 
   private onAction(action: "primary" | "secondary"): void {
@@ -756,6 +784,7 @@ export class LustrousPopover extends LustrousElement {
 
   private closePopoverPanel(restoreFocus = false): void {
     this.openedByHover = false;
+    this.hoverIntent.reset();
     this.lastPopoverMode = undefined;
     this.removeManualDismiss();
     this.releaseModalLock();
@@ -921,7 +950,7 @@ export class LustrousPopover extends LustrousElement {
     const { label, labelledby } = this.panelLabel();
     const interactive = this.interactive;
     const drawerLabel = this.label || this.heading || this.triggerName || "Options";
-    return html`<span class="trigger-wrap" @pointerenter=${this.onEnter} @pointerleave=${this.onLeave}>
+    return html`<span class="trigger-wrap" @pointerenter=${this.onTriggerEnter} @pointerleave=${this.onTriggerLeave}>
         <slot name="trigger" @slotchange=${this.onTriggerSlotChange}></slot>
         <slot @slotchange=${this.onTriggerSlotChange}></slot>
       </span>
@@ -941,8 +970,10 @@ export class LustrousPopover extends LustrousElement {
         @beforetoggle=${this.onPanelBeforeToggle}
         @toggle=${this.onPanelToggle}
         @keydown=${this.onPanelKeyDown}
-        @pointerenter=${this.onEnter}
-        @pointerleave=${this.onLeave}
+        @focusin=${this.onPanelFocusIn}
+        @focusout=${this.onPanelFocusOut}
+        @pointerenter=${this.onPanelEnter}
+        @pointerleave=${this.onPanelLeave}
       >
         ${this.isMobileDrawer
           ? nothing

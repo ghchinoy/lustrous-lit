@@ -22634,18 +22634,6 @@
             },
             {
               "kind": "field",
-              "name": "HOVER_BRIDGE",
-              "type": {
-                "text": "number"
-              },
-              "privacy": "private",
-              "static": true,
-              "readonly": true,
-              "default": "150",
-              "description": "Grace period for the pointer to cross the gap between trigger and menu, ms."
-            },
-            {
-              "kind": "field",
               "name": "openedByHover",
               "type": {
                 "text": "boolean"
@@ -22674,7 +22662,12 @@
             },
             {
               "kind": "field",
-              "name": "hoverTimer",
+              "name": "hoverDismissedAt",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "itemTipCloseTimer",
               "type": {
                 "text": "ReturnType<typeof setTimeout> | undefined"
               },
@@ -22682,8 +22675,19 @@
             },
             {
               "kind": "field",
-              "name": "hoverDismissedAt",
-              "privacy": "private"
+              "name": "pointerOverItemTip",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "hoverIntent",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new HoverIntentController(this, { openDelay: () => this.hoverOpenDelay, closeDelay: () => this.hoverCloseDelay, canOpen: () => this.openOnHover && !this.open && !(this.trigger as HTMLElement & { disabled?: boolean })?.disabled, canClose: () => this.open && this.openedByHover, isFocusInside: () => this.isFocusInsideMenu(), onOpen: (e) => { this.openedByHover = true; this.hoverAbsorbClick = true; if (!this.requestOpenChange(true, \"trigger-hover\", e)) { this.openedByHover = false; this.hoverAbsorbClick = false; } }, onClose: (e) => { this.requestOpenChange(false, \"trigger-hover\", e); }, })"
             },
             {
               "kind": "field",
@@ -23113,6 +23117,16 @@
             },
             {
               "kind": "method",
+              "name": "isFocusInsideMenu",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
               "name": "isInsideCompanion",
               "privacy": "private",
               "return": {
@@ -23403,6 +23417,16 @@
             },
             {
               "kind": "field",
+              "name": "onPanelLeave",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "onPanelFocusIn",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
               "name": "onTriggerKeydown",
               "privacy": "private"
             },
@@ -23444,6 +23468,16 @@
                   "default": "false"
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "scheduleHideItemTooltip",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
             },
             {
               "kind": "method",
@@ -24029,6 +24063,16 @@
                   "text": "void"
                 }
               }
+            },
+            {
+              "kind": "field",
+              "name": "onItemTipEnter",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "onItemTipLeave",
+              "privacy": "private"
             },
             {
               "kind": "method",
@@ -26896,14 +26940,6 @@
             },
             {
               "kind": "field",
-              "name": "hoverTimer",
-              "type": {
-                "text": "ReturnType<typeof setTimeout> | undefined"
-              },
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
               "name": "lastPopoverMode",
               "type": {
                 "text": "\"auto\" | \"manual\" | undefined"
@@ -26974,14 +27010,10 @@
             },
             {
               "kind": "field",
-              "name": "HOVER_BRIDGE",
-              "type": {
-                "text": "number"
-              },
+              "name": "hoverIntent",
               "privacy": "private",
-              "static": true,
               "readonly": true,
-              "default": "150"
+              "default": "new HoverIntentController(this, { openDelay: () => this.delay, closeDelay: () => this.closeDelay, canOpen: () => this.openOnHover && this.usePopoverPanel && !this.blocked && !this.open, canClose: () => this.openOnHover && this.usePopoverPanel && this.open && this.openedByHover, isFocusInside: () => this.focusInPanel(), onOpen: () => { this.openedByHover = true; this.open = true; }, onClose: () => { this.open = false; }, })"
             },
             {
               "kind": "method",
@@ -27300,12 +27332,32 @@
             },
             {
               "kind": "field",
-              "name": "onEnter",
+              "name": "onTriggerEnter",
               "privacy": "private"
             },
             {
               "kind": "field",
-              "name": "onLeave",
+              "name": "onTriggerLeave",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "onPanelEnter",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "onPanelLeave",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "onPanelFocusIn",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "onPanelFocusOut",
               "privacy": "private"
             },
             {
@@ -54420,14 +54472,6 @@
             },
             {
               "kind": "field",
-              "name": "timer",
-              "type": {
-                "text": "ReturnType<typeof setTimeout> | undefined"
-              },
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
               "name": "cleanupPosition",
               "type": {
                 "text": "() => void | undefined"
@@ -54435,28 +54479,34 @@
               "privacy": "private"
             },
             {
-              "kind": "method",
-              "name": "setDescribedByToken",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
+              "kind": "field",
+              "name": "focusedByKeyboard",
+              "type": {
+                "text": "boolean"
               },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "present",
-                  "type": {
-                    "text": "boolean"
-                  }
-                }
-              ]
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "ariaDesc",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new AriaDescriptionBinder()"
+            },
+            {
+              "kind": "field",
+              "name": "shortcutScope",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new LustrousShortcutScopeController(this, { active: false })"
+            },
+            {
+              "kind": "field",
+              "name": "hoverIntent",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new HoverIntentController(this, { openDelay: () => this.delay, closeDelay: () => 0, canOpen: () => this.enabled && this.isTruncated(), canClose: () => this.open, isFocusInside: () => this.focusedByKeyboard, onOpen: () => { if (this.enabled && this.isTruncated()) this.open = true; }, onClose: () => { this.open = false; }, })"
             },
             {
               "kind": "field",
@@ -54532,12 +54582,27 @@
             },
             {
               "kind": "field",
+              "name": "onLeave",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "onBubbleEnter",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "onBubbleLeave",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
               "name": "onFocusIn",
               "privacy": "private"
             },
             {
               "kind": "field",
-              "name": "onLeave",
+              "name": "onFocusOut",
               "privacy": "private"
             },
             {
@@ -54554,6 +54619,24 @@
                   "name": "e",
                   "type": {
                     "text": "Event"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "isDescriptionRedundant",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "target",
+                  "type": {
+                    "text": "Element"
                   }
                 }
               ]

@@ -1,9 +1,12 @@
 import { css, html, nothing, render, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
+import { AriaDescriptionBinder } from "../../internal/a11y.js";
 import { estimateProseDirection, renderIsolatedTechnicalTokens, resolveDirection } from "../../internal/bidi.js";
 import { autoPosition, type FloatingAlign, type FloatingSide } from "../../internal/floating.js";
+import { HoverIntentController } from "../../internal/hover-intent.js";
 import { playExpandIn } from "../../internal/motion.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
+import { LustrousShortcutScopeController } from "../../theme/shortcuts.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 
 export type LustrousTooltipSide = FloatingSide;
@@ -44,7 +47,7 @@ export class LustrousTooltip extends LustrousElement {
         color: var(--lustrous-color-surface);
         text-align: center;
         overflow-wrap: anywhere;
-        pointer-events: none;
+        pointer-events: auto;
         user-select: none;
         z-index: var(--lustrous-z-tooltip);
         transform-origin: var(--_lustrous-transform-origin, center);
@@ -84,8 +87,23 @@ export class LustrousTooltip extends LustrousElement {
   @state() protected trigger?: HTMLElement;
   protected bubble?: HTMLDivElement;
   protected readonly bubbleId = `lustrous-tooltip-${++uid}`;
-  private timer?: ReturnType<typeof setTimeout>;
   private cleanupPosition?: () => void;
+  private focusedByKeyboard = false;
+  private readonly ariaDesc = new AriaDescriptionBinder();
+  private readonly shortcutScope = new LustrousShortcutScopeController(this, { active: false });
+  private readonly hoverIntent = new HoverIntentController(this, {
+    openDelay: () => this.delay,
+    closeDelay: () => 0,
+    canOpen: () => this.enabled && this.isTruncated(),
+    canClose: () => this.open,
+    isFocusInside: () => this.focusedByKeyboard,
+    onOpen: () => {
+      if (this.enabled && this.isTruncated()) this.open = true;
+    },
+    onClose: () => {
+      this.open = false;
+    },
+  });
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -99,9 +117,12 @@ export class LustrousTooltip extends LustrousElement {
     if (!this.bubble.isConnected) this.append(this.bubble);
     this.addEventListener("pointerenter", this.onEnter);
     this.addEventListener("pointerleave", this.onLeave);
+    this.bubble.addEventListener("pointerenter", this.onBubbleEnter);
+    this.bubble.addEventListener("pointerleave", this.onBubbleLeave);
     this.addEventListener("focusin", this.onFocusIn);
-    this.addEventListener("focusout", this.onLeave);
-    document.addEventListener("keydown", this.onKeydown);
+    this.addEventListener("focusout", this.onFocusOut);
+    document.addEventListener("keydown", this.onKeydown, true);
+    this.shortcutScope.setActive(this.open && this.enabled);
     if (this.trigger) this.requestUpdate();
   }
 
@@ -109,37 +130,19 @@ export class LustrousTooltip extends LustrousElement {
     super.disconnectedCallback();
     this.removeEventListener("pointerenter", this.onEnter);
     this.removeEventListener("pointerleave", this.onLeave);
+    this.bubble?.removeEventListener("pointerenter", this.onBubbleEnter);
+    this.bubble?.removeEventListener("pointerleave", this.onBubbleLeave);
     this.removeEventListener("focusin", this.onFocusIn);
-    this.removeEventListener("focusout", this.onLeave);
-    document.removeEventListener("keydown", this.onKeydown);
-    clearTimeout(this.timer);
+    this.removeEventListener("focusout", this.onFocusOut);
+    document.removeEventListener("keydown", this.onKeydown, true);
+    this.focusedByKeyboard = false;
     this.cleanupPosition?.();
-    if (this.trigger) this.setDescribedByToken(this.trigger, false);
+    this.ariaDesc.clear();
   }
 
-  private setDescribedByToken(el: HTMLElement, present: boolean): void {
-    const existing = (el.getAttribute("aria-describedby") ?? "")
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
-    if (!present && !existing.includes(this.bubbleId)) return;
-    const deduped: string[] = [];
-    for (const token of existing) {
-      if (!deduped.includes(token)) deduped.push(token);
-    }
-    const next = present
-      ? deduped.includes(this.bubbleId)
-        ? deduped
-        : [...deduped, this.bubbleId]
-      : deduped.filter((token) => token !== this.bubbleId);
-    if (next.length === 0) {
-      el.removeAttribute("aria-describedby");
-    } else {
-      const joined = next.join(" ");
-      if (el.getAttribute("aria-describedby") !== joined) {
-        el.setAttribute("aria-describedby", joined);
-      }
-    }
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    this.shortcutScope.setActive(this.open && this.enabled);
   }
 
   protected get enabled() {
@@ -169,26 +172,48 @@ export class LustrousTooltip extends LustrousElement {
     return target.scrollWidth > target.clientWidth || target.scrollHeight > target.clientHeight;
   }
 
-  private onEnter = () => {
-    if (!this.enabled || !this.isTruncated()) return;
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => {
-      if (this.enabled && this.isTruncated()) this.open = true;
-    }, this.delay);
+  private onEnter = (e: PointerEvent) => {
+    this.hoverIntent.onTriggerEnter(e);
+  };
+
+  private onLeave = (e: PointerEvent) => {
+    this.hoverIntent.onTriggerLeave(e);
+  };
+
+  private onBubbleEnter = () => {
+    this.hoverIntent.onSurfaceEnter();
+  };
+
+  private onBubbleLeave = (e: PointerEvent) => {
+    this.hoverIntent.onSurfaceLeave(e);
   };
 
   private onFocusIn = (e: FocusEvent) => {
     const target = e.composedPath()[0] as Element;
-    if (this.enabled && target?.matches?.(":focus-visible") && this.isTruncated()) this.open = true;
+    if (this.enabled && target?.matches?.(":focus-visible") && this.isTruncated()) {
+      this.focusedByKeyboard = true;
+      this.hoverIntent.notifyFocusIn();
+      this.open = true;
+    }
   };
 
-  private onLeave = () => {
-    clearTimeout(this.timer);
-    this.open = false;
+  private onFocusOut = () => {
+    this.focusedByKeyboard = false;
+    if (!this.hoverIntent.isPointerInside) {
+      this.hoverIntent.cancel();
+      this.open = false;
+    }
   };
 
   private onKeydown = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && this.open) this.open = false;
+    if (e.key !== "Escape" || !this.open || !this.enabled || e.defaultPrevented) return;
+    if (!this.shortcutScope.canHandleEscape(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.focusedByKeyboard = false;
+    this.hoverIntent.reset();
+    this.shortcutScope.setActive(false);
+    this.open = false;
   };
 
   private onSlotChange(e: Event) {
@@ -196,22 +221,38 @@ export class LustrousTooltip extends LustrousElement {
     if (!this.isConnected || !slot?.isConnected || slot.getRootNode() !== this.renderRoot) return;
     const el = slot.assignedElements()[0] as HTMLElement | undefined;
     if (this.trigger && this.trigger !== el) {
-      this.setDescribedByToken(this.trigger, false);
+      this.ariaDesc.clear();
     }
     this.trigger = el;
+  }
+
+  private isDescriptionRedundant(target: Element): boolean {
+    const desc = this.descriptionText.trim();
+    return (
+      Boolean(this.onlyWhenTruncated || this.truncationTarget) ||
+      target.getAttribute("aria-label")?.trim() === desc ||
+      target.textContent?.trim() === desc
+    );
   }
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     const bubble = this.bubble!;
     this.fillBubble(bubble);
-    const t = this.trigger;
-    if (t) {
-      const redundant =
-        Boolean(this.onlyWhenTruncated || this.truncationTarget) ||
-        t.getAttribute("aria-label")?.trim() === this.descriptionText.trim() ||
-        t.textContent?.trim() === this.descriptionText.trim();
-      this.setDescribedByToken(t, this.enabled && !redundant && !t.localName.includes("-"));
+    const descTarget = this.anchor ?? this.trigger;
+    const isAnchorMode = Boolean(this.anchor);
+    if (descTarget) {
+      const active = this.enabled && !this.isDescriptionRedundant(descTarget) && (!isAnchorMode || this.open);
+      this.ariaDesc.sync({
+        target: descTarget,
+        bubble,
+        bubbleId: this.bubbleId,
+        text: this.descriptionText,
+        active,
+        preferDescribedBy: !isAnchorMode,
+      });
+    } else {
+      this.ariaDesc.clear();
     }
     if (
       changed.has("open") ||
@@ -221,7 +262,7 @@ export class LustrousTooltip extends LustrousElement {
       changed.has("side")
     ) {
       const show = this.open && this.enabled;
-      const anchorEl = this.anchor ?? t ?? this;
+      const anchorEl = this.anchor ?? this.trigger ?? this;
       if (show && !bubble.matches(":popover-open")) {
         bubble.showPopover?.();
         this.cleanupPosition?.();
