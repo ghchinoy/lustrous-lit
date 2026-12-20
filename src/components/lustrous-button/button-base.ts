@@ -66,9 +66,6 @@ export const lustrousButtonStyles = [
       background-color: var(--lustrous-color-primary);
       color: var(--lustrous-color-on-primary);
     }
-    .variant-primary.focus-ring:focus-visible {
-      outline-color: var(--lustrous-color-on-surface);
-    }
     .variant-accent {
       --lustrous-text-muted: var(--lustrous-button-accent-muted-foreground);
       background-color: var(--lustrous-button-accent-background);
@@ -136,9 +133,6 @@ export const lustrousButtonStyles = [
     }
 
     @media (forced-colors: active) {
-      .variant-primary.focus-ring:focus-visible {
-        outline-color: Highlight;
-      }
       .btn::before {
         content: "";
         position: absolute;

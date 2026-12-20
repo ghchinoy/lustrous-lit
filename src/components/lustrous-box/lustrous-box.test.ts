@@ -170,4 +170,33 @@ describe("lustrous-box", () => {
       expect(css(q(id), "--lustrous-surface-control"), id).toBe(lightColors["surface-bright"]);
     }
   });
+
+  it("draws high-contrast focus rings on surface-inverted and code backgrounds via --lustrous-focus-ring-color", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div style="padding: 24px">
+        <button id="before" type="button">Before</button>
+        <lustrous-box id="inverted" background="surface-inverted" tabindex="0" focus-ring>Inverted</lustrous-box>
+        <lustrous-box id="code" background="code" tabindex="0" focus-ring>Code</lustrous-box>
+        <div id="on-surface-probe" style="color: var(--lustrous-color-on-surface)"></div>
+        <div id="code-text-probe" style="color: var(--lustrous-color-code-primary-text)"></div>
+      </div>
+    `);
+    const before = wrap.querySelector<HTMLButtonElement>("#before")!;
+    const inverted = wrap.querySelector<LustrousBox>("#inverted")!;
+    const code = wrap.querySelector<LustrousBox>("#code")!;
+    const onSurfaceColor = css(wrap.querySelector("#on-surface-probe")!, "color");
+    const codeTextColor = css(wrap.querySelector("#code-text-probe")!, "color");
+
+    before.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(inverted);
+    expect(css(inverted, "outline-style")).toBe("solid");
+    expect(css(inverted, "outline-color")).toBe(onSurfaceColor);
+    expect(css(inverted, "outline-color")).not.toBe(css(inverted, "color"));
+
+    await userEvent.tab();
+    expect(document.activeElement).toBe(code);
+    expect(css(code, "outline-style")).toBe("solid");
+    expect(css(code, "outline-color")).toBe(codeTextColor);
+  });
 });

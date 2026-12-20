@@ -97,11 +97,11 @@ const container = (name: string) =>
 
 const backgroundRules = attrRules("background", {
   none: "background-color: transparent;",
-  code: surface(
+  code: `${surface(
     "var(--lustrous-color-code-background)",
     "var(--lustrous-color-code-primary-text)",
     "var(--lustrous-color-code-grey-text)",
-  ),
+  )} --lustrous-focus-ring-color: var(--lustrous-color-code-primary-text);`,
   surface: surface("var(--lustrous-color-surface)", undefined, undefined, "var(--lustrous-color-surface-container-high)"),
   "surface-accent": surface(
     "var(--lustrous-color-surface-accent)",
@@ -186,7 +186,7 @@ const focusRingRules = `
   outline: none;
 }
 :host([focus-ring]:not([focus-ring="false"]):focus-visible) {
-  outline: var(--lustrous-focus-ring-width) solid currentColor;
+  outline: var(--lustrous-focus-ring-width) solid var(--lustrous-focus-ring-color);
 }
 :host([focus-ring]:not([focus-ring="false"]):not([focus-ring="inset"]):focus-visible) {
   outline-offset: var(--lustrous-focus-ring-offset);

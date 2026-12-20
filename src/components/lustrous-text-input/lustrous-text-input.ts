@@ -164,6 +164,10 @@ export class LustrousTextInput extends LustrousElement {
         background-color: var(--lustrous-color-surface-dim);
         cursor: default;
       }
+      .focused.readonly:not(.disabled) .field {
+        outline: 2px solid var(--lustrous-focus-ring-color);
+        outline-offset: -2px;
+      }
       .disabled .field {
         border-color: var(--lustrous-color-state-disabled);
         background-color: var(--lustrous-color-surface-dim);
@@ -305,7 +309,8 @@ export class LustrousTextInput extends LustrousElement {
         .error:not(.disabled):not(.readonly) .field {
           border-color: Highlight;
         }
-        .focused:not(.disabled):not(.readonly) .field {
+        .focused:not(.disabled):not(.readonly) .field,
+        .focused.readonly:not(.disabled) .field {
           outline-color: Highlight;
         }
         .disabled .field {

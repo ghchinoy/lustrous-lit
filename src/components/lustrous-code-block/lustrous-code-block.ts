@@ -34,6 +34,7 @@ export class LustrousCodeBlock extends LustrousElement {
         display: block;
       }
       .surface {
+        --lustrous-focus-ring-color: var(--lustrous-color-code-primary-text);
         background-color: var(--lustrous-color-code-background);
         color: var(--lustrous-color-code-primary-text);
         border: 1px solid var(--lustrous-color-code-outline);
@@ -76,6 +77,9 @@ export class LustrousCodeBlock extends LustrousElement {
         line-height: 20px;
         font-variant-numeric: tabular-nums;
         tab-size: 2;
+      }
+      pre.focus-ring:focus-visible {
+        outline-offset: var(--lustrous-focus-ring-inset-offset);
       }
       :host([wrap]) pre {
         white-space: pre-wrap;

@@ -104,15 +104,14 @@ export class LustrousScrollableBox extends LustrousBox {
         }
       }
       /* Route focus-ring to the outer host when the scrollable viewport matches :focus-visible
-         so dynamic edge scrims on .viewport never fade the ring. */
-      :host([focus-ring]:not([focus-ring="false"]):state(viewport-focus-visible)) {
-        outline: var(--lustrous-focus-ring-width) solid currentColor;
+         so dynamic edge scrims on .viewport never fade the ring. Enabled by default (inset)
+         unless focus-ring="false"; focus-ring="outset" (or boolean focus-ring) uses outset offset. */
+      :host(:not([focus-ring="false"]):state(viewport-focus-visible)) {
+        outline: var(--lustrous-focus-ring-width) solid var(--lustrous-focus-ring-color);
+        outline-offset: var(--lustrous-focus-ring-inset-offset);
       }
       :host([focus-ring]:not([focus-ring="false"]):not([focus-ring="inset"]):state(viewport-focus-visible)) {
         outline-offset: var(--lustrous-focus-ring-offset);
-      }
-      :host([focus-ring="inset"]:state(viewport-focus-visible)) {
-        outline-offset: var(--lustrous-focus-ring-inset-offset);
       }
       :host([focus-ring="false"]:state(viewport-focus-visible)) {
         outline: none;
@@ -158,7 +157,7 @@ export class LustrousScrollableBox extends LustrousBox {
         .viewport {
           scrollbar-color: auto;
         }
-        :host([focus-ring]:not([focus-ring="false"]):state(viewport-focus-visible)) {
+        :host(:not([focus-ring="false"]):state(viewport-focus-visible)) {
           outline-color: Highlight;
         }
       }

@@ -184,8 +184,10 @@ describe("Lustrous theme & tokens", () => {
     expect(lustrousThemeCssText).toContain("--lustrous-menu-compact-badge-padding-inline: 8px;");
 
     expect(lustrousFocusRing.cssText).toContain("var(--lustrous-focus-ring-width)");
+    expect(lustrousFocusRing.cssText).toContain("var(--lustrous-focus-ring-color)");
     expect(lustrousFocusRing.cssText).toContain("var(--lustrous-focus-ring-offset)");
     expect(lustrousFocusRing.cssText).not.toMatch(/var\(--lustrous-[^,)]*,/);
+    expect(lustrousThemeCssText).toContain("--lustrous-focus-ring-color: var(--lustrous-color-on-surface);");
 
     expect(lustrousIconStyles.cssText).toContain("svg.lustrous-icon-inline-end");
     expect(lustrousIconStyles.cssText).toContain("svg.lustrous-icon-inline-end:dir(rtl)");
@@ -213,6 +215,7 @@ describe("Lustrous theme & tokens", () => {
     expect(css(outer, "--lustrous-button-accent-background")).toBe(lightColors.accent);
     expect(css(outer, "--lustrous-button-accent-foreground")).toBe(lightColors["on-accent"]);
     expect(css(outer, "--lustrous-button-accent-muted-foreground")).toBe(lightColors["on-accent"]);
+    expect(css(outer, "--lustrous-focus-ring-color")).toBe(lightColors["on-surface"]);
 
     expect(css(nestedDark, "--lustrous-text-muted")).toBe(darkColors["on-surface-variant"]);
     expect(css(nestedDark, "--lustrous-color-surface")).toBe(darkColors.surface);
@@ -221,17 +224,20 @@ describe("Lustrous theme & tokens", () => {
     expect(css(nestedDark, "--lustrous-button-accent-background")).toBe(darkColors.accent);
     expect(css(nestedDark, "--lustrous-button-accent-foreground")).toBe(darkColors["on-accent"]);
     expect(css(nestedDark, "--lustrous-button-accent-muted-foreground")).toBe(darkColors["on-accent"]);
+    expect(css(nestedDark, "--lustrous-focus-ring-color")).toBe(darkColors["on-surface"]);
 
     expect(css(selfDark, "--lustrous-text-muted")).toBe(darkColors["on-surface-variant"]);
     expect(css(selfDark, "--lustrous-color-surface")).toBe(darkColors.surface);
     expect(css(selfDark, "--lustrous-surface-control")).toBe(darkColors["surface-container-high"]);
     expect(css(selfDark, "--lustrous-button-accent-background")).toBe(darkColors.accent);
+    expect(css(selfDark, "--lustrous-focus-ring-color")).toBe(darkColors["on-surface"]);
 
     expect(css(nestedLight, "--lustrous-text-muted")).toBe(lightColors["on-surface-variant"]);
     expect(css(nestedLight, "--lustrous-color-surface")).toBe(lightColors.surface);
     expect(css(nestedLight, "--lustrous-surface-control")).toBe(lightColors["surface-container-high"]);
     expect(css(nestedLight, "--lustrous-button-accent-background")).toBe(lightColors.accent);
     expect(css(nestedLight, "--lustrous-button-accent-foreground")).toBe(lightColors["on-accent"]);
+    expect(css(nestedLight, "--lustrous-focus-ring-color")).toBe(lightColors["on-surface"]);
   });
 
   it("emits and scopes platterMaterialLight and platterMaterialDark tokens without color cycles", async () => {
