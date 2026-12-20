@@ -11,6 +11,7 @@ import {
 } from "../../internal/floating.js";
 import { expandInCss } from "../../internal/motion.js";
 import { setHostVar, toCss } from "../../internal/style-gen.js";
+import { sanitizeHref } from "../../internal/url.js";
 import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { LustrousMediaController } from "../../theme/media.js";
@@ -2338,7 +2339,7 @@ export class LustrousMenu extends LustrousElement {
           data-bg=${ifDefined(bgAttr)}
           role="menuitem"
           tabindex=${tabIdx}
-          href=${ifDefined(item.disabled ? undefined : item.href)}
+          href=${ifDefined(item.disabled ? undefined : sanitizeHref(item.href))}
           target=${ifDefined(item.target)}
           rel=${ifDefined(item.rel ?? (item.target === "_blank" ? "noopener noreferrer" : undefined))}
           aria-label=${ifDefined(item.ariaLabel)}

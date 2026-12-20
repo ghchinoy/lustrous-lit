@@ -16,6 +16,7 @@ import { estimateProseDirection, renderIsolatedTechnicalTokens, resolveDirection
 import { composedContains } from "../../internal/floating.js";
 import { prefersReducedMotion } from "../../internal/motion.js";
 import { resolveDimension, setHostVar } from "../../internal/style-gen.js";
+import { sanitizeHref } from "../../internal/url.js";
 import "../../theme/events.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { LustrousMediaController } from "../../theme/media.js";
@@ -1121,7 +1122,7 @@ export class LustrousSidebarHeader extends LustrousSidebarPart {
           ? html`<a
               part="brand"
               class="brand focus-ring"
-              href=${ifDefined(this.logoHref)}
+              href=${ifDefined(sanitizeHref(this.logoHref))}
               aria-label=${this.logoLabel || nothing}
               >${brandInner}</a
             >`
@@ -3255,7 +3256,7 @@ export class LustrousSidebarItem extends LustrousSidebarPart {
         ? html`<a
             part="row"
             class=${cls}
-            href=${ifDefined(this.disabled ? undefined : this.href)}
+            href=${ifDefined(this.disabled ? undefined : sanitizeHref(this.href))}
             target=${ifDefined(this.target)}
             data-pending=${pendingAttr}
             aria-current=${current}
