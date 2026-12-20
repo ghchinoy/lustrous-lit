@@ -201,13 +201,13 @@ Calling `setLustrousLabels()` with no arguments resets all labels to `DEFAULT_LU
 
 ## Bundled OFL-1.1 Fonts
 
-`@ghchinoy/lustrous-lit` ships self-hosted Latin + Latin-Extended variable WOFF2 subsets licensed under the **SIL Open Font License 1.1** (`fonts/OFL-GoogleSansFlex.txt` and `fonts/OFL-GoogleSansCode.txt`):
+`@ghchinoy/lustrous-lit` ships self-hosted variable WOFF2 fonts split into `latin` and `latin-ext` (including Latin Extended Additional / Vietnamese) `unicode-range` subsets, licensed under the **SIL Open Font License 1.1** (`fonts/OFL-GoogleSansFlex.txt` and `fonts/OFL-GoogleSansCode.txt`). Browsers download only the `latin` subset on initial load and fetch `latin-ext` on demand when extended glyphs appear in the DOM:
 
-| Font Family | File | Variable Axes | Usage |
+| Font Family | Files (`latin` / `latin-ext`) | Variable Axes | Usage |
 | :-- | :-- | :-- | :-- |
-| **Google Sans Flex** | `GoogleSansFlex-latin.woff2` | `wght` 1–1000, `wdth` 75–100, `opsz` 6–72, `ROND` 0–100 | Display (`ROND` 20–25), Headlines (`ROND` 10), Body & UI (`ROND` 0) |
-| **Google Sans Code** | `GoogleSansCode-latin.woff2` | `wght` 300–800 (normal) | `<lustrous-kbd>`, `<lustrous-code-block>`, `variant="code"` |
-| **Google Sans Code** | `GoogleSansCode-Italic-latin.woff2` | `wght` 300–800 (italic) | Italic code annotations |
+| **Google Sans Flex** | `GoogleSansFlex-latin.woff2`, `GoogleSansFlex-latin-ext.woff2` | `wght` 400–700, `wdth` 98–100, `opsz` 8–44, `ROND` 0–25 | Display (`ROND` 20–25), Headlines (`ROND` 10), Body & UI (`ROND` 0) |
+| **Google Sans Code** | `GoogleSansCode-latin.woff2`, `GoogleSansCode-latin-ext.woff2` | `wght` 300–800 (normal) | `<lustrous-kbd>`, `<lustrous-code-block>`, `variant="code"` |
+| **Google Sans Code** | `GoogleSansCode-Italic-latin.woff2`, `GoogleSansCode-Italic-latin-ext.woff2` | `wght` 300–800 (italic) | Italic code annotations |
 
 ### Loading Fonts
 

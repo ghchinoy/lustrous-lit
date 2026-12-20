@@ -458,4 +458,4 @@ See **[AGENTS.md](./AGENTS.md)** and **[Authoring Components](./docs/authoring-c
 ## License
 
 - **Code & Documentation:** Licensed under the **[Apache License, Version 2.0](./LICENSE)** (`Apache-2.0`).
-- **Bundled Fonts:** `fonts/GoogleSansFlex-latin.woff2`, `fonts/GoogleSansCode-latin.woff2`, and `fonts/GoogleSansCode-Italic-latin.woff2` are licensed under the **SIL Open Font License 1.1 (`OFL-1.1`)**; see [`fonts/OFL-GoogleSansFlex.txt`](./fonts/OFL-GoogleSansFlex.txt) and [`fonts/OFL-GoogleSansCode.txt`](./fonts/OFL-GoogleSansCode.txt).
+- **Bundled Fonts:** `fonts/GoogleSansFlex-{latin,latin-ext}.woff2`, `fonts/GoogleSansCode-{latin,latin-ext}.woff2`, and `fonts/GoogleSansCode-Italic-{latin,latin-ext}.woff2` are licensed under the **SIL Open Font License 1.1 (`OFL-1.1`)**; see [`fonts/OFL-GoogleSansFlex.txt`](./fonts/OFL-GoogleSansFlex.txt) and [`fonts/OFL-GoogleSansCode.txt`](./fonts/OFL-GoogleSansCode.txt).

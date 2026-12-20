@@ -9,32 +9,73 @@
  *   // or, with a bundler:
  *   import "@ghchinoy/lustrous-lit/fonts.css";
  *
- * Bundled files are Latin + Latin-Extended subsets of the variable fonts:
- *   GoogleSansFlex-latin.woff2  axes: wght 1–1000, wdth 75–100, opsz 6–72, ROND 0–100
- *   GoogleSansCode-latin.woff2  axes: wght 300–800 (+ italic)
- * For non-Latin scripts, load the full families from Google Fonts instead.
+ * Bundled files are split into Latin and Latin-Extended WOFF2 variable subsets:
+ *   GoogleSansFlex-latin.woff2 / GoogleSansFlex-latin-ext.woff2
+ *     axes: wght 400–700, wdth 98–100, opsz 8–44, ROND 0–25
+ *   GoogleSansCode-latin.woff2 / GoogleSansCode-latin-ext.woff2
+ *     axes: wght 300–800 (+ italic)
+ * For non-Latin scripts or axis ranges outside the design-system envelope,
+ * load the full families from Google Fonts instead.
  */
+
+/* Google Sans Flex — latin-ext (including Latin Extended Additional / Vietnamese) */
+@font-face {
+  font-family: "Google Sans Flex";
+  src: url("./GoogleSansFlex-latin-ext.woff2") format("woff2-variations"), url("./GoogleSansFlex-latin-ext.woff2") format("woff2");
+  font-weight: 400 700;
+  font-stretch: 98% 100%;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20C1, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Google Sans Flex — latin */
 @font-face {
   font-family: "Google Sans Flex";
   src: url("./GoogleSansFlex-latin.woff2") format("woff2-variations"), url("./GoogleSansFlex-latin.woff2") format("woff2");
-  font-weight: 1 1000;
-  font-stretch: 75% 100%;
+  font-weight: 400 700;
+  font-stretch: 98% 100%;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Google Sans Code (normal) — latin-ext */
+@font-face {
+  font-family: "Google Sans Code";
+  src: url("./GoogleSansCode-latin-ext.woff2") format("woff2-variations"), url("./GoogleSansCode-latin-ext.woff2") format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20C1, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Google Sans Code (normal) — latin */
 @font-face {
   font-family: "Google Sans Code";
   src: url("./GoogleSansCode-latin.woff2") format("woff2-variations"), url("./GoogleSansCode-latin.woff2") format("woff2");
   font-weight: 300 800;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+21D2, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Google Sans Code (italic) — latin-ext */
+@font-face {
+  font-family: "Google Sans Code";
+  src: url("./GoogleSansCode-Italic-latin-ext.woff2") format("woff2-variations"), url("./GoogleSansCode-Italic-latin-ext.woff2") format("woff2");
+  font-weight: 300 800;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20C1, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Google Sans Code (italic) — latin */
 @font-face {
   font-family: "Google Sans Code";
   src: url("./GoogleSansCode-Italic-latin.woff2") format("woff2-variations"), url("./GoogleSansCode-Italic-latin.woff2") format("woff2");
   font-weight: 300 800;
   font-style: italic;
   font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+21D2, U+2212, U+2215, U+FEFF, U+FFFD;
 }
