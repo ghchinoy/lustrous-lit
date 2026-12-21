@@ -17,7 +17,7 @@ Inline hyperlink (`<a>` when `href` is provided) or link-styled action (`<button
 
 | Property | Attribute | Type | Default | Description |
 | :-- | :-- | :-- | :-- | :-- |
-| `href` | `href` | `string` | `undefined` | Destination URL; renders `<button>` when omitted. |
+| `href` | `href` | `string` | `undefined` | Destination URL; renders `<button>` when omitted. Sanitized to allow relative URLs and `http:`, `https:`, `mailto:`, `tel:`, and `blob:` schemes (`javascript:`, `vbscript:`, `data:`, and protocol-relative `//` URLs omit `href`). |
 | `target` | `target` | `string` | `undefined` | Browsing context target (`_blank` defaults `rel` to `"noopener noreferrer"`). |
 | `rel` | `rel` | `string` | `undefined` | Link relationship token list. |
 | `download` | `download` | `string` | `undefined` | Prompts downloading the linked resource. |

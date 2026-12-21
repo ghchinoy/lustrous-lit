@@ -1,4 +1,4 @@
-const ALLOWED_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
+const ALLOWED_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:", "blob:"]);
 
 /** Matches ASCII C0 control characters (U+0000–U+001F) and DEL (U+007F). */
 const ASCII_CONTROL_CHARS = /[\u0000-\u001F\u007F]+/g;
@@ -15,10 +15,10 @@ const DUMMY_BASE_URL = "https://lustrous.invalid";
  * Strips ASCII control characters and surrounding whitespace before checking the URL scheme.
  * Allows relative URLs (root-relative `/...`, dot-relative `./...` & `../...`, query `?...`,
  * fragment `#...`, and schemeless path segments) and explicitly allowlists `http:`, `https:`,
- * `mailto:`, and `tel:`.
+ * `mailto:`, `tel:`, and `blob:` (for client-side `download` object URLs).
  *
  * Returns `undefined` for empty, malformed, protocol-relative, or disallowed-scheme URLs
- * (such as `javascript:`, `vbscript:`, `data:`, and `blob:`) so `ifDefined(...)` omits the
+ * (such as `javascript:`, `vbscript:`, and `data:`) so `ifDefined(...)` omits the
  * `href` attribute from the rendered anchor element.
  */
 export function sanitizeHref(raw: string | undefined): string | undefined {

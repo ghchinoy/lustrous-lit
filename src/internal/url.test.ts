@@ -33,16 +33,19 @@ describe("sanitizeHref", () => {
     expect(sanitizeHref("docs/intro.html")).toBe("docs/intro.html");
   });
 
-  it("allows http:, https:, mailto:, and tel: URLs and trims surrounding whitespace", () => {
+  it("allows http:, https:, mailto:, tel:, and blob: URLs and trims surrounding whitespace", () => {
     expect(sanitizeHref("https://example.com/safe")).toBe("https://example.com/safe");
     expect(sanitizeHref("http://example.com/path?a=1#b")).toBe("http://example.com/path?a=1#b");
     expect(sanitizeHref("HTTPS://EXAMPLE.COM/Safe")).toBe("HTTPS://EXAMPLE.COM/Safe");
     expect(sanitizeHref("  https://example.com/trimmed  ")).toBe("https://example.com/trimmed");
     expect(sanitizeHref("mailto:support@example.com")).toBe("mailto:support@example.com");
     expect(sanitizeHref("tel:+1-555-0100")).toBe("tel:+1-555-0100");
+    expect(sanitizeHref("blob:https://example.com/550e8400-e29b-41d4-a716-446655440000")).toBe(
+      "blob:https://example.com/550e8400-e29b-41d4-a716-446655440000",
+    );
   });
 
-  it("rejects javascript:, vbscript:, data:, blob:, and other disallowed schemes", () => {
+  it("rejects javascript:, vbscript:, data:, and other disallowed schemes", () => {
     const unsafe = [
       "javascript:void('lustrous-xss-marker')",
       "  JaVaScRiPt:void('lustrous-xss-marker')",
@@ -55,7 +58,6 @@ describe("sanitizeHref", () => {
       "  VbScRiPt:msgbox(1)",
       "data:text/html,<script>alert(1)</script>",
       "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
-      "blob:https://example.com/550e8400-e29b-41d4-a716-446655440000",
       "file:///etc/passwd",
       "ftp://example.com/file",
     ];
@@ -82,7 +84,13 @@ describe("component anchor href sanitization", () => {
     "data:text/html,<script>alert(1)</script>",
   ];
 
-  const safeUrls = ["https://example.com/safe", "/docs", "mailto:team@example.com", "tel:+15550100"];
+  const safeUrls = [
+    "https://example.com/safe",
+    "/docs",
+    "mailto:team@example.com",
+    "tel:+15550100",
+    "blob:https://example.com/550e8400-e29b-41d4-a716-446655440000",
+  ];
 
   it("sanitizes href in <lustrous-link>", async () => {
     const el = await fixture<LustrousLink>(`<lustrous-link href="https://example.com/safe">Docs</lustrous-link>`);
