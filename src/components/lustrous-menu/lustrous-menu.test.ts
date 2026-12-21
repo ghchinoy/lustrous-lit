@@ -1351,4 +1351,30 @@ describe("lustrous-menu", () => {
     await userEvent.keyboard("{Escape}");
     await expect.poll(() => el.open).toBe(false);
   });
+
+  it("keeps item tooltip open when pointer travels from item onto tooltip bubble and back onto item", async () => {
+    await setViewport(1200, 800);
+    const { el, trigger } = await make([
+      { type: "action", id: "export", label: "Offline export", disabled: true, tooltip: "Reconnect to export" },
+    ]);
+    await userEvent.click(trigger);
+    await expect.poll(() => el.open).toBe(true);
+
+    const item = root(el).querySelector<HTMLElement>(".item")!;
+    const tip = el.shadowRoot!.querySelector<HTMLElement & { open: boolean }>("lustrous-tooltip.item-tip")!;
+    const bubble = tip.querySelector<HTMLElement>('[slot="bubble"]')!;
+
+    await userEvent.hover(item);
+    await expect.poll(() => tip.open).toBe(true);
+    bubble.getAnimations().forEach((a) => a.finish());
+
+    await userEvent.hover(bubble);
+    await new Promise((r) => setTimeout(r, 200));
+    expect(tip.open).toBe(true);
+
+    // Return pointer from bubble back to the same menu item -> tooltip stays open.
+    await userEvent.hover(item);
+    await new Promise((r) => setTimeout(r, 250));
+    expect(tip.open).toBe(true);
+  });
 });

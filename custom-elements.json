@@ -54506,7 +54506,7 @@
               "name": "hoverIntent",
               "privacy": "private",
               "readonly": true,
-              "default": "new HoverIntentController(this, { openDelay: () => this.delay, closeDelay: () => 0, canOpen: () => this.enabled && this.isTruncated(), canClose: () => this.open, isFocusInside: () => this.focusedByKeyboard, onOpen: () => { if (this.enabled && this.isTruncated()) this.open = true; }, onClose: () => { this.open = false; }, })"
+              "default": "new HoverIntentController(this, { openDelay: () => this.delay, closeDelay: () => 0, canOpen: () => this.enabled && this.isTruncated(), canClose: () => this.open && !this.anchor?.matches?.(\":hover\"), isFocusInside: () => this.focusedByKeyboard, onOpen: () => { if (this.enabled && this.isTruncated()) this.open = true; }, onClose: () => { this.open = false; }, })"
             },
             {
               "kind": "field",

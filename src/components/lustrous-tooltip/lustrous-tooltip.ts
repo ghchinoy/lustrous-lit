@@ -95,7 +95,7 @@ export class LustrousTooltip extends LustrousElement {
     openDelay: () => this.delay,
     closeDelay: () => 0,
     canOpen: () => this.enabled && this.isTruncated(),
-    canClose: () => this.open,
+    canClose: () => this.open && !this.anchor?.matches?.(":hover"),
     isFocusInside: () => this.focusedByKeyboard,
     onOpen: () => {
       if (this.enabled && this.isTruncated()) this.open = true;

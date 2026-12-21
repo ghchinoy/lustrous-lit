@@ -100,8 +100,9 @@ export class AriaDescriptionBinder {
     }
 
     const prevTrimmed = this.prevDescription?.trim() ?? "";
+    const prevBase = prevTrimmed.replace(/\.+$/, "");
     const nextValue =
-      prevTrimmed && prevTrimmed !== text ? `${prevTrimmed}. ${text}` : prevTrimmed || text;
+      prevBase && prevTrimmed !== text ? `${prevBase}. ${text}` : prevTrimmed || text;
     if (target.getAttribute("aria-description") !== nextValue) {
       target.setAttribute("aria-description", nextValue);
     }
