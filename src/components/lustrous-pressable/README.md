@@ -25,7 +25,7 @@ Surface properties (`background`, `border`, `border-radius`, `shadow`, `width`, 
 | `disabled` | `disabled` | `boolean` | `false` | Disables pointer and keyboard interaction. |
 | — | `aria-disabled` | `"true" \| "false"` | — | Visually disables the surface and prevents default click action while keeping keyboard focusability and click event propagation. |
 | `focusable` | `focusable` | `boolean` | `true` | Keeps the inner control in the tab order with a focus ring (`focusable="false"` sets `tabindex="-1"`). |
-| `href` | `href` | `string` | `undefined` | Renders an inner `<a>` link instead of `<button>`. |
+| `href` | `href` | `string` | `undefined` | Renders an inner `<a>` link instead of `<button>`. Sanitized to relative URLs and `http:`, `https:`, `mailto:`, `tel:`, and `blob:` schemes. |
 | `target` | `target` | `string` | `undefined` | Link browsing context target (`_blank` adds `rel="noopener noreferrer"` by default). |
 | `rel` | `rel` | `string` | `undefined` | Link relationship token list. |
 | `download` | `download` | `string` | `undefined` | Prompts downloading the linked resource. |

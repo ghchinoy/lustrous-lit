@@ -1,6 +1,7 @@
 import { css, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { sanitizeHref } from "../../internal/url.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousFocusRing } from "../../theme/theme.js";
 import { renderIcon } from "../lustrous-icon/lustrous-icon.js";
@@ -151,7 +152,7 @@ export class LustrousLink extends LustrousElement {
       return html`<a
         part="link"
         class=${cls}
-        href=${ifDefined(this.disabled ? undefined : this.href)}
+        href=${ifDefined(this.disabled ? undefined : sanitizeHref(this.href))}
         target=${ifDefined(this.target)}
         rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
         download=${ifDefined(this.download)}
