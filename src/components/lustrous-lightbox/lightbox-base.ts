@@ -4,10 +4,13 @@ import { prefersReducedMotion } from "../../internal/motion.js";
 import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousShortcutController } from "../../theme/shortcuts.js";
 import { lustrousDarkDeclarations } from "../../theme/theme.js";
+import { arrowBack } from "../../icons/arrowBack.js";
+import { chevronLeft } from "../../icons/chevronLeft.js";
+import { chevronRight } from "../../icons/chevronRight.js";
 import { hideImage } from "../../icons/hideImage.js";
 import { registerCoreLustrousIcons, renderIcon } from "../../icons/runtime.js";
 
-registerCoreLustrousIcons({ hideImage });
+registerCoreLustrousIcons({ arrowBack, chevronLeft, chevronRight, hideImage });
 import "../lustrous-icon-button/lustrous-icon-button.js";
 import { LustrousModal } from "../lustrous-modal/lustrous-modal.js";
 import "../lustrous-skeleton/lustrous-skeleton.js";

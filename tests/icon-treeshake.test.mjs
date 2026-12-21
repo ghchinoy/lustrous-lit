@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -79,6 +79,35 @@ describe("icon subpath tree-shaking regression", () => {
       }
       const iconModules = result.modules.filter((m) => /\/dist\/icons\/[^/]+\.js$/.test(m) && !m.endsWith("/runtime.js"));
       expect(iconModules.length, `${name} icon modules`).toBe(expectedIcons.length);
+    }
+  });
+
+  it("registers required built-in icons across composite subpath components without pulling in icons/all", async () => {
+    expect(
+      existsSync(resolve(ROOT, "dist/icons/runtime.js")),
+      "dist/ is missing — run 'pnpm build' before running icon tree-shake tests",
+    ).toBe(true);
+
+    const cases = [
+      { name: "lustrous-banner", required: ["close"] },
+      { name: "lustrous-code-block", required: ["copy", "check"] },
+      { name: "lustrous-dialog", required: ["close"] },
+      { name: "lustrous-elicitation", required: ["arrowForward"] },
+      { name: "lustrous-icon-button", required: ["bolt"] },
+      { name: "lustrous-photo-lightbox", required: ["arrowBack", "chevronLeft", "chevronRight", "hideImage"] },
+      { name: "lustrous-popover", required: ["close"] },
+      { name: "lustrous-search-bar", required: ["search", "close"] },
+      { name: "lustrous-sidebar", required: ["arrowBack", "bolt", "close", "flag", "menu", "moreVert", "pin", "sideNav"] },
+      { name: "lustrous-snackbar", required: ["checkCircle", "close", "error", "warning"] },
+    ];
+
+    for (const { name, required } of cases) {
+      const entryPath = resolve(ROOT, `dist/components/${name}/${name}.js`);
+      const result = await bundleEntry(`import ${JSON.stringify(entryPath)};\n`);
+      expect(result.modules.some((m) => m.endsWith("/dist/icons/all.js")), name).toBe(false);
+      for (const icon of required) {
+        expect(result.modules.some((m) => m.endsWith(`/dist/icons/${icon}.js`)), `${name}:${icon}`).toBe(true);
+      }
     }
   });
 

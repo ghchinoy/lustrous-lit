@@ -6,7 +6,10 @@ import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousType } from "../../theme/theme.js";
 import { breakpoints } from "../../theme/tokens.js";
 import "../lustrous-button/lustrous-button.js";
-import { renderIcon, type LustrousIconName } from "../../icons/runtime.js";
+import { arrowForward } from "../../icons/arrowForward.js";
+import { registerCoreLustrousIcons, renderIcon, type LustrousIconName } from "../../icons/runtime.js";
+
+registerCoreLustrousIcons({ arrowForward });
 
 export type LustrousElicitationVariant = "single" | "binary" | "multiple";
 

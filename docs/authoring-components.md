@@ -66,13 +66,16 @@ import {
   lustrousStateLayer,
   lustrousType,
 } from "@ghchinoy/lustrous-lit/theme";
-import { renderIcon } from "@ghchinoy/lustrous-lit/components/lustrous-icon";
+import { bolt, registerLustrousIcons } from "@ghchinoy/lustrous-lit/icons";
+import { renderIcon } from "@ghchinoy/lustrous-lit/icons/runtime";
+
+registerLustrousIcons({ bolt });
 
 @customElement("quick-command-tile")
 export class QuickCommandTile extends LustrousElement {
   static override styles = [
     lustrousBase,       // box-sizing: border-box, :host([hidden]), prefers-reduced-motion, icon alignment
-    lustrousFocusRing,  // .focus-ring -> 2.5px currentColor :focus-visible outline (Highlight in forced-colors)
+    lustrousFocusRing,  // .focus-ring -> 2.5px --lustrous-focus-ring-color :focus-visible outline (Highlight in forced-colors)
     lustrousStateLayer, // .state-layer -> ::after hover / focus-visible / active tint using --lustrous-color-state-*
     css`
       .tile {
@@ -108,13 +111,14 @@ export class QuickCommandTile extends LustrousElement {
 ```
 
 - **`lustrousBase`**: Always place first in `static override styles`. Sets `box-sizing: border-box`, `:host([hidden]) { display: none !important }`, short-circuits transitions/animations under `@media (prefers-reduced-motion: reduce)`, and includes `lustrousIconStyles`.
-- **`lustrousFocusRing`**: Styles `.focus-ring:focus-visible` with a `2.5px solid currentColor` outline (`outline-offset: 2px`) and switches automatically to `Highlight` in `@media (forced-colors: active)`.
+- **`lustrousFocusRing`**: Styles `.focus-ring:focus-visible` with a `2.5px solid var(--lustrous-focus-ring-color)` outline (`outline-offset: 2px`) and switches automatically to `Highlight` in `@media (forced-colors: active)`.
 - **`lustrousStateLayer`**: Uses a doubled `.state-layer.state-layer` selector (so it survives `all: unset` on single-class `.tile` rules) to draw a `border-radius: inherit` `::after` overlay for `:hover`, `:focus-visible`, and `:active`, suppressing the overlay when `:disabled` or `[aria-disabled="true"]`.
 - **`lustrousType(variant)`**: Emits font family, size, line height, weight, letter spacing, and `font-variation-settings` (`wdth`, `wght`, `ROND`) for any `LustrousTextVariant`.
 
 ### Rendering & Registering Icons
 
-- **Inside Lit templates (`renderIcon`)**: Call `renderIcon(name, size = "s", label?)` from `@ghchinoy/lustrous-lit/components/lustrous-icon` to emit an inline `<svg class="lustrous-icon">` with no extra wrapper custom element. Icons render `aria-hidden="true"` unless `label` is passed (`role="img"`). Stroke width scales optically by size (`1.85` at `xs` down to `1.3` at `xl`), and directional icons (`arrowForward`, `chevronRight`, `send`, etc.) mirror automatically in `:dir(rtl)`.
+- **Inside Lit templates (`renderIcon`)**: Call `renderIcon(name, size = "s", label?)` from `@ghchinoy/lustrous-lit/icons/runtime` (side-effect-free) or `@ghchinoy/lustrous-lit/components/lustrous-icon` to emit an inline `<svg class="lustrous-icon">` with no extra wrapper custom element. Icons render `aria-hidden="true"` unless `label` is passed (`role="img"`). Stroke width scales optically by size (`1.85` at `xs` down to `1.3` at `xl`), and directional icons (`arrowForward`, `chevronRight`, `send`, etc.) mirror automatically in `:dir(rtl)`.
+- **Tree-shakeable core icon registration**: Subpath component imports only register their own built-in internal icons. If your custom element statically renders a core icon (such as `"bolt"`), import and register it from `@ghchinoy/lustrous-lit/icons` (`import { bolt, registerLustrousIcons } from "@ghchinoy/lustrous-lit/icons"; registerLustrousIcons({ bolt });`), or import `@ghchinoy/lustrous-lit/icons/all` in applications that render arbitrary core icon names.
 - **In HTML or slots (`<lustrous-icon>`)**: Use `<lustrous-icon name="bolt" size="s" tone="primary"></lustrous-icon>`.
 - **Registering custom application icons (`registerLustrousIcons`)**: Register 24×24 SVG primitives once at startup so they work everywhere (`<lustrous-button icon="...">`, `<lustrous-menu>`, `<lustrous-sidebar-item>`, `renderIcon()`), and optionally augment `LustrousCustomIconMap` for autocomplete:
 

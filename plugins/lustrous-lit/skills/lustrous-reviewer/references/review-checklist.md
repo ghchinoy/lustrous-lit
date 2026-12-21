@@ -40,8 +40,8 @@ Canonical rule definitions enforced by `scripts/audit-lustrous.mjs` and manual r
 ## 3. Icon Registry (`ICO-*`)
 
 ### `ICO-01` — Unregistered Icon Name (**WARN**)
-- **Why:** Passing an unknown icon name to `icon="..."`, `leading-icon="..."`, `trailing-icon="..."`, `selected-icon="..."`, `off-icon="..."`, `<lustrous-icon name="...">`, or `renderIcon("...")` renders an empty SVG box unless registered via `registerLustrousIcons()`.
-- **Common Corrections:** Use `"bolt"` (not `"lightning"`), `"delete"` (not `"trash"`), `"visibility"` (not `"eye"`), `"mail"` (not `"email"`), `"rocketLaunch"` (not `"rocket"`), `"filterList"` (not `"slidersHorizontal"`).
+- **Why:** Passing an unknown icon name—or a core icon name in a subpath-imported app that did not register it via `@ghchinoy/lustrous-lit/icons` (`registerLustrousIcons({ ... })`) or `@ghchinoy/lustrous-lit/icons/all`—to `icon="..."`, `leading-icon="..."`, `trailing-icon="..."`, `selected-icon="..."`, `off-icon="..."`, `<lustrous-icon name="...">`, or `renderIcon("...")` renders a fallback circle instead of the intended glyph. (Root `import "@ghchinoy/lustrous-lit"` registers all 303 core icons automatically.)
+- **Common Corrections:** Use `"bolt"` (not `"lightning"`), `"delete"` (not `"trash"`), `"visibility"` (not `"eye"`), `"mail"` (not `"email"`), `"rocketLaunch"` (not `"rocket"`), `"filterList"` (not `"slidersHorizontal"`), and confirm subpath apps register every core icon they reference.
 
 ---
 

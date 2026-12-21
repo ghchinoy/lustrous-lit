@@ -44,7 +44,12 @@ import { setLustrousTheme, setLustrousLabels } from "@ghchinoy/lustrous-lit/them
 // Import only the components you use (tree-shakable):
 import "@ghchinoy/lustrous-lit/components/lustrous-button";
 import "@ghchinoy/lustrous-lit/components/lustrous-flex";
-// Or register every <lustrous-*> element at once:
+// Register only the core icons your app renders (tree-shakable):
+import { bolt, registerLustrousIcons, search } from "@ghchinoy/lustrous-lit/icons";
+registerLustrousIcons({ bolt, search });
+// Or load the full 303-icon catalog for subpath apps:
+// import "@ghchinoy/lustrous-lit/icons/all";
+// Or register every <lustrous-*> element + all 303 core icons at once:
 // import "@ghchinoy/lustrous-lit";
 ```
 
@@ -212,9 +217,10 @@ All Lustrous form controls work natively with `<form>`, `new FormData(form)`, `r
 
 - **`<lustrous-kbd>`** (`.../components/lustrous-kbd`) & **`<lustrous-keyboard-shortcuts-modal>`** (`.../components/lustrous-keyboard-shortcuts-modal`): Platform-aware keycap chip (`keys="Mod+Shift+K"`) and grouped shortcut reference dialog (`.sections`).
 - **`LustrousShortcutController`** (`@ghchinoy/lustrous-lit/theme`): Registers shortcuts (`id`, `keys`, `onTrigger`) that automatically respect editable inputs, IME composition, and enclosing overlay scopes (`LustrousShortcutScopeController`).
-- **Icons (`.../components/lustrous-icon`):**
+- **Icons (`@ghchinoy/lustrous-lit/icons`, `.../icons/all`, `.../icons/runtime`, `.../components/lustrous-icon`):**
+  - **Subpath registration (important):** Root `import "@ghchinoy/lustrous-lit"` registers all 303 core icons automatically, whereas subpath imports (`.../components/*`) register only each component's own built-in internal icons to keep bundles small. When using subpath imports, register any core icons passed to `icon="..."` / `<lustrous-icon name="...">` **before** importing components (important for `@lit-labs/ssr` hydration parity) via `import { registerLustrousIcons, bolt, search } from "@ghchinoy/lustrous-lit/icons"; registerLustrousIcons({ bolt, search });` or `import "@ghchinoy/lustrous-lit/icons/all"`.
   - Declarative: `<lustrous-icon name="bolt" size="s" tone="primary"></lustrous-icon>` (`xs` `16px`, `s` `20px`, `m` `24px`, `l` `32px`, `xl` `40px`).
-  - Lit shadow templates: `renderIcon("bolt", "s")` (pass a 3rd `label` string only when non-decorative).
+  - Lit shadow templates: `renderIcon("bolt", "s")` from `@ghchinoy/lustrous-lit/icons/runtime` (side-effect-free; pass a 3rd `label` string only when non-decorative).
   - Custom icons: `registerLustrousIcons({ myIcon: { paths: svg`...`, directional: false } })`.
 
 ---

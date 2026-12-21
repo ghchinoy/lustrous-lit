@@ -7,8 +7,14 @@ import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import { breakpoints } from "../../theme/tokens.js";
 import "../lustrous-button/lustrous-button.js";
-import { renderIcon, type LustrousIconName } from "../../icons/runtime.js";
+import { checkCircle } from "../../icons/checkCircle.js";
+import { close } from "../../icons/close.js";
+import { error } from "../../icons/error.js";
+import { warning } from "../../icons/warning.js";
+import { registerCoreLustrousIcons, renderIcon, type LustrousIconName } from "../../icons/runtime.js";
 import "../lustrous-icon-button/lustrous-icon-button.js";
+
+registerCoreLustrousIcons({ checkCircle, close, error, warning });
 
 export type LustrousSnackbarPosition = "bottom-start" | "bottom-end" | "top-start" | "top-end";
 export type LustrousSnackVariant = "default" | "positive" | "warning" | "error";

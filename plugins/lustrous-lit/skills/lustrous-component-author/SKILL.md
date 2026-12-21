@@ -39,13 +39,16 @@ import {
   lustrousStateLayer,
   lustrousType,
 } from "@ghchinoy/lustrous-lit/theme";
-import { renderIcon } from "@ghchinoy/lustrous-lit/components/lustrous-icon";
+import { bolt, registerLustrousIcons } from "@ghchinoy/lustrous-lit/icons";
+import { renderIcon } from "@ghchinoy/lustrous-lit/icons/runtime";
+
+registerLustrousIcons({ bolt });
 
 @customElement("quick-command-tile")
 export class QuickCommandTile extends LustrousElement {
   static override styles = [
     lustrousBase,       // MUST be first: box-sizing, :host([hidden]), reduced-motion, icon rules
-    lustrousFocusRing,  // .focus-ring -> 2.5px currentColor :focus-visible (Highlight in forced-colors)
+    lustrousFocusRing,  // .focus-ring -> 2.5px --lustrous-focus-ring-color :focus-visible (Highlight in forced-colors)
     lustrousStateLayer, // .state-layer.state-layer (0,2,0 specificity survives `all: unset`!)
     css`
       .tile {
@@ -99,13 +102,13 @@ protected override willUpdate(changed: PropertyValues): void {
 
 ---
 
-## 3. Registering Custom Icons (`registerLustrousIcons`)
+## 3. Registering Core & Custom Icons (`registerLustrousIcons`)
 
-Register `0 0 24 24` stroke primitives once at startup and augment `LustrousCustomIconMap` for full TypeScript autocomplete across `<lustrous-icon>`, `renderIcon()`, `<lustrous-button icon="...">`, and menus:
+Subpath component imports stay tree-shakeable by omitting the 303-icon catalog. Import `renderIcon` from `@ghchinoy/lustrous-lit/icons/runtime` (side-effect-free), register any static core icons your component uses from `@ghchinoy/lustrous-lit/icons` (e.g. `registerLustrousIcons({ bolt })`), and register domain-specific `0 0 24 24` stroke primitives once at startup with `LustrousCustomIconMap` augmentation for full TypeScript autocomplete across `<lustrous-icon>`, `renderIcon()`, `<lustrous-button icon="...">`, and menus:
 
 ```ts
 import { svg } from "lit";
-import { registerLustrousIcons } from "@ghchinoy/lustrous-lit/components/lustrous-icon";
+import { registerLustrousIcons } from "@ghchinoy/lustrous-lit/icons/runtime";
 
 declare module "@ghchinoy/lustrous-lit/components/lustrous-icon" {
   interface LustrousCustomIconMap {
