@@ -249,9 +249,144 @@ interface ScannedCandidate {
   readonly isTechnical: boolean;
 }
 
-function scanSingleCandidateToken(text: string, start: number): ScannedCandidate {
+interface BracketMatchTables {
+  readonly matchingClose: Int32Array;
+  readonly nextUnmatched: Int32Array;
+  readonly invalidTokenOpen: Uint8Array;
+}
+
+/**
+ * Precomputes matching closing bracket offsets for `(`, `[`, `{`, and `<` per line/non-RTL
+ * segment in O(N) time, along with the nearest unmatched opener/closer at or after each offset
+ * so `scanSingleCandidateToken` and `scanNonRtlParenthetical` fail fast on unclosed brackets.
+ */
+function precomputeBracketMatches(text: string): BracketMatchTables {
+  const len = text.length;
+  const matchingClose = new Int32Array(len).fill(-1);
+  const nextUnmatched = new Int32Array(len).fill(len);
+  const invalidTokenOpen = new Uint8Array(len);
+
+  const parenStack: number[] = [];
+  const bracketStack: number[] = [];
+  const braceStack: number[] = [];
+  const angleStack: number[] = [];
+  const unmatchedPositions: number[] = [];
+
+  let sawStrongLtrInSegment = false;
+
+  const resetSegment = (): void => {
+    for (const pos of parenStack) unmatchedPositions.push(pos);
+    for (const pos of bracketStack) unmatchedPositions.push(pos);
+    for (const pos of braceStack) unmatchedPositions.push(pos);
+    for (const pos of angleStack) unmatchedPositions.push(pos);
+    parenStack.length = 0;
+    bracketStack.length = 0;
+    braceStack.length = 0;
+    angleStack.length = 0;
+    sawStrongLtrInSegment = false;
+  };
+
+  let cursor = 0;
+  while (cursor < len) {
+    const ch = readCodePointAt(text, cursor);
+    if (!ch) break;
+    if (ch === "\n" || ch === "\r" || STRONG_RTL_CHAR_RE.test(ch)) {
+      resetSegment();
+      cursor += ch.length;
+      continue;
+    }
+
+    if (STRONG_LTR_CHAR_RE.test(ch)) {
+      sawStrongLtrInSegment = true;
+      cursor += ch.length;
+      continue;
+    }
+
+    const openDepth = parenStack.length + bracketStack.length + braceStack.length + angleStack.length;
+
+    if (ch === "(") {
+      parenStack.push(cursor);
+    } else if (ch === "[") {
+      bracketStack.push(cursor);
+    } else if (ch === "{") {
+      braceStack.push(cursor);
+    } else if (ch === "<") {
+      if (sawStrongLtrInSegment || openDepth > 0) {
+        angleStack.push(cursor);
+      } else {
+        unmatchedPositions.push(cursor);
+      }
+    } else if (ch === ")") {
+      const openIdx = parenStack.pop();
+      if (openIdx !== undefined) {
+        matchingClose[openIdx] = cursor;
+      } else {
+        unmatchedPositions.push(cursor);
+      }
+    } else if (ch === "]") {
+      const openIdx = bracketStack.pop();
+      if (openIdx !== undefined) {
+        matchingClose[openIdx] = cursor;
+      } else {
+        unmatchedPositions.push(cursor);
+      }
+    } else if (ch === "}") {
+      const openIdx = braceStack.pop();
+      if (openIdx !== undefined) {
+        matchingClose[openIdx] = cursor;
+      } else {
+        unmatchedPositions.push(cursor);
+      }
+    } else if (ch === ">") {
+      const openIdx = angleStack.pop();
+      if (openIdx !== undefined) {
+        matchingClose[openIdx] = cursor;
+      } else {
+        unmatchedPositions.push(cursor);
+      }
+    }
+
+    cursor += ch.length;
+  }
+
+  resetSegment();
+
+  if (unmatchedPositions.length > 0) {
+    for (const pos of unmatchedPositions) {
+      nextUnmatched[pos] = pos;
+    }
+    let nearest = len;
+    for (let i = len - 1; i >= 0; i -= 1) {
+      const current = nextUnmatched[i]!;
+      if (current < nearest) {
+        nearest = current;
+      } else {
+        nextUnmatched[i] = nearest;
+      }
+    }
+  }
+
+  return { matchingClose, nextUnmatched, invalidTokenOpen };
+}
+
+function hasValidBracketClose(
+  bracketMatches: BracketMatchTables,
+  offset: number,
+  limit: number,
+): boolean {
+  if (bracketMatches.invalidTokenOpen[offset]) return false;
+  const closeIdx = bracketMatches.matchingClose[offset] ?? -1;
+  return closeIdx >= 0 && closeIdx < limit && closeIdx <= (bracketMatches.nextUnmatched[offset] ?? limit);
+}
+
+function scanSingleCandidateToken(
+  text: string,
+  start: number,
+  bracketMatches: BracketMatchTables,
+  limit = text.length,
+): ScannedCandidate {
   const angleTagEnd = scanAngleBracketTag(text, start);
-  if (angleTagEnd > start) return { end: angleTagEnd, isTechnical: true };
+  if (angleTagEnd > start && angleTagEnd <= limit) return { end: angleTagEnd, isTechnical: true };
 
   let cursor = start;
   let hasLeadingTechnicalPrefix = false;
@@ -261,7 +396,7 @@ function scanSingleCandidateToken(text: string, start: number): ScannedCandidate
 
   if (canStartTechnicalPrefix(text, start)) {
     hasLeadingTechnicalPrefix = true;
-    while (cursor < text.length) {
+    while (cursor < limit) {
       const ch = readCodePointAt(text, cursor);
       if (!isLtrTechnicalPrefixChar(ch)) break;
       cursor += ch.length;
@@ -274,10 +409,14 @@ function scanSingleCandidateToken(text: string, start: number): ScannedCandidate
   let bracketDepth = 0;
   let braceDepth = 0;
   let angleDepth = 0;
+  const openParens: number[] = [];
+  const openBrackets: number[] = [];
+  const openBraces: number[] = [];
+  const openAngles: number[] = [];
   let firstUnclosedBracketOffset = -1;
   let lastClosedBracketEnd = -1;
 
-  while (cursor < text.length) {
+  while (cursor < limit) {
     const ch = readCodePointAt(text, cursor);
     if (!ch || ch === "\n" || ch === "\r" || STRONG_RTL_CHAR_RE.test(ch)) break;
     const totalDepth = parenDepth + bracketDepth + braceDepth + angleDepth;
@@ -297,31 +436,40 @@ function scanSingleCandidateToken(text: string, start: number): ScannedCandidate
       continue;
     }
     if (ch === "(") {
+      if (!hasValidBracketClose(bracketMatches, cursor, limit)) break;
       if (totalDepth === 0) firstUnclosedBracketOffset = cursor;
+      openParens.push(cursor);
       parenDepth += 1;
       cursor += 1;
       continue;
     }
     if (ch === "[") {
+      if (!hasValidBracketClose(bracketMatches, cursor, limit)) break;
       if (totalDepth === 0) firstUnclosedBracketOffset = cursor;
+      openBrackets.push(cursor);
       bracketDepth += 1;
       cursor += 1;
       continue;
     }
     if (ch === "{") {
+      if (!hasValidBracketClose(bracketMatches, cursor, limit)) break;
       if (totalDepth === 0) firstUnclosedBracketOffset = cursor;
+      openBraces.push(cursor);
       braceDepth += 1;
       cursor += 1;
       continue;
     }
     if (ch === "<" && (sawStrongLtr || totalDepth > 0)) {
+      if (!hasValidBracketClose(bracketMatches, cursor, limit)) break;
       if (totalDepth === 0) firstUnclosedBracketOffset = cursor;
+      openAngles.push(cursor);
       angleDepth += 1;
       cursor += 1;
       continue;
     }
     if (ch === ")") {
       if (parenDepth === 0) break;
+      openParens.pop();
       parenDepth -= 1;
       cursor += 1;
       if (parenDepth + bracketDepth + braceDepth + angleDepth === 0) {
@@ -332,6 +480,7 @@ function scanSingleCandidateToken(text: string, start: number): ScannedCandidate
     }
     if (ch === "]") {
       if (bracketDepth === 0) break;
+      openBrackets.pop();
       bracketDepth -= 1;
       cursor += 1;
       if (parenDepth + bracketDepth + braceDepth + angleDepth === 0) {
@@ -342,6 +491,7 @@ function scanSingleCandidateToken(text: string, start: number): ScannedCandidate
     }
     if (ch === "}") {
       if (braceDepth === 0) break;
+      openBraces.pop();
       braceDepth -= 1;
       cursor += 1;
       if (parenDepth + bracketDepth + braceDepth + angleDepth === 0) {
@@ -352,6 +502,7 @@ function scanSingleCandidateToken(text: string, start: number): ScannedCandidate
     }
     if (ch === ">") {
       if (angleDepth === 0) break;
+      openAngles.pop();
       angleDepth -= 1;
       cursor += 1;
       if (parenDepth + bracketDepth + braceDepth + angleDepth === 0) {
@@ -364,13 +515,13 @@ function scanSingleCandidateToken(text: string, start: number): ScannedCandidate
       cursor += ch.length;
       continue;
     }
-    if (ch === "-" && text[cursor + 1] === "-") {
+    if (ch === "-" && cursor + 1 < limit && text[cursor + 1] === "-") {
       hasTechnicalSymbol = true;
-      while (text[cursor] === "-") cursor += 1;
+      while (cursor < limit && text[cursor] === "-") cursor += 1;
       continue;
     }
     if (ch === "/") {
-      const next = readCodePointAt(text, cursor + 1);
+      const next = cursor + 1 < limit ? readCodePointAt(text, cursor + 1) : "";
       if (isLtrContinuationTarget(next)) {
         cursor += 1;
         continue;
@@ -381,7 +532,7 @@ function scanSingleCandidateToken(text: string, start: number): ScannedCandidate
       break;
     }
     if (isInternalLtrConnector(ch)) {
-      const next = readCodePointAt(text, cursor + ch.length);
+      const next = cursor + ch.length < limit ? readCodePointAt(text, cursor + ch.length) : "";
       if (isLtrContinuationTarget(next)) {
         cursor += ch.length;
         continue;
@@ -391,6 +542,12 @@ function scanSingleCandidateToken(text: string, start: number): ScannedCandidate
   }
 
   if (parenDepth + bracketDepth + braceDepth + angleDepth > 0 && firstUnclosedBracketOffset >= start) {
+    // Any opener still unclosed at this rewind boundary (e.g. blocked by an interleaved closer
+    // whose matching opener preceded this token) will also fail for all later tokens.
+    for (const pos of openParens) bracketMatches.invalidTokenOpen[pos] = 1;
+    for (const pos of openBrackets) bracketMatches.invalidTokenOpen[pos] = 1;
+    for (const pos of openBraces) bracketMatches.invalidTokenOpen[pos] = 1;
+    for (const pos of openAngles) bracketMatches.invalidTokenOpen[pos] = 1;
     cursor = firstUnclosedBracketOffset;
   }
   if (!sawStrongLtr || cursor <= start) return { end: start, isTechnical: false };
@@ -408,39 +565,24 @@ function scanSingleCandidateToken(text: string, start: number): ScannedCandidate
   return { end: cursor, isTechnical };
 }
 
-function scanNonRtlParenthetical(text: string, start: number): ScannedCandidate {
+function scanNonRtlParenthetical(
+  text: string,
+  start: number,
+  bracketMatches: BracketMatchTables,
+): ScannedCandidate {
   const open = text[start];
-  const close = open === "(" ? ")" : open === "[" ? "]" : "";
-  if (!close) return { end: start, isTechnical: false };
+  if (open !== "(" && open !== "[") return { end: start, isTechnical: false };
 
-  let depth = 1;
-  let cursor = start + 1;
-  const innerStart = cursor;
-  let sawStrongLtr = false;
-  let innerTechnical = false;
+  const closeIdx = bracketMatches.matchingClose[start] ?? -1;
+  if (closeIdx < 0) return { end: start, isTechnical: false };
 
-  while (cursor < text.length && depth > 0) {
-    const ch = readCodePointAt(text, cursor);
-    if (!ch || ch === "\n" || ch === "\r" || STRONG_RTL_CHAR_RE.test(ch)) {
-      return { end: start, isTechnical: false };
-    }
-    if (STRONG_LTR_CHAR_RE.test(ch)) sawStrongLtr = true;
-    if (ch === open) {
-      depth += 1;
-    } else if (ch === close) {
-      depth -= 1;
-      if (depth === 0) {
-        const innerText = text.slice(innerStart, cursor);
-        if (sawStrongLtr && findTechnicalLtrRanges(innerText).length > 0) innerTechnical = true;
-        const hasValidInner = sawStrongLtr || (cursor > innerStart && /^[0-9.\-_ ]+$/u.test(innerText));
-        return hasValidInner
-          ? { end: cursor + 1, isTechnical: sawStrongLtr ? innerTechnical : false }
-          : { end: start, isTechnical: false };
-      }
-    }
-    cursor += ch.length;
-  }
-  return { end: start, isTechnical: false };
+  const innerText = text.slice(start + 1, closeIdx);
+  const sawStrongLtr = STRONG_LTR_CHAR_RE.test(innerText);
+  const innerTechnical = sawStrongLtr && findTechnicalLtrRanges(innerText).length > 0;
+  const hasValidInner = sawStrongLtr || (innerText.length > 0 && /^[0-9.\-_ ]+$/u.test(innerText));
+  return hasValidInner
+    ? { end: closeIdx + 1, isTechnical: sawStrongLtr ? innerTechnical : false }
+    : { end: start, isTechnical: false };
 }
 
 function scanTrailingNumberToken(text: string, start: number): number {
@@ -463,8 +605,12 @@ function scanTrailingNumberToken(text: string, start: number): number {
   return cursor;
 }
 
-function scanCandidatePhrase(text: string, start: number): ScannedCandidate {
-  const first = scanSingleCandidateToken(text, start);
+function scanCandidatePhrase(
+  text: string,
+  start: number,
+  bracketMatches: BracketMatchTables,
+): ScannedCandidate {
+  const first = scanSingleCandidateToken(text, start, bracketMatches);
   if (first.end <= start) return { end: start, isTechnical: false };
 
   let end = first.end;
@@ -476,7 +622,7 @@ function scanCandidatePhrase(text: string, start: number): ScannedCandidate {
     if (wsEnd === end || wsEnd >= text.length) break;
 
     if (canStartCandidateToken(text, wsEnd)) {
-      const next = scanSingleCandidateToken(text, wsEnd);
+      const next = scanSingleCandidateToken(text, wsEnd, bracketMatches);
       if (next.end > wsEnd) {
         end = next.end;
         isTechnical = isTechnical || next.isTechnical;
@@ -486,7 +632,7 @@ function scanCandidatePhrase(text: string, start: number): ScannedCandidate {
 
     const parenChar = text[wsEnd];
     if (parenChar === "(" || parenChar === "[") {
-      const paren = scanNonRtlParenthetical(text, wsEnd);
+      const paren = scanNonRtlParenthetical(text, wsEnd, bracketMatches);
       if (paren.end > wsEnd) {
         end = paren.end;
         isTechnical = isTechnical || paren.isTechnical;
@@ -512,12 +658,13 @@ function scanCandidatePhrase(text: string, start: number): ScannedCandidate {
  */
 export function findTechnicalLtrRanges(text: string): readonly TextRange[] {
   if (!text || !STRONG_LTR_CHAR_RE.test(text)) return [];
+  const bracketMatches = precomputeBracketMatches(text);
   const ranges: TextRange[] = [];
   let cursor = 0;
 
   while (cursor < text.length) {
     if (canStartCandidateToken(text, cursor)) {
-      const phrase = scanCandidatePhrase(text, cursor);
+      const phrase = scanCandidatePhrase(text, cursor, bracketMatches);
       if (phrase.end > cursor) {
         if (phrase.isTechnical) ranges.push({ start: cursor, end: phrase.end });
         cursor = phrase.end;
