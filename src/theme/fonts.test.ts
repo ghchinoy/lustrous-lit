@@ -91,11 +91,79 @@ describe("Lustrous bundled fonts & installLustrousFonts()", () => {
     const styles = doc.querySelectorAll("style[data-lustrous-fonts]");
     expect(styles).toHaveLength(1);
     const injectedText = styles[0].textContent ?? "";
-    expect(injectedText).toContain('url("/static/fonts/GoogleSansFlex-latin.woff2")');
-    expect(injectedText).toContain('url("/static/fonts/GoogleSansFlex-latin-ext.woff2")');
+    expect(injectedText).toContain("/static/fonts/GoogleSansFlex-latin.woff2");
+    expect(injectedText).toContain("/static/fonts/GoogleSansFlex-latin-ext.woff2");
 
     const injectedFaces = parseFontFaces(injectedText);
     expect(injectedFaces).toEqual(cssFaces);
+  });
+
+  it("accepts relative paths, http:, https:, URL objects, and preserves query strings", () => {
+    installLustrousFonts("/static/fonts", document);
+    let text = document.querySelector("style[data-lustrous-fonts]")?.textContent ?? "";
+    expect(text).toContain(`url("${location.origin}/static/fonts/GoogleSansFlex-latin.woff2")`);
+
+    document.querySelectorAll("style[data-lustrous-fonts]").forEach((el) => el.remove());
+    installLustrousFonts("http://fonts.example.test/assets/", document);
+    text = document.querySelector("style[data-lustrous-fonts]")?.textContent ?? "";
+    expect(text).toContain('url("http://fonts.example.test/assets/GoogleSansCode-latin.woff2")');
+
+    document.querySelectorAll("style[data-lustrous-fonts]").forEach((el) => el.remove());
+    const customUrl = new URL("https://cdn.example.test/fonts?v=2#ignored");
+    installLustrousFonts(customUrl, document);
+    text = document.querySelector("style[data-lustrous-fonts]")?.textContent ?? "";
+    expect(text).toContain('url("https://cdn.example.test/fonts/GoogleSansFlex-latin.woff2?v=2")');
+    expect(text).not.toContain("#ignored");
+    expect(customUrl.href).toBe("https://cdn.example.test/fonts?v=2#ignored");
+  });
+
+  it("is a safe no-op when doc is undefined (SSR)", () => {
+    expect(() => installLustrousFonts("https://cdn.example.test/fonts/", undefined)).not.toThrow();
+  });
+
+  it("rejects disallowed URL schemes and control characters without injecting a stylesheet", () => {
+    const invalid = [
+      "javascript:alert(1)",
+      "data:text/css,body{color:red}",
+      "blob:https://example.com/uuid",
+      "file:///etc/passwd",
+      `${location.origin}/fonts/\nbody { --css-inject-marker: injected; }`,
+      `${location.origin}/fonts/\r\nbody { --css-inject-marker: injected; }`,
+      `${location.origin}/fonts/\u0000`,
+    ];
+
+    for (const url of invalid) {
+      expect(() => installLustrousFonts(url, document), url).toThrow(TypeError);
+      expect(document.querySelector("style[data-lustrous-fonts]"), url).toBeNull();
+    }
+  });
+
+  it("prevents CSS breakout payloads from injecting document-level CSS rules", () => {
+    const payloads = [
+      `${location.origin}/fonts/") } body { --css-inject-marker: injected; } /*`,
+      `${location.origin}/fonts/?q=\\") } body { --css-inject-marker: injected; } /*`,
+      `${location.origin}/fonts/?q=\\`,
+    ];
+
+    for (const payload of payloads) {
+      document.querySelectorAll("style[data-lustrous-fonts]").forEach((el) => el.remove());
+      try {
+        installLustrousFonts(payload, document);
+      } catch {
+        // Throwing a validation error is also safe.
+      }
+
+      const marker = getComputedStyle(document.body).getPropertyValue("--css-inject-marker").trim();
+      expect(marker).not.toBe("injected");
+
+      const style = document.querySelector<HTMLStyleElement>("style[data-lustrous-fonts]");
+      if (style?.sheet) {
+        expect(style.sheet.cssRules).toHaveLength(6);
+        for (const rule of Array.from(style.sheet.cssRules)) {
+          expect(rule).toBeInstanceOf(CSSFontFaceRule);
+        }
+      }
+    }
   });
 
   it("keeps every bundled WOFF2 subset within its transfer-size budget", async () => {

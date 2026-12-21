@@ -226,8 +226,8 @@ def main() -> None:
     parser.add_argument(
         "--source-dir",
         type=Path,
-        default=default_fonts,
-        help="Directory containing unsplit source WOFF2 files (default: fonts/).",
+        default=None,
+        help="Directory containing unsplit source WOFF2 files (required unless --inspect is set).",
     )
     parser.add_argument(
         "--out-dir",
@@ -245,6 +245,8 @@ def main() -> None:
     if args.inspect:
         inspect_fonts(args.out_dir)
     else:
+        if args.source_dir is None:
+            parser.error("--source-dir is required when regenerating subsets (fonts/ holds already-split subsets).")
         process_fonts(args.source_dir, args.out_dir)
         print()
         inspect_fonts(args.out_dir)
