@@ -21,7 +21,14 @@ import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import { breakpoints } from "../../theme/tokens.js";
 import "../lustrous-badge/lustrous-badge.js";
 import type { LustrousBackground } from "../lustrous-box/lustrous-box.js";
-import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
+import { arrowBack } from "../../icons/arrowBack.js";
+import { check } from "../../icons/check.js";
+import { checkSmall } from "../../icons/checkSmall.js";
+import { chevronRight } from "../../icons/chevronRight.js";
+import { remove } from "../../icons/remove.js";
+import { registerCoreLustrousIcons, renderIcon, type LustrousIconName } from "../../icons/runtime.js";
+
+registerCoreLustrousIcons({ arrowBack, check, checkSmall, chevronRight, remove });
 import "../lustrous-switch/lustrous-switch.js";
 import "../lustrous-tooltip/lustrous-tooltip.js";
 import type { LustrousTooltip, LustrousTooltipSide } from "../lustrous-tooltip/lustrous-tooltip.js";

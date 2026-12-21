@@ -1,5 +1,6 @@
 import { html, render, svg } from "lit";
 import { afterEach, describe, expect, it } from "vitest";
+import "../../icons/all.js";
 import { css, fixture } from "../../test/fixture.js";
 import {
   clearCustomLustrousIcons,

@@ -4,7 +4,10 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { sanitizeHref } from "../../internal/url.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousFocusRing } from "../../theme/theme.js";
-import { renderIcon } from "../lustrous-icon/lustrous-icon.js";
+import { arrowOutward } from "../../icons/arrowOutward.js";
+import { registerCoreLustrousIcons, renderIcon } from "../../icons/runtime.js";
+
+registerCoreLustrousIcons({ arrowOutward });
 
 export type LustrousLinkVariant = "primary" | "default" | "muted";
 export type LustrousLinkUnderline = "always" | "hover" | "none";

@@ -3,8 +3,12 @@ import { customElement, property, query, state } from "lit/decorators.js";
 import { live } from "lit/directives/live.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
-import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
+import { close } from "../../icons/close.js";
+import { search } from "../../icons/search.js";
+import { registerCoreLustrousIcons, renderIcon, type LustrousIconName } from "../../icons/runtime.js";
 import "../lustrous-icon-button/lustrous-icon-button.js";
+
+registerCoreLustrousIcons({ close, search });
 
 export type LustrousSearchBarVariant = "floating" | "outlined" | "transparent";
 export type LustrousSearchBarSize = "m" | "s";

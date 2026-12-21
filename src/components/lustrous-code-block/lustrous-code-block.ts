@@ -3,7 +3,12 @@ import { customElement, property, state } from "lit/decorators.js";
 import { lustrousSrOnly } from "../../internal/a11y.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousFocusRing, lustrousType } from "../../theme/theme.js";
+import { check } from "../../icons/check.js";
+import { copy } from "../../icons/copy.js";
+import { registerCoreLustrousIcons } from "../../icons/runtime.js";
 import "../lustrous-icon-button/lustrous-icon-button.js";
+
+registerCoreLustrousIcons({ check, copy });
 
 export type LustrousCopyEvent = CustomEvent<{ code: string }>;
 

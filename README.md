@@ -79,6 +79,8 @@ For single-file HTML prototypes or sandboxes without a bundler, load the theme a
       import "https://esm.sh/@ghchinoy/lustrous-lit@0.3.1/components/lustrous-flex";
       import "https://esm.sh/@ghchinoy/lustrous-lit@0.3.1/components/lustrous-text";
       import "https://esm.sh/@ghchinoy/lustrous-lit@0.3.1/components/lustrous-button";
+      import { bolt, registerLustrousIcons } from "https://esm.sh/@ghchinoy/lustrous-lit@0.3.1/icons";
+      registerLustrousIcons({ bolt });
     </script>
   </head>
   <body>
@@ -96,7 +98,7 @@ For single-file HTML prototypes or sandboxes without a bundler, load the theme a
 
 1. **Load fonts (`@ghchinoy/lustrous-lit/fonts.css`):** Declares document-level `@font-face` rules for bundled OFL-1.1 Google Sans Flex and Google Sans Code.
 2. **Load theme tokens (`@ghchinoy/lustrous-lit/theme.css` or `installLustrousTheme()`):** Emits `--lustrous-*` custom properties and `.lustrous-*` typography classes inside `@layer lustrous`. Every `LustrousElement` also calls `installLustrousTheme()` idempotently on connect, while linking `theme.css` in `<head>` prevents FOUC before scripts run.
-3. **Import components:** Import individual custom elements via `@ghchinoy/lustrous-lit/components/<tag>` for tree-shaking, or import `@ghchinoy/lustrous-lit` to register all 54 components.
+3. **Import components & icons:** Import individual custom elements via `@ghchinoy/lustrous-lit/components/<tag>` for tree-shaking and register only the icons you render via `@ghchinoy/lustrous-lit/icons` (or `import "@ghchinoy/lustrous-lit/icons/all"` for the full 303-icon catalog). Importing the root barrel `@ghchinoy/lustrous-lit` registers all 54 components and all 303 core icons automatically.
 4. **Set the document root:** Add `class="lustrous-root"` and `data-theme="system"` (`"light" | "dark" | "system"`) on `<html>`.
 
 ### Entry Module (`src/main.ts`)
@@ -111,6 +113,9 @@ import "@ghchinoy/lustrous-lit/components/lustrous-flex";
 import "@ghchinoy/lustrous-lit/components/lustrous-text";
 import "@ghchinoy/lustrous-lit/components/lustrous-text-input";
 import { showSnack } from "@ghchinoy/lustrous-lit/components/lustrous-snackbar";
+import { bolt, registerLustrousIcons } from "@ghchinoy/lustrous-lit/icons";
+
+registerLustrousIcons({ bolt });
 
 document.querySelector("#deploy-form")?.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -285,15 +290,21 @@ Action button and link control with 7 variants (`accent`, `tonal`, `outline`, `b
 <lustrous-button variant="outline" size="s" href="/logs">View Logs</lustrous-button>
 ```
 
-### `<lustrous-icon>` & `registerLustrousIcons()`
+### `<lustrous-icon>`, Tree-Shakeable Icons & `registerLustrousIcons()`
 
-Renders 24×24 stroke icons with optical stroke weight per size (`xs` `16px` through `xl` `40px`) and `:dir(rtl)` mirroring for directional glyphs. Use `<lustrous-icon>` in HTML, `renderIcon()` inside Lit templates, and `registerLustrousIcons()` to extend the icon set at runtime:
+Renders 24×24 stroke icons with optical stroke weight per size (`xs` `16px` through `xl` `40px`) and `:dir(rtl)` mirroring for directional glyphs.
+
+- **Root entry (`@ghchinoy/lustrous-lit`)**: Automatically registers all 303 core icons and 24 filled overrides.
+- **Subpath imports (`@ghchinoy/lustrous-lit/components/*`)**: Each component registers only its own built-in internal icons (keeping bundles ~58 KiB smaller). Register the core icons your app renders from `@ghchinoy/lustrous-lit/icons` (tree-shakeable), or import `@ghchinoy/lustrous-lit/icons/all` to load the full catalog.
+- **Side-effect-free runtime (`@ghchinoy/lustrous-lit/icons/runtime`)**: Exports `renderIcon()` and `registerLustrousIcons()` without registering `<lustrous-icon>`.
 
 ```ts
 import { svg } from "lit";
-import { registerLustrousIcons } from "@ghchinoy/lustrous-lit/components/lustrous-icon";
+import { bolt, registerLustrousIcons, search } from "@ghchinoy/lustrous-lit/icons";
 
 registerLustrousIcons({
+  bolt,
+  search,
   webhook: {
     directional: false,
     paths: svg`<circle cx="12" cy="6" r="3" /><circle cx="6" cy="17" r="3" /><circle cx="18" cy="17" r="3" /><path d="M10.5 8.5 7.5 14.5M13.5 8.5l3 6M9 17h6" />`,

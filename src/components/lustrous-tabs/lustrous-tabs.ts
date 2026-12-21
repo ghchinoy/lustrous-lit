@@ -4,7 +4,7 @@ import "../../theme/events.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousType } from "../../theme/theme.js";
 import { breakpoints } from "../../theme/tokens.js";
-import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
+import { renderIcon, type LustrousIconName } from "../../icons/runtime.js";
 
 export type LustrousTabsVariant = "pill" | "underline";
 export type LustrousTabsAlign = "start" | "center";

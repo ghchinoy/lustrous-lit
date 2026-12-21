@@ -9,8 +9,11 @@ import { breakpoints, radius, type LustrousRadiusToken } from "../../theme/token
 import "../lustrous-badge/lustrous-badge.js";
 import "../lustrous-button/lustrous-button.js";
 import type { LustrousButtonVariant } from "../lustrous-button/lustrous-button.js";
-import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
+import { close } from "../../icons/close.js";
+import { registerCoreLustrousIcons, renderIcon, type LustrousIconName } from "../../icons/runtime.js";
 import "../lustrous-icon-button/lustrous-icon-button.js";
+
+registerCoreLustrousIcons({ close });
 
 export type LustrousBannerVariant = "overlay" | "inline" | "info" | "positive" | "warning" | "error";
 export type LustrousBannerLayout = "auto" | "column" | "row";

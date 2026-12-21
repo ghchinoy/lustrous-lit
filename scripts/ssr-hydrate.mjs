@@ -13,6 +13,11 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const { bolt } = await import(join(ROOT, "dist/icons/bolt.js"));
+const { info } = await import(join(ROOT, "dist/icons/info.js"));
+const { registerLustrousIcons } = await import(join(ROOT, "dist/icons/runtime.js"));
+registerLustrousIcons({ bolt, info });
+
 const COMPONENTS = [
   "lustrous-flex",
   "lustrous-text",
@@ -68,8 +73,12 @@ const page = `<!doctype html><html><head>
 <script type="importmap">${JSON.stringify({ imports })}</script>
 <script type="module">
   import "@lit-labs/ssr-client/lit-element-hydrate-support.js";
+  import { bolt } from "/dist/icons/bolt.js";
+  import { info } from "/dist/icons/info.js";
+  import { registerLustrousIcons } from "/dist/icons/runtime.js";
   window.__errors = [];
   addEventListener("error", (e) => __errors.push(e.message));
+  registerLustrousIcons({ bolt, info });
   for (const c of ${JSON.stringify(COMPONENTS)}) await import("/dist/components/" + c + "/" + c + ".js");
   window.__ready = true;
 </script></head><body>${body}</body></html>`;

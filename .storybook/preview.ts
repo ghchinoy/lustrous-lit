@@ -2,6 +2,7 @@ import type { Decorator, Preview } from "@storybook/web-components-vite";
 import { setCustomElementsManifest } from "@storybook/web-components-vite";
 import manifest from "../custom-elements.json";
 import { installLustrousTheme, setLustrousTheme, type LustrousThemePreference } from "../src/theme/index.js";
+import "../src/icons/all.js";
 import "../fonts/lustrous-fonts.css";
 
 setCustomElementsManifest(manifest);

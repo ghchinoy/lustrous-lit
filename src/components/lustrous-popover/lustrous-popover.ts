@@ -20,7 +20,11 @@ import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import "../lustrous-bottom-sheet/lustrous-bottom-sheet.js";
 import type { LustrousPaddingValue } from "../lustrous-box/lustrous-box.js";
 import "../lustrous-button/lustrous-button.js";
+import { close } from "../../icons/close.js";
+import { registerCoreLustrousIcons } from "../../icons/runtime.js";
 import "../lustrous-icon-button/lustrous-icon-button.js";
+
+registerCoreLustrousIcons({ close });
 
 export type LustrousPopoverSide = FloatingSide;
 export type LustrousPopoverSize = "s" | "m" | "l";

@@ -4,7 +4,7 @@ import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase } from "../../theme/theme.js";
 import type { LustrousTextVariant } from "../../theme/tokens.js";
 import { LustrousFlex } from "../lustrous-flex/lustrous-flex.js";
-import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
+import { renderIcon, type LustrousIconName } from "../../icons/runtime.js";
 import "../lustrous-text/lustrous-text.js";
 
 /** Milestone status of a timeline item; `default` renders a hollow decorative ring. */

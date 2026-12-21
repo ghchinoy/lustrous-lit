@@ -6,7 +6,10 @@ import { attrRules } from "../../internal/style-gen.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import { radius, type LustrousRadiusToken } from "../../theme/tokens.js";
-import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
+import { check } from "../../icons/check.js";
+import { registerCoreLustrousIcons, renderIcon, type LustrousIconName } from "../../icons/runtime.js";
+
+registerCoreLustrousIcons({ check });
 import "../lustrous-spinner/lustrous-spinner.js";
 
 export type LustrousTextInputSize = "m" | "s";

@@ -33,6 +33,22 @@
       "types": "./dist/theme/index.d.ts",
       "import": "./dist/theme/index.js"
     },
+    "./icons": {
+      "types": "./dist/icons/index.d.ts",
+      "import": "./dist/icons/index.js"
+    },
+    "./icons/runtime": {
+      "types": "./dist/icons/runtime.d.ts",
+      "import": "./dist/icons/runtime.js"
+    },
+    "./icons/all": {
+      "types": "./dist/icons/all.d.ts",
+      "import": "./dist/icons/all.js"
+    },
+    "./icons/*": {
+      "types": "./dist/icons/*.d.ts",
+      "import": "./dist/icons/*.js"
+    },
     "./components/*": {
       "types": "./dist/components/*/*.d.ts",
       "import": "./dist/components/*/*.js"
@@ -45,8 +61,10 @@
   },
   "sideEffects": [
     "./dist/index.js",
+    "./dist/icons/all.js",
     "./dist/components/**/*.js",
     "./src/index.ts",
+    "./src/icons/all.ts",
     "./src/components/**/*.ts",
     "*.css"
   ],

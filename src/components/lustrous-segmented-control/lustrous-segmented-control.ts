@@ -4,7 +4,7 @@ import { setHostVar } from "../../internal/style-gen.js";
 import "../../theme/events.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousFocusRing, lustrousType } from "../../theme/theme.js";
-import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
+import { renderIcon, type LustrousIconName } from "../../icons/runtime.js";
 
 export interface LustrousSegmentOption {
   value: string;

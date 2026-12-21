@@ -5,7 +5,7 @@ import { sanitizeHref } from "../../internal/url.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousType } from "../../theme/theme.js";
 import { LustrousFlex } from "../lustrous-flex/lustrous-flex.js";
-import { renderIcon, type LustrousIconName } from "../lustrous-icon/lustrous-icon.js";
+import { renderIcon, type LustrousIconName } from "../../icons/runtime.js";
 
 /**
  * `<lustrous-list>` — Vertical list container (`role="list"` via `ElementInternals`) extending `<lustrous-flex>`.

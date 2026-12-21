@@ -11,7 +11,15 @@ import {
   LUSTROUS_INLINE_END_ICONS,
   isInlineEndIcon,
 } from "@ghchinoy/lustrous-lit/components/lustrous-icon";
+// Register only the core icons your app renders (tree-shakeable):
+import { bolt, search, star } from "@ghchinoy/lustrous-lit/icons";
+registerLustrousIcons({ bolt, search, star });
+
+// Or opt into the full 303-icon catalog (also done automatically by `@ghchinoy/lustrous-lit`):
+// import "@ghchinoy/lustrous-lit/icons/all";
 ```
+
+> **Tree-shaking note:** Importing `@ghchinoy/lustrous-lit/components/lustrous-icon` alone registers only the default `"bolt"` icon so subpath component bundles exclude ~58 KiB of unused SVG definitions. Use `@ghchinoy/lustrous-lit/icons` (or `@ghchinoy/lustrous-lit/icons/<name>`) with `registerLustrousIcons(...)`, or import `@ghchinoy/lustrous-lit/icons/all` when rendering arbitrary core icon names. Side-effect-free helpers are also available from `@ghchinoy/lustrous-lit/icons/runtime`.
 
 ## Attributes
 

@@ -17,6 +17,7 @@ export * from "./components/lustrous-text/lustrous-text.js";
 export * from "./components/lustrous-prose-text/lustrous-prose-text.js";
 
 // Icons, buttons & interactive triggers
+export { registerAllLustrousIcons } from "./icons/all.js";
 export * from "./components/lustrous-icon/lustrous-icon.js";
 export * from "./components/lustrous-chevron-icon/lustrous-chevron-icon.js";
 export * from "./components/lustrous-button/lustrous-button.js";

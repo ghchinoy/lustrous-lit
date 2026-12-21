@@ -7,7 +7,11 @@ import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import { breakpoints } from "../../theme/tokens.js";
 import "../lustrous-bottom-sheet/lustrous-bottom-sheet.js";
 import "../lustrous-button/lustrous-button.js";
+import { close } from "../../icons/close.js";
+import { registerCoreLustrousIcons } from "../../icons/runtime.js";
 import "../lustrous-icon-button/lustrous-icon-button.js";
+
+registerCoreLustrousIcons({ close });
 import type { LustrousDialogRole, LustrousModalFinalFocus } from "../lustrous-modal/lustrous-modal.js";
 import "../lustrous-modal/lustrous-modal.js";
 import { reconnectProseScopes } from "../lustrous-prose-text/lustrous-prose-text.js";
