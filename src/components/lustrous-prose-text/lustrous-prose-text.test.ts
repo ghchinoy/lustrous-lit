@@ -120,11 +120,12 @@ describe("technical-token BiDi isolation", () => {
       "foo(bar)",
       "C++ (x > 0)",
     ]);
+    expect(extractRangeTexts("בדיקה [ b( c(d) ] ) סיום")).toEqual(["c(d)"]);
     expect(findTechnicalLtrRanges("foo(\nbar)")).toEqual([]);
     expect(findTechnicalLtrRanges("foo(א)")).toEqual([]);
   });
 
-  it("completes in linear time on repeated unclosed brackets", () => {
+  it("completes in linear time on repeated unclosed and interleaved brackets", () => {
     const payloads = [
       "א " + "a(".repeat(8000),
       "a (".repeat(8000),
@@ -133,6 +134,8 @@ describe("technical-token BiDi isolation", () => {
       "א " + "a{".repeat(8000),
       "א " + "a<".repeat(8000),
       "א " + "a([".repeat(4000) + ")".repeat(4000),
+      "א [ " + "b(".repeat(4000) + "]" + ")".repeat(4000),
+      "א a < " + "b(".repeat(4000) + ">" + ")".repeat(4000),
     ];
 
     for (const payload of payloads) {

@@ -252,6 +252,7 @@ interface ScannedCandidate {
 interface BracketMatchTables {
   readonly matchingClose: Int32Array;
   readonly nextUnmatched: Int32Array;
+  readonly invalidTokenOpen: Uint8Array;
 }
 
 /**
@@ -263,6 +264,7 @@ function precomputeBracketMatches(text: string): BracketMatchTables {
   const len = text.length;
   const matchingClose = new Int32Array(len).fill(-1);
   const nextUnmatched = new Int32Array(len).fill(len);
+  const invalidTokenOpen = new Uint8Array(len);
 
   const parenStack: number[] = [];
   const bracketStack: number[] = [];
@@ -364,21 +366,27 @@ function precomputeBracketMatches(text: string): BracketMatchTables {
     }
   }
 
-  return { matchingClose, nextUnmatched };
+  return { matchingClose, nextUnmatched, invalidTokenOpen };
 }
 
-function hasValidBracketClose(bracketMatches: BracketMatchTables, offset: number, textLength: number): boolean {
+function hasValidBracketClose(
+  bracketMatches: BracketMatchTables,
+  offset: number,
+  limit: number,
+): boolean {
+  if (bracketMatches.invalidTokenOpen[offset]) return false;
   const closeIdx = bracketMatches.matchingClose[offset] ?? -1;
-  return closeIdx >= 0 && closeIdx <= (bracketMatches.nextUnmatched[offset] ?? textLength);
+  return closeIdx >= 0 && closeIdx < limit && closeIdx <= (bracketMatches.nextUnmatched[offset] ?? limit);
 }
 
 function scanSingleCandidateToken(
   text: string,
   start: number,
   bracketMatches: BracketMatchTables,
+  limit = text.length,
 ): ScannedCandidate {
   const angleTagEnd = scanAngleBracketTag(text, start);
-  if (angleTagEnd > start) return { end: angleTagEnd, isTechnical: true };
+  if (angleTagEnd > start && angleTagEnd <= limit) return { end: angleTagEnd, isTechnical: true };
 
   let cursor = start;
   let hasLeadingTechnicalPrefix = false;
@@ -388,7 +396,7 @@ function scanSingleCandidateToken(
 
   if (canStartTechnicalPrefix(text, start)) {
     hasLeadingTechnicalPrefix = true;
-    while (cursor < text.length) {
+    while (cursor < limit) {
       const ch = readCodePointAt(text, cursor);
       if (!isLtrTechnicalPrefixChar(ch)) break;
       cursor += ch.length;
@@ -401,10 +409,14 @@ function scanSingleCandidateToken(
   let bracketDepth = 0;
   let braceDepth = 0;
   let angleDepth = 0;
+  const openParens: number[] = [];
+  const openBrackets: number[] = [];
+  const openBraces: number[] = [];
+  const openAngles: number[] = [];
   let firstUnclosedBracketOffset = -1;
   let lastClosedBracketEnd = -1;
 
-  while (cursor < text.length) {
+  while (cursor < limit) {
     const ch = readCodePointAt(text, cursor);
     if (!ch || ch === "\n" || ch === "\r" || STRONG_RTL_CHAR_RE.test(ch)) break;
     const totalDepth = parenDepth + bracketDepth + braceDepth + angleDepth;
@@ -424,35 +436,40 @@ function scanSingleCandidateToken(
       continue;
     }
     if (ch === "(") {
-      if (!hasValidBracketClose(bracketMatches, cursor, text.length)) break;
+      if (!hasValidBracketClose(bracketMatches, cursor, limit)) break;
       if (totalDepth === 0) firstUnclosedBracketOffset = cursor;
+      openParens.push(cursor);
       parenDepth += 1;
       cursor += 1;
       continue;
     }
     if (ch === "[") {
-      if (!hasValidBracketClose(bracketMatches, cursor, text.length)) break;
+      if (!hasValidBracketClose(bracketMatches, cursor, limit)) break;
       if (totalDepth === 0) firstUnclosedBracketOffset = cursor;
+      openBrackets.push(cursor);
       bracketDepth += 1;
       cursor += 1;
       continue;
     }
     if (ch === "{") {
-      if (!hasValidBracketClose(bracketMatches, cursor, text.length)) break;
+      if (!hasValidBracketClose(bracketMatches, cursor, limit)) break;
       if (totalDepth === 0) firstUnclosedBracketOffset = cursor;
+      openBraces.push(cursor);
       braceDepth += 1;
       cursor += 1;
       continue;
     }
     if (ch === "<" && (sawStrongLtr || totalDepth > 0)) {
-      if (!hasValidBracketClose(bracketMatches, cursor, text.length)) break;
+      if (!hasValidBracketClose(bracketMatches, cursor, limit)) break;
       if (totalDepth === 0) firstUnclosedBracketOffset = cursor;
+      openAngles.push(cursor);
       angleDepth += 1;
       cursor += 1;
       continue;
     }
     if (ch === ")") {
       if (parenDepth === 0) break;
+      openParens.pop();
       parenDepth -= 1;
       cursor += 1;
       if (parenDepth + bracketDepth + braceDepth + angleDepth === 0) {
@@ -463,6 +480,7 @@ function scanSingleCandidateToken(
     }
     if (ch === "]") {
       if (bracketDepth === 0) break;
+      openBrackets.pop();
       bracketDepth -= 1;
       cursor += 1;
       if (parenDepth + bracketDepth + braceDepth + angleDepth === 0) {
@@ -473,6 +491,7 @@ function scanSingleCandidateToken(
     }
     if (ch === "}") {
       if (braceDepth === 0) break;
+      openBraces.pop();
       braceDepth -= 1;
       cursor += 1;
       if (parenDepth + bracketDepth + braceDepth + angleDepth === 0) {
@@ -483,6 +502,7 @@ function scanSingleCandidateToken(
     }
     if (ch === ">") {
       if (angleDepth === 0) break;
+      openAngles.pop();
       angleDepth -= 1;
       cursor += 1;
       if (parenDepth + bracketDepth + braceDepth + angleDepth === 0) {
@@ -495,13 +515,13 @@ function scanSingleCandidateToken(
       cursor += ch.length;
       continue;
     }
-    if (ch === "-" && text[cursor + 1] === "-") {
+    if (ch === "-" && cursor + 1 < limit && text[cursor + 1] === "-") {
       hasTechnicalSymbol = true;
-      while (text[cursor] === "-") cursor += 1;
+      while (cursor < limit && text[cursor] === "-") cursor += 1;
       continue;
     }
     if (ch === "/") {
-      const next = readCodePointAt(text, cursor + 1);
+      const next = cursor + 1 < limit ? readCodePointAt(text, cursor + 1) : "";
       if (isLtrContinuationTarget(next)) {
         cursor += 1;
         continue;
@@ -512,7 +532,7 @@ function scanSingleCandidateToken(
       break;
     }
     if (isInternalLtrConnector(ch)) {
-      const next = readCodePointAt(text, cursor + ch.length);
+      const next = cursor + ch.length < limit ? readCodePointAt(text, cursor + ch.length) : "";
       if (isLtrContinuationTarget(next)) {
         cursor += ch.length;
         continue;
@@ -522,6 +542,12 @@ function scanSingleCandidateToken(
   }
 
   if (parenDepth + bracketDepth + braceDepth + angleDepth > 0 && firstUnclosedBracketOffset >= start) {
+    // Any opener still unclosed at this rewind boundary (e.g. blocked by an interleaved closer
+    // whose matching opener preceded this token) will also fail for all later tokens.
+    for (const pos of openParens) bracketMatches.invalidTokenOpen[pos] = 1;
+    for (const pos of openBrackets) bracketMatches.invalidTokenOpen[pos] = 1;
+    for (const pos of openBraces) bracketMatches.invalidTokenOpen[pos] = 1;
+    for (const pos of openAngles) bracketMatches.invalidTokenOpen[pos] = 1;
     cursor = firstUnclosedBracketOffset;
   }
   if (!sawStrongLtr || cursor <= start) return { end: start, isTechnical: false };
