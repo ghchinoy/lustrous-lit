@@ -235,8 +235,6 @@ export class LustrousScrollableBox extends LustrousBox {
   private readonly stickySources = new Set<Element>();
   private hasSlottedStickyStart = false;
   private ro?: ResizeObserver;
-  private scrollsY = false;
-  private scrollsX = false;
   private scrollRaf = 0;
   private lastYs = Number.NaN;
   private lastYe = Number.NaN;
@@ -399,13 +397,13 @@ export class LustrousScrollableBox extends LustrousBox {
     if (!v?.style) return;
     this.syncStickyStartState();
     const style = getComputedStyle(v);
-    this.scrollsY = style.overflowY === "auto" || style.overflowY === "scroll";
-    this.scrollsX = style.overflowX === "auto" || style.overflowX === "scroll";
+    const scrollsY = style.overflowY === "auto" || style.overflowY === "scroll";
+    const scrollsX = style.overflowX === "auto" || style.overflowX === "scroll";
     const threshold = this.edgeThreshold;
     const maxY = v.scrollHeight - v.clientHeight;
     const maxX = v.scrollWidth - v.clientWidth;
-    this.canScrollY = this.scrollsY && maxY > threshold;
-    this.canScrollX = this.scrollsX && maxX > threshold;
+    this.canScrollY = scrollsY && maxY > threshold;
+    this.canScrollX = scrollsX && maxX > threshold;
     this.updateScrimOffsets(v, threshold, maxY, maxX);
   }
 
