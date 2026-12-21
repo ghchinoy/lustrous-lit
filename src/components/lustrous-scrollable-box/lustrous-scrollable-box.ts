@@ -113,6 +113,9 @@ export class LustrousScrollableBox extends LustrousBox {
       :host([focus-ring]:not([focus-ring="false"]):not([focus-ring="inset"]):state(viewport-focus-visible)) {
         outline-offset: var(--lustrous-focus-ring-offset);
       }
+      :host(:is([background="code"], [background="surface-inverted"])[focus-ring]:not([focus-ring="false"]):not([focus-ring="inset"]):state(viewport-focus-visible)) {
+        outline-color: var(--lustrous-color-on-surface);
+      }
       :host([focus-ring="false"]:state(viewport-focus-visible)) {
         outline: none;
       }
@@ -157,7 +160,8 @@ export class LustrousScrollableBox extends LustrousBox {
         .viewport {
           scrollbar-color: auto;
         }
-        :host(:not([focus-ring="false"]):state(viewport-focus-visible)) {
+        :host(:not([focus-ring="false"]):state(viewport-focus-visible)),
+        :host(:is([background="code"], [background="surface-inverted"])[focus-ring]:not([focus-ring="false"]):not([focus-ring="inset"]):state(viewport-focus-visible)) {
           outline-color: Highlight;
         }
       }
