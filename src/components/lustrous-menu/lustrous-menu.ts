@@ -9,6 +9,7 @@ import {
   type FloatingCollisionAvoidance,
   type FloatingSide,
 } from "../../internal/floating.js";
+import { HOVER_BRIDGE_MS, HoverIntentController } from "../../internal/hover-intent.js";
 import { expandInCss } from "../../internal/motion.js";
 import { setHostVar, toCss } from "../../internal/style-gen.js";
 import { sanitizeHref } from "../../internal/url.js";
@@ -917,14 +918,32 @@ export class LustrousMenu extends LustrousElement {
   /** Delay before a hover-opened menu closes after the pointer leaves, ms. @default 0 */
   @property({ type: Number, attribute: "hover-close-delay" }) hoverCloseDelay = 0;
 
-  /** Grace period for the pointer to cross the gap between trigger and menu, ms. */
-  private static readonly HOVER_BRIDGE = 150;
   private openedByHover = false;
   /** Absorbs the first pointer click on a hover-opened menu while preserving hover-dismiss on leave. */
   private hoverAbsorbClick = false;
   private hoverAbsorbClickOnDismiss = false;
-  private hoverTimer?: ReturnType<typeof setTimeout>;
   private hoverDismissedAt = Number.NEGATIVE_INFINITY;
+  private itemTipCloseTimer?: ReturnType<typeof setTimeout>;
+  private pointerOverItemTip = false;
+  private readonly hoverIntent = new HoverIntentController(this, {
+    openDelay: () => this.hoverOpenDelay,
+    closeDelay: () => this.hoverCloseDelay,
+    canOpen: () =>
+      this.openOnHover && !this.open && !(this.trigger as HTMLElement & { disabled?: boolean })?.disabled,
+    canClose: () => this.open && this.openedByHover,
+    isFocusInside: () => this.isFocusInsideMenu(),
+    onOpen: (e) => {
+      this.openedByHover = true;
+      this.hoverAbsorbClick = true;
+      if (!this.requestOpenChange(true, "trigger-hover", e)) {
+        this.openedByHover = false;
+        this.hoverAbsorbClick = false;
+      }
+    },
+    onClose: (e) => {
+      this.requestOpenChange(false, "trigger-hover", e);
+    },
+  });
 
   @query(".menu[data-path='root']") private root!: HTMLDivElement;
   @query("lustrous-tooltip.item-tip") private itemTip?: LustrousTooltip;
@@ -1018,7 +1037,7 @@ export class LustrousMenu extends LustrousElement {
     }
     this.cancelInitialFocusFrame();
     this.mobileSubGen++;
-    clearTimeout(this.hoverTimer);
+    clearTimeout(this.itemTipCloseTimer);
     this.hideItemTooltip();
     this.stopScopeObserver();
     this.bindTrigger(undefined);
@@ -1122,6 +1141,11 @@ export class LustrousMenu extends LustrousElement {
       if (panel && composedContains(panel, node)) return true;
     }
     return false;
+  }
+
+  private isFocusInsideMenu(): boolean {
+    const active = this.getDeepActiveElement();
+    return active !== null && (this.isInsideMenuTree(active) || this.isInsideCompanion(active));
   }
 
   private isInsideCompanion(node: Node | null, event?: Event): boolean {
@@ -1396,7 +1420,7 @@ export class LustrousMenu extends LustrousElement {
     if ((this.trigger as HTMLElement & { disabled?: boolean })?.disabled) return;
     const isKeyboardClick = e.detail === 0;
     this.keyboardModality = isKeyboardClick;
-    clearTimeout(this.hoverTimer);
+    this.hoverIntent.cancel();
     if (this.open && this.hoverAbsorbClick && !isKeyboardClick) {
       // First pointer click on a hover-opened menu keeps it open while preserving hover-dismiss on leave.
       this.hoverAbsorbClick = false;
@@ -1422,29 +1446,24 @@ export class LustrousMenu extends LustrousElement {
   };
 
   private onHoverEnter = (e: PointerEvent): void => {
-    clearTimeout(this.hoverTimer);
-    if (!this.openOnHover || this.open || (this.trigger as HTMLElement & { disabled?: boolean })?.disabled) return;
-    this.hoverTimer = setTimeout(() => {
-      this.openedByHover = true;
-      this.hoverAbsorbClick = true;
-      if (!this.requestOpenChange(true, "trigger-hover", e)) {
-        this.openedByHover = false;
-        this.hoverAbsorbClick = false;
-      }
-    }, this.hoverOpenDelay);
+    this.hoverIntent.onTriggerEnter(e);
   };
 
   private onHoverLeave = (e: PointerEvent): void => {
-    clearTimeout(this.hoverTimer);
-    if (!this.open || !this.openedByHover) return;
-    this.hoverTimer = setTimeout(() => {
-      this.requestOpenChange(false, "trigger-hover", e);
-    }, this.hoverCloseDelay + LustrousMenu.HOVER_BRIDGE);
+    this.hoverIntent.onTriggerLeave(e);
   };
 
   /** Entering the menu (or a descendant submenu) cancels a pending hover close. */
   private onPanelEnter = (): void => {
-    if (this.openedByHover) clearTimeout(this.hoverTimer);
+    this.hoverIntent.onSurfaceEnter();
+  };
+
+  private onPanelLeave = (e: PointerEvent): void => {
+    this.hoverIntent.onSurfaceLeave(e);
+  };
+
+  private onPanelFocusIn = (): void => {
+    this.hoverIntent.notifyFocusIn();
   };
 
   private onTriggerKeydown = (e: KeyboardEvent): void => {
@@ -1465,20 +1484,18 @@ export class LustrousMenu extends LustrousElement {
 
   private onDocumentKeydown = (e: KeyboardEvent): void => {
     if (!this.open || e.key !== "Escape" || e.defaultPrevented) return;
+    if (!this.shortcutScope.canHandleEscape(e)) return;
+    e.preventDefault();
     if (this.openSubs.size > 0) {
       const deepest = [...this.openSubs].sort((a, b) => b.split("/").length - a.split("/").length || b.length - a.length)[0];
       if (deepest) {
-        e.preventDefault();
         this.closeSub(deepest, false);
         return;
       }
     }
-    if (this.shortcutScope.canHandleEscape(e)) {
-      e.preventDefault();
-      const deepActive = this.getDeepActiveElement();
-      const focusInCompanion = deepActive !== null && this.isInsideCompanion(deepActive);
-      this.closeAll(focusInCompanion, false, "escape-key", e);
-    }
+    const deepActive = this.getDeepActiveElement();
+    const focusInCompanion = deepActive !== null && this.isInsideCompanion(deepActive);
+    this.closeAll(focusInCompanion, false, "escape-key", e);
   };
 
   /** Bridges trap-free Tab / Shift+Tab traversal between the menu and its companion container. */
@@ -1543,6 +1560,8 @@ export class LustrousMenu extends LustrousElement {
   };
 
   private showItemTooltip(item: InteractiveItem, el: HTMLElement, fromFocus = false): void {
+    clearTimeout(this.itemTipCloseTimer);
+    this.itemTipCloseTimer = undefined;
     if (item.tooltip) {
       if (fromFocus && !this.keyboardModality) return;
       this.itemTipAnchor = el;
@@ -1563,7 +1582,21 @@ export class LustrousMenu extends LustrousElement {
     }
   }
 
+  private scheduleHideItemTooltip(): void {
+    clearTimeout(this.itemTipCloseTimer);
+    this.itemTipCloseTimer = setTimeout(() => {
+      this.itemTipCloseTimer = undefined;
+      if (this.pointerOverItemTip) return;
+      const active = this.getDeepActiveElement();
+      if (this.keyboardModality && this.itemTipAnchor && active === this.itemTipAnchor) return;
+      this.hideItemTooltip();
+    }, HOVER_BRIDGE_MS);
+  }
+
   private hideItemTooltip(): void {
+    clearTimeout(this.itemTipCloseTimer);
+    this.itemTipCloseTimer = undefined;
+    this.pointerOverItemTip = false;
     this.itemTipOpen = false;
     this.itemTipAnchor = null;
     if (this.itemTip) {
@@ -1574,7 +1607,9 @@ export class LustrousMenu extends LustrousElement {
 
   private enabledItems(menu: Element): HTMLElement[] {
     return [...menu.querySelectorAll<HTMLElement>(".item")].filter(
-      (el) => el.closest(".menu") === menu && el.getAttribute("aria-disabled") !== "true",
+      (el) =>
+        el.closest(".menu") === menu &&
+        (el.getAttribute("aria-disabled") !== "true" || el.hasAttribute("data-has-tooltip")),
     );
   }
 
@@ -1932,7 +1967,7 @@ export class LustrousMenu extends LustrousElement {
         }
         return;
       case "Escape":
-        if (!isSub && !this.shortcutScope.canHandleEscape(e)) return;
+        if (!this.shortcutScope.canHandleEscape(e)) return;
         e.preventDefault();
         if (isSub) this.closeSub(menu.dataset.path!, true);
         else this.closeAll(true, false, "escape-key", e);
@@ -1979,11 +2014,11 @@ export class LustrousMenu extends LustrousElement {
         return;
       }
       default:
-        if (e.key === openKey && item?.dataset.mobileSub) {
+        if (e.key === openKey && item?.dataset.mobileSub && item.getAttribute("aria-disabled") !== "true") {
           e.preventDefault();
           const depth = item.dataset.mobileDepth !== undefined ? Number(item.dataset.mobileDepth) : undefined;
           this.openMobileSub(item.dataset.mobileSub, depth);
-        } else if (e.key === openKey && item?.dataset.sub) {
+        } else if (e.key === openKey && item?.dataset.sub && item.getAttribute("aria-disabled") !== "true") {
           e.preventDefault();
           this.openSub(item.dataset.sub, item, true);
         } else if (e.key === closeKey && !isSub && this.resolveMobileState().activeSubmenu) {
@@ -2232,15 +2267,28 @@ export class LustrousMenu extends LustrousElement {
   }
 
   private onItemLeave(): void {
-    this.hideItemTooltip();
+    this.scheduleHideItemTooltip();
   }
+
+  private onItemTipEnter = (): void => {
+    this.pointerOverItemTip = true;
+    clearTimeout(this.itemTipCloseTimer);
+    this.itemTipCloseTimer = undefined;
+    this.hoverIntent.onSurfaceEnter();
+  };
+
+  private onItemTipLeave = (e: PointerEvent): void => {
+    this.pointerOverItemTip = false;
+    this.scheduleHideItemTooltip();
+    this.hoverIntent.onSurfaceLeave(e);
+  };
 
   private onItemFocus(item: InteractiveItem, el: HTMLElement): void {
     this.showItemTooltip(item, el, true);
   }
 
   private onItemBlur(el: HTMLElement): void {
-    if (!el.matches(":hover")) this.hideItemTooltip();
+    if (!el.matches(":hover") && !this.pointerOverItemTip) this.hideItemTooltip();
   }
 
   private renderContent(item: InteractiveItem, lead: unknown, trail: unknown, nudge = false): TemplateResult {
@@ -2286,7 +2334,9 @@ export class LustrousMenu extends LustrousElement {
       </div>`;
     }
 
-    const tabIdx = !item.disabled && !roving.assigned ? ((roving.assigned = true), "0") : "-1";
+    const hasTooltip = Boolean(item.tooltip?.trim());
+    const focusable = !item.disabled || hasTooltip;
+    const tabIdx = focusable && !roving.assigned ? ((roving.assigned = true), "0") : "-1";
     const bgAttr = item.background && item.background !== "none" ? item.background : undefined;
     const icon = item.icon ? renderIcon(item.icon, "s") : nothing;
     const trailIcon = !item.trailingIcon
@@ -2310,6 +2360,7 @@ export class LustrousMenu extends LustrousElement {
       part="item"
       class="item ${cls}"
       data-bg=${ifDefined(bgAttr)}
+      data-has-tooltip=${hasTooltip ? "" : nothing}
       role=${role}
       tabindex=${tabIdx}
       aria-label=${ifDefined(item.ariaLabel)}
@@ -2337,6 +2388,7 @@ export class LustrousMenu extends LustrousElement {
           part="item"
           class="item ${isActive ? (bgAttr ? "selected-bg" : "selected") : ""}"
           data-bg=${ifDefined(bgAttr)}
+          data-has-tooltip=${hasTooltip ? "" : nothing}
           role="menuitem"
           tabindex=${tabIdx}
           href=${ifDefined(item.disabled ? undefined : sanitizeHref(item.href))}
@@ -2391,6 +2443,7 @@ export class LustrousMenu extends LustrousElement {
             part="item"
             class="item"
             data-bg=${ifDefined(bgAttr)}
+            data-has-tooltip=${hasTooltip ? "" : nothing}
             data-mobile-sub=${subKey}
             data-mobile-depth=${mobileDepth}
             role="menuitem"
@@ -2414,6 +2467,7 @@ export class LustrousMenu extends LustrousElement {
             part="item"
             class="item ${isOpen ? "sub-open" : ""}"
             data-bg=${ifDefined(bgAttr)}
+            data-has-tooltip=${hasTooltip ? "" : nothing}
             role="menuitem"
             tabindex=${tabIdx}
             data-sub=${path}
@@ -2514,11 +2568,12 @@ export class LustrousMenu extends LustrousElement {
       popover="manual"
       aria-label=${label || nothing}
       @keydown=${this.onMenuKeydown}
+      @focusin=${isRoot ? this.onPanelFocusIn : nothing}
       @focusout=${isRoot ? this.onMenuFocusOut : nothing}
       @beforetoggle=${this.onPanelBeforeToggle}
       @toggle=${this.onPanelToggle}
       @pointerenter=${isRoot ? this.onPanelEnter : nothing}
-      @pointerleave=${isRoot ? this.onHoverLeave : nothing}
+      @pointerleave=${isRoot ? this.onPanelLeave : nothing}
     >
       ${backHeader}
       ${chunks}
@@ -2570,7 +2625,7 @@ export class LustrousMenu extends LustrousElement {
       this.cancelInitialFocusFrame();
       this.openedByHover = false;
       this.hoverAbsorbClick = false;
-      clearTimeout(this.hoverTimer);
+      this.hoverIntent.reset();
       this.hideItemTooltip();
       this.stopScopeObserver();
       this.stopOpenListeners();
@@ -2645,7 +2700,12 @@ export class LustrousMenu extends LustrousElement {
         side=${this.itemTipSide}
         .anchor=${this.itemTipAnchor}
         .open=${this.itemTipOpen}
-        @lustrous-toggle=${(e: Event) => e.stopPropagation()}
+        @pointerenter=${this.onItemTipEnter}
+        @pointerleave=${this.onItemTipLeave}
+        @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
+          e.stopPropagation();
+          if (!e.detail.open) this.itemTipOpen = false;
+        }}
       ></lustrous-tooltip>`;
   }
 }

@@ -1250,4 +1250,131 @@ describe("lustrous-menu", () => {
     expect(forcedColorsCss).toMatch(/\.menu\.glass[^}]*border:\s*1px solid canvastext/);
     expect(forcedColorsCss).toMatch(/\.menu\.glass[^}]*backdrop-filter:\s*none/);
   });
+
+  it("keeps open-on-hover menu open on pointerleave while keyboard focus is inside and closes on focus-out or Escape", async () => {
+    await setViewport(1200, 800);
+    const wrap = await fixture<HTMLElement>(`
+      <div style="padding: 80px; display: flex; gap: 200px">
+        <lustrous-menu id="hover-menu" open-on-hover hover-open-delay="0" hover-close-delay="0">
+          <button slot="trigger" id="trig">Hover menu</button>
+        </lustrous-menu>
+        <button id="outside">Outside</button>
+      </div>
+    `);
+    const menu = wrap.querySelector<LustrousMenu>("#hover-menu")!;
+    const trig = wrap.querySelector<HTMLButtonElement>("#trig")!;
+    const outside = wrap.querySelector<HTMLButtonElement>("#outside")!;
+    menu.items = [
+      { type: "action", label: "First" },
+      { type: "action", label: "Second" },
+    ];
+    await menu.updateComplete;
+
+    await userEvent.hover(trig);
+    await expect.poll(() => menu.open).toBe(true);
+
+    // Focus an item inside the menu and move the pointer away.
+    const firstItem = root(menu).querySelector<HTMLElement>(".item")!;
+    firstItem.focus();
+    await userEvent.hover(outside);
+    await new Promise((r) => setTimeout(r, 250));
+    expect(menu.open).toBe(true);
+
+    // Moving focus outside closes the menu.
+    outside.focus();
+    await expect.poll(() => menu.open).toBe(false);
+
+    // Reopen on hover, focus inside, leave pointer, then press Escape.
+    await userEvent.hover(trig);
+    await expect.poll(() => menu.open).toBe(true);
+    root(menu).querySelector<HTMLElement>(".item")!.focus();
+    await userEvent.hover(outside);
+    await new Promise((r) => setTimeout(r, 250));
+    expect(menu.open).toBe(true);
+
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => menu.open).toBe(false);
+  });
+
+  it("allows keyboard focus on disabled items with item.tooltip, exposes aria-description, blocks activation, skips disabled items without tooltip, and dismisses item tooltip before menu on Escape", async () => {
+    await setViewport(1200, 800);
+    const { el, trigger } = await make([
+      { type: "action", id: "first", label: "First" },
+      { type: "action", id: "disabled-no-tip", label: "Disabled plain", disabled: true },
+      { type: "action", id: "disabled-with-tip", label: "Offline export", disabled: true, tooltip: "Reconnect to export" },
+      { type: "action", id: "last", label: "Last" },
+    ]);
+    const onSelect = vi.fn();
+    el.addEventListener("lustrous-select", onSelect);
+
+    trigger.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+
+    const items = [...root(el).querySelectorAll<HTMLElement>(".item")];
+    const [first, disabledPlain, disabledWithTip, last] = items;
+    expect(el.shadowRoot!.activeElement).toBe(first);
+
+    // ArrowDown skips disabled item without tooltip and lands on disabled item with tooltip.
+    await userEvent.keyboard("{ArrowDown}");
+    await el.updateComplete;
+    expect(el.shadowRoot!.activeElement).toBe(disabledWithTip);
+    expect(disabledPlain!.tabIndex).toBe(-1);
+    expect(disabledWithTip!.getAttribute("aria-disabled")).toBe("true");
+
+    // Focusing the disabled item with tooltip opens its tooltip and sets aria-description.
+    const tip = el.shadowRoot!.querySelector<HTMLElement & { open: boolean; content: string }>("lustrous-tooltip.item-tip")!;
+    await expect.poll(() => tip.open).toBe(true);
+    expect(tip.content).toBe("Reconnect to export");
+    await expect.poll(() => disabledWithTip!.getAttribute("aria-description")).toBe("Reconnect to export");
+
+    // Enter, Space, and click remain inert on disabled items and do not fire lustrous-select.
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard(" ");
+    disabledWithTip!.click();
+    await el.updateComplete;
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(el.open).toBe(true);
+
+    // First Escape closes only the item tooltip and leaves the menu open.
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => tip.open).toBe(false);
+    expect(el.open).toBe(true);
+    await expect.poll(() => disabledWithTip!.hasAttribute("aria-description")).toBe(false);
+
+    // ArrowDown continues to the last enabled item.
+    await userEvent.keyboard("{ArrowDown}");
+    expect(el.shadowRoot!.activeElement).toBe(last);
+
+    // Second Escape closes the menu.
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => el.open).toBe(false);
+  });
+
+  it("keeps item tooltip open when pointer travels from item onto tooltip bubble and back onto item", async () => {
+    await setViewport(1200, 800);
+    const { el, trigger } = await make([
+      { type: "action", id: "export", label: "Offline export", disabled: true, tooltip: "Reconnect to export" },
+    ]);
+    await userEvent.click(trigger);
+    await expect.poll(() => el.open).toBe(true);
+
+    const item = root(el).querySelector<HTMLElement>(".item")!;
+    const tip = el.shadowRoot!.querySelector<HTMLElement & { open: boolean }>("lustrous-tooltip.item-tip")!;
+    const bubble = tip.querySelector<HTMLElement>('[slot="bubble"]')!;
+
+    await userEvent.hover(item);
+    await expect.poll(() => tip.open).toBe(true);
+    bubble.getAnimations().forEach((a) => a.finish());
+
+    await userEvent.hover(bubble);
+    await new Promise((r) => setTimeout(r, 200));
+    expect(tip.open).toBe(true);
+
+    // Return pointer from bubble back to the same menu item -> tooltip stays open.
+    await userEvent.hover(item);
+    await new Promise((r) => setTimeout(r, 250));
+    expect(tip.open).toBe(true);
+  });
 });
