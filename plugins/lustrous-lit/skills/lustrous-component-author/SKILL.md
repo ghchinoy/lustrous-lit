@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires Lit 3 (^3.0.0) and TypeScript 5+.
 metadata:
   author: ghchinoy
-  version: "0.3.1"
+  version: "0.4.0"
 ---
 
 # Authoring Lustrous Custom Elements (`lustrous-component-author`)

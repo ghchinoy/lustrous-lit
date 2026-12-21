@@ -8,6 +8,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-20
+
+_Subpath component imports (`@ghchinoy/lustrous-lit/components/*`) now register only each component's built-in internal icons; register app-level icons via `@ghchinoy/lustrous-lit/icons` or `@ghchinoy/lustrous-lit/icons/all` (root `@ghchinoy/lustrous-lit` continues to register all 303 core icons automatically)._
+
+### Added
+
+- **Tree-shakeable icon modules & side-effect-free runtime (`@ghchinoy/lustrous-lit/icons`, `/icons/*`, `/icons/runtime`, `/icons/all`) ([#8]):** Split all 303 core icons and 24 filled overrides into individual `/* @__PURE__ */` modules (`defineLustrousIcon()`), cutting ~58 KiB of unused inline SVG code from lightweight subpath component bundles while preserving synchronous `@lit-labs/ssr` rendering and `LustrousCustomIconMap` augmentation.
+- **Derived `--lustrous-focus-ring-color` token (`src/theme/theme.ts`) ([#5]):** Added theme-scoped `--lustrous-focus-ring-color` (default `var(--lustrous-color-on-surface)`) across light, dark, system, and nested `[data-theme]` scopes, wired into `lustrousFocusRing` and synced into `plugins/lustrous-lit` (`catalog.json` & `rules-data.json`).
+- **Shared `HoverIntentController` & `AriaDescriptionBinder` (`src/internal/hover-intent.ts`, `src/internal/a11y.ts`) ([#7]):** Added reusable Lit reactive hover-intent coordination (`150ms` hover bridge, pointer/focus persistence) and non-clobbering `aria-describedby` / `aria-description` wiring across `<lustrous-tooltip>`, `<lustrous-popover>`, and `<lustrous-menu>`.
+- **Offline font-subsetting script (`scripts/process-fonts.py`) ([#9]):** Added a reproducible `fontTools` CLI for clamping variable axes, splitting `latin` / `latin-ext` subsets with zero codepoint loss, and inspecting WOFF2 tables (`--inspect`).
+
+### Changed
+
+- **Breaking (subpath icon registration) ([#8]):** Importing `@ghchinoy/lustrous-lit/components/<tag>` (including `components/lustrous-icon`) no longer bundles the full 303-icon catalog—each component registers only its own built-in internal icons. Applications using subpath imports should register the icons they pass to `icon="..."` / `<lustrous-icon name="...">` before importing components via `registerLustrousIcons({ ... })` from `@ghchinoy/lustrous-lit/icons` or import `@ghchinoy/lustrous-lit/icons/all`.
+- **Performance (fonts): split `unicode-range` subsets & clamped Google Sans Flex axes ([#9]):** Split bundled OFL-1.1 WOFF2 fonts into on-demand `latin` and `latin-ext` (including Latin Extended Additional / Vietnamese) subsets and clamped **Google Sans Flex** variable axes to the active design-system envelope (`wght` `400–700`, `wdth` `98–100`, `ROND` `0–25`, `opsz` `8–44`), reducing initial Latin-only WOFF2 transfer by **63.4%** (`425 KiB → 156 KiB`).
+- **Performance (`<lustrous-scrollable-box>`): coalesced & clamped scroll scrim updates ([#3]):** Split `measure()` from lightweight `requestAnimationFrame`-coalesced scrim offset updates, eliminating `getComputedStyle()` calls and CSS custom property writes during mid-list scrolling and when `scrim="none"`.
+- **Default visible focus rings & WCAG 2.2 SC 2.4.7 / 1.4.11 contrast ([#5]):** Enabled inset focus rings by default on overflowing `<lustrous-scrollable-box>` elements (`focus-ring="outset"` / `"false"` still supported), added 2px inset focus outlines on focused read-only `<lustrous-text-input>` / `<lustrous-text-area>`, unclipped inset focus rings on `<lustrous-code-block>` `<pre>`, and calibrated outset vs. inset/descendant focus-ring contrast on `background="code"` and `background="surface-inverted"` across `<lustrous-box>`, `<lustrous-pressable>`, and `<lustrous-scrollable-box>`.
+- **Documentation & Agent Skills (`plugins/lustrous-lit`):** Updated `README.md`, `docs/authoring-components.md`, `docs/theming.md`, component READMEs, and the `lustrous-lit`, `lustrous-component-author`, and `lustrous-reviewer` skills and starter templates for tree-shakeable icons, SSR hydration ordering, font subsets, `--lustrous-focus-ring-color`, and `href` sanitization.
+
+### Fixed
+
+- **WCAG 2.2 SC 1.4.13 / 4.1.2 overlay accessibility ([#7]):** Made `<lustrous-tooltip>` bubbles hoverable (`pointer-events: auto`) with hover-bridge persistence and capture-phase scoped `Escape` dismissal; kept hover-opened `<lustrous-popover>` and `<lustrous-menu>` open while keyboard focus is inside; made disabled `<lustrous-menu>` items with `item.tooltip` keyboard-focusable (`aria-disabled="true"`) while keeping activation inert; and prevented anchored tooltips from self-closing when the pointer returns to their anchor.
+- **BiDi linear-time bracket precomputation (`src/internal/bidi.ts`) ([#2]):** Fixed O(N²) worst-case scanning (CWE-407) on repeated unclosed and interleaved brackets in `findTechnicalLtrRanges()` / `renderIsolatedTechnicalTokens()` via O(N) segment bracket precomputation and rewind invalidation.
+
+### Security
+
+- **Anchor `href` URL sanitization (`src/internal/url.ts`) ([#4]):** Added SSR-safe `sanitizeHref()` across all 7 Shadow DOM `<a href>` sinks (`<lustrous-link>`, `<lustrous-button>` / icon buttons, `<lustrous-pressable>`, `<lustrous-list-item>`, `<lustrous-menu>`, `<lustrous-sidebar-header>`, and `<lustrous-sidebar-item>`), stripping ASCII control characters and allowing relative URLs plus `http:`, `https:`, `mailto:`, `tel:`, and `blob:` while omitting `href` for `javascript:`, `vbscript:`, `data:`, and protocol-relative `//` URLs.
+- **Font `baseUrl` validation & CSS string escaping (`src/theme/fonts.ts`) ([#6], [#9]):** Hardened `installLustrousFonts()` against CSS injection (CWE-116) by parsing `baseUrl` with `URL`, rejecting raw control characters and non-`http:`/`https:` caller schemes, and escaping `\` / `"` inside `@font-face` `url("...")` while keeping default module-relative bundled fonts working on non-HTTP origins.
+
 ## [0.3.1] - 2026-12-17
 
 ### Fixed
@@ -114,8 +143,17 @@ _Initial release._
 - **Icons & Scoped Keyboard Shortcuts:** `<lustrous-icon>`, `<lustrous-chevron-icon>`, `renderIcon()`, `registerLustrousIcons()` with 137 core 24×24 stroke icons, plus `<lustrous-kbd>`, `<lustrous-keyboard-shortcuts-modal>`, `ShortcutManager`, and shortcut reactive controllers.
 - **Reference App, Agent Skill & Verification Suite:** **Meridian Studio** (`examples/app`), `.agents/skills/lustrous-lit/SKILL.md`, `custom-elements.json`, Storybook 10 docs, `@lit-labs/ssr` render + hydration checks, Vitest cross-browser unit suites (`chromium`, `firefox`, `webkit`), Playwright visual baselines (`light`, `dark`, `forced-colors`), and `axe-core` WCAG 2.1 AA audits.
 
-[Unreleased]: https://github.com/ghchinoy/lustrous-lit/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/ghchinoy/lustrous-lit/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.3.0...v0.3.1
+[#2]: https://github.com/ghchinoy/lustrous-lit/pull/2
+[#3]: https://github.com/ghchinoy/lustrous-lit/pull/3
+[#4]: https://github.com/ghchinoy/lustrous-lit/pull/4
+[#5]: https://github.com/ghchinoy/lustrous-lit/pull/5
+[#6]: https://github.com/ghchinoy/lustrous-lit/pull/6
+[#7]: https://github.com/ghchinoy/lustrous-lit/pull/7
+[#8]: https://github.com/ghchinoy/lustrous-lit/pull/8
+[#9]: https://github.com/ghchinoy/lustrous-lit/pull/9
 [0.3.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ghchinoy/lustrous-lit/releases/tag/v0.1.0

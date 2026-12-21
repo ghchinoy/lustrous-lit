@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Works with Lit 3, plain HTML, React 19, Vue 3, Angular, Svelte 5, and @lit-labs/ssr. Lookup script requires Node.js >= 22.23.4.
 metadata:
   author: ghchinoy
-  version: "0.3.1"
+  version: "0.4.0"
 ---
 
 # Lustrous Design System (`@ghchinoy/lustrous-lit`)
