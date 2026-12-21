@@ -31622,6 +31622,35 @@
               "privacy": "private"
             },
             {
+              "kind": "field",
+              "name": "scrollRaf",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "lastYs",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "lastYe",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "lastXs",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "lastXe",
+              "privacy": "private"
+            },
+            {
               "kind": "method",
               "name": "setViewportFocusVisible",
               "privacy": "private",
@@ -31725,6 +31754,24 @@
               }
             },
             {
+              "kind": "field",
+              "name": "maxScrimSize",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "edgeThreshold",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "readonly": true
+            },
+            {
               "kind": "method",
               "name": "onScroll",
               "privacy": "private"
@@ -31733,6 +31780,40 @@
               "kind": "method",
               "name": "measure",
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "updateScrimOffsets",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "v",
+                  "default": "this.viewport"
+                },
+                {
+                  "name": "threshold",
+                  "default": "this.edgeThreshold"
+                },
+                {
+                  "name": "maxY",
+                  "optional": true,
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "maxX",
+                  "optional": true,
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
             },
             {
               "kind": "field",

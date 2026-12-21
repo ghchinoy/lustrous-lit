@@ -235,6 +235,11 @@ export class LustrousScrollableBox extends LustrousBox {
   private readonly stickySources = new Set<Element>();
   private hasSlottedStickyStart = false;
   private ro?: ResizeObserver;
+  private scrollRaf = 0;
+  private lastYs = Number.NaN;
+  private lastYe = Number.NaN;
+  private lastXs = Number.NaN;
+  private lastXe = Number.NaN;
 
   private setViewportFocusVisible(active: boolean): void {
     const states = this.internals?.states;
@@ -319,6 +324,10 @@ export class LustrousScrollableBox extends LustrousBox {
     this.removeEventListener(LUSTROUS_STICKY_START_EVENT, this.onStickyStartChange);
     this.setViewportFocusVisible(false);
     this.ro?.disconnect();
+    if (this.scrollRaf) {
+      cancelAnimationFrame(this.scrollRaf);
+      this.scrollRaf = 0;
+    }
   }
 
   protected override firstUpdated(changed: PropertyValues): void {
@@ -346,35 +355,86 @@ export class LustrousScrollableBox extends LustrousBox {
       changed.has("overflow") ||
       changed.has("overflowX") ||
       changed.has("overflowY") ||
-      changed.has("overflowEdgeThreshold")
+      changed.has("overflowEdgeThreshold") ||
+      changed.has("scrim") ||
+      changed.has("scrimSize") ||
+      changed.has("mobileScrimSize")
     ) {
       this.measure();
     }
   }
 
+  private get maxScrimSize(): number {
+    const desktopPx = Number.isFinite(this.scrimSize) ? Math.max(0, this.scrimSize) : 36;
+    const mobilePx =
+      this.mobileScrimSize !== undefined && Number.isFinite(this.mobileScrimSize)
+        ? Math.max(0, this.mobileScrimSize)
+        : 0;
+    return Math.max(desktopPx, mobilePx);
+  }
+
+  private get edgeThreshold(): number {
+    return Math.max(0, Number.isFinite(this.overflowEdgeThreshold) ? this.overflowEdgeThreshold : 2);
+  }
+
   private onScroll() {
-    this.measure();
+    if (this.stickySources.size > 0) this.syncStickyStartState();
+    if (this.isConnected && this.scrimMode !== "none" && !this.scrollRaf) {
+      this.scrollRaf = requestAnimationFrame(() => {
+        this.scrollRaf = 0;
+        this.updateScrimOffsets();
+      });
+    }
     this.dispatchEvent(new Event("scroll"));
   }
 
   private measure() {
+    if (this.scrollRaf) {
+      cancelAnimationFrame(this.scrollRaf);
+      this.scrollRaf = 0;
+    }
     const v = this.viewport;
     if (!v?.style) return;
     this.syncStickyStartState();
     const style = getComputedStyle(v);
     const scrollsY = style.overflowY === "auto" || style.overflowY === "scroll";
     const scrollsX = style.overflowX === "auto" || style.overflowX === "scroll";
-    const threshold = Math.max(0, Number.isFinite(this.overflowEdgeThreshold) ? this.overflowEdgeThreshold : 2);
+    const threshold = this.edgeThreshold;
     const maxY = v.scrollHeight - v.clientHeight;
     const maxX = v.scrollWidth - v.clientWidth;
     this.canScrollY = scrollsY && maxY > threshold;
     this.canScrollX = scrollsX && maxX > threshold;
-    const snap = (distance: number) => (distance <= threshold ? 0 : distance);
+    this.updateScrimOffsets(v, threshold, maxY, maxX);
+  }
+
+  private updateScrimOffsets(v = this.viewport, threshold = this.edgeThreshold, maxY?: number, maxX?: number): void {
+    if (!v?.style || this.scrimMode === "none") return;
+    const resolvedMaxY = maxY ?? v.scrollHeight - v.clientHeight;
+    const resolvedMaxX = maxX ?? v.scrollWidth - v.clientWidth;
+    const maxScrim = this.maxScrimSize;
+    const clamp = (distance: number) => (distance <= threshold ? 0 : Math.min(maxScrim, distance));
+    const top = Math.max(0, v.scrollTop);
     const x = Math.abs(v.scrollLeft);
-    v.style.setProperty("--_ys", `${snap(Math.max(0, v.scrollTop))}px`);
-    v.style.setProperty("--_ye", `${snap(Math.max(0, maxY - v.scrollTop))}px`);
-    v.style.setProperty("--_xs", `${snap(x)}px`);
-    v.style.setProperty("--_xe", `${snap(Math.max(0, maxX - x))}px`);
+    const ys = clamp(top);
+    const ye = clamp(Math.max(0, resolvedMaxY - top));
+    const xs = clamp(x);
+    const xe = clamp(Math.max(0, resolvedMaxX - x));
+    if (ys !== this.lastYs) {
+      this.lastYs = ys;
+      v.style.setProperty("--_ys", `${ys}px`);
+    }
+    if (ye !== this.lastYe) {
+      this.lastYe = ye;
+      v.style.setProperty("--_ye", `${ye}px`);
+    }
+    if (xs !== this.lastXs) {
+      this.lastXs = xs;
+      v.style.setProperty("--_xs", `${xs}px`);
+    }
+    if (xe !== this.lastXe) {
+      this.lastXe = xe;
+      v.style.setProperty("--_xe", `${xe}px`);
+    }
   }
 
   private get scrimMode(): LustrousScrollableBoxScrim {
