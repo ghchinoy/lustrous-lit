@@ -52,6 +52,7 @@ const derivedDecls = `
 --lustrous-button-accent-background: var(--lustrous-color-accent);
 --lustrous-button-accent-foreground: var(--lustrous-color-on-accent);
 --lustrous-button-accent-muted-foreground: var(--lustrous-color-on-accent);
+--lustrous-focus-ring-color: var(--lustrous-color-on-surface);
 `;
 
 const platterLightDecls = [
@@ -405,8 +406,8 @@ export const lustrousStateLayer = css`
 `;
 
 /**
- * Lustrous focus ring: `var(--lustrous-focus-ring-width)` `currentColor` ring offset by
- * `var(--lustrous-focus-ring-offset)` (default 2.5px / 2px), shown only on `:focus-visible`,
+ * Lustrous focus ring: `var(--lustrous-focus-ring-width)` `var(--lustrous-focus-ring-color)` ring
+ * offset by `var(--lustrous-focus-ring-offset)` (default 2.5px / 2px), shown only on `:focus-visible`,
  * using `Highlight` in `forced-colors: active`.
  */
 export const lustrousFocusRing = css`
@@ -414,7 +415,7 @@ export const lustrousFocusRing = css`
     outline: none;
   }
   .focus-ring:focus-visible {
-    outline: var(--lustrous-focus-ring-width) solid currentColor;
+    outline: var(--lustrous-focus-ring-width) solid var(--lustrous-focus-ring-color);
     outline-offset: var(--lustrous-focus-ring-offset);
   }
   @media (forced-colors: active) {

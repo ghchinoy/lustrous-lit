@@ -97,4 +97,33 @@ describe("lustrous-text-area", () => {
     await el.updateComplete;
     expect(ta(el).getAttribute("dir")).toBe("ltr");
   });
+
+  it("shows a 2px inset focus outline on focused readonly textareas while preserving dimmed fill", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div>
+        <button id="before" type="button">Before</button>
+        <lustrous-text-area id="ro" label="Audit log" value="Immutable record" readonly></lustrous-text-area>
+        <div id="focus-probe" style="color: var(--lustrous-focus-ring-color)"></div>
+        <div id="dim-probe" style="color: var(--lustrous-color-surface-dim)"></div>
+      </div>
+    `);
+    const before = wrap.querySelector<HTMLButtonElement>("#before")!;
+    const el = wrap.querySelector<LustrousTextArea>("#ro")!;
+    await el.updateComplete;
+
+    const field = $(el, "[part=field]");
+    const expectedOutline = css(wrap.querySelector("#focus-probe")!, "color");
+    const expectedBg = css(wrap.querySelector("#dim-probe")!, "color");
+
+    before.focus();
+    await userEvent.tab();
+    await el.updateComplete;
+
+    expect(el.shadowRoot!.activeElement).toBe(ta(el));
+    expect(css(field, "outline-style")).toBe("solid");
+    expect(css(field, "outline-width")).toBe("2px");
+    expect(css(field, "outline-offset")).toBe("-2px");
+    expect(css(field, "outline-color")).toBe(expectedOutline);
+    expect(css(field, "background-color")).toBe(expectedBg);
+  });
 });

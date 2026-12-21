@@ -125,6 +125,7 @@
     "--lustrous-easing-standard-neutral",
     "--lustrous-elevation-level1",
     "--lustrous-elevation-level2",
+    "--lustrous-focus-ring-color",
     "--lustrous-font-body",
     "--lustrous-font-code",
     "--lustrous-font-display",

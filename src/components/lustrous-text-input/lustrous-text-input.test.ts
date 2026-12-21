@@ -148,4 +148,45 @@ describe("lustrous-text-input", () => {
     await el.updateComplete;
     expect(input(el).getAttribute("dir")).toBe("ltr");
   });
+
+  it("shows a 2px inset focus outline on focused readonly inputs while preserving dimmed fill and forced-colors Highlight", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div>
+        <button id="before" type="button">Before</button>
+        <lustrous-text-input id="ro" label="Token" value="abc-123" readonly></lustrous-text-input>
+      </div>
+    `);
+    const before = wrap.querySelector<HTMLButtonElement>("#before")!;
+    const el = wrap.querySelector<LustrousTextInput>("#ro")!;
+    await el.updateComplete;
+
+    const expectedOutline = await tokenColor("var(--lustrous-focus-ring-color)");
+    const expectedBg = await tokenColor("var(--lustrous-color-surface-dim)");
+
+    before.focus();
+    await userEvent.tab();
+    await el.updateComplete;
+
+    expect(el.shadowRoot!.activeElement).toBe(input(el));
+    expect(css(field(el), "outline-style")).toBe("solid");
+    expect(css(field(el), "outline-width")).toBe("2px");
+    expect(css(field(el), "outline-offset")).toBe("-2px");
+    expect(css(field(el), "outline-color")).toBe(expectedOutline);
+    expect(css(field(el), "background-color")).toBe(expectedBg);
+
+    const forcedRules = el.shadowRoot!.adoptedStyleSheets
+      .flatMap((sheet) => [...sheet.cssRules])
+      .filter(
+        (r): r is CSSMediaRule =>
+          r instanceof CSSMediaRule &&
+          (r.conditionText ?? r.media.mediaText).toLowerCase().includes("forced-colors: active"),
+      )
+      .flatMap((m) => [...m.cssRules])
+      .filter((r): r is CSSStyleRule => r instanceof CSSStyleRule);
+    const forcedReadonlyFocus = forcedRules.find((r) =>
+      r.selectorText.toLowerCase().includes(".focused.readonly:not(.disabled) .field"),
+    );
+    expect(forcedReadonlyFocus).toBeTruthy();
+    expect(forcedReadonlyFocus!.style.outlineColor.toLowerCase()).toBe("highlight");
+  });
 });

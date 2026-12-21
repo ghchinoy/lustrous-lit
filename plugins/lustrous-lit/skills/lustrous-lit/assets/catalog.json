@@ -6722,6 +6722,11 @@
       "value": "var(--lustrous-color-on-surface-variant)"
     },
     {
+      "name": "--lustrous-focus-ring-color",
+      "category": "derived",
+      "value": "var(--lustrous-color-on-surface)"
+    },
+    {
       "name": "--lustrous-space-xs",
       "category": "spacing",
       "value": "4px"

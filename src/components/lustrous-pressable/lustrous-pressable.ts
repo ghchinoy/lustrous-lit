@@ -69,7 +69,13 @@ export class LustrousPressable extends LustrousBox {
         background-color: var(--lustrous-color-state-focus);
         opacity: 1;
       }
+      :host(:is([background="code"], [background="surface-inverted"])) .inner.focus-ring:focus-visible {
+        outline-color: var(--lustrous-color-on-surface);
+      }
       @media (forced-colors: active) {
+        :host(:is([background="code"], [background="surface-inverted"])) .inner.focus-ring:focus-visible {
+          outline-color: Highlight;
+        }
         :host([selected]) {
           border: 1px solid Highlight;
         }

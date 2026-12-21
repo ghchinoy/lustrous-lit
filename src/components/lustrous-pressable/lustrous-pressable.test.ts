@@ -119,4 +119,25 @@ describe("lustrous-pressable", () => {
     expect(parseFloat(css(inner, "outline-width"))).toBeGreaterThanOrEqual(2);
     expect(css(inner, "outline-offset")).toBe("2px");
   });
+
+  it("uses --lustrous-focus-ring-color on surface-inverted pressables instead of currentColor", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div style="padding: 24px">
+        <button id="before" type="button">Before</button>
+        <lustrous-pressable id="inverted" background="surface-inverted" padding="m">Inverted Card</lustrous-pressable>
+        <div id="on-surface-probe" style="color: var(--lustrous-color-on-surface)"></div>
+      </div>
+    `);
+    const before = wrap.querySelector<HTMLButtonElement>("#before")!;
+    const inverted = wrap.querySelector<LustrousPressable>("#inverted")!;
+    const inner = inverted.shadowRoot!.querySelector<HTMLElement>("button.inner")!;
+    const onSurfaceColor = css(wrap.querySelector("#on-surface-probe")!, "color");
+
+    before.focus();
+    await userEvent.tab();
+    expect(inverted.shadowRoot!.activeElement).toBe(inner);
+    expect(css(inner, "outline-style")).toBe("solid");
+    expect(css(inner, "outline-color")).toBe(onSurfaceColor);
+    expect(css(inner, "outline-color")).not.toBe(css(inner, "color"));
+  });
 });

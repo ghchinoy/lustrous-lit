@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 import { css, fixture, setViewport } from "../../test/fixture.js";
+import { setLustrousTheme } from "../../theme/theme.js";
 import "../lustrous-box/lustrous-box.js";
 import { lustrousButtonStyles, type LustrousButton } from "./lustrous-button.js";
 import "./lustrous-button.js";
@@ -177,5 +179,46 @@ describe("lustrous-button", () => {
 
     const mutedBtn = customAccentMuted.shadowRoot!.querySelector<HTMLElement>("[part=button]")!;
     expect(css(mutedBtn, "color")).toBe("rgb(180, 190, 200)");
+  });
+
+  it("uses --lustrous-focus-ring-color on default accent and primary buttons in light and dark themes and Highlight in forced-colors", async () => {
+    try {
+      const wrap = await fixture<HTMLElement>(`
+        <div style="padding: 24px">
+          <button id="before" type="button">Before</button>
+          <lustrous-button id="accent">Deploy</lustrous-button>
+          <lustrous-button id="primary" variant="primary">Save</lustrous-button>
+        </div>
+      `);
+      const before = wrap.querySelector<HTMLButtonElement>("#before")!;
+      const accent = wrap.querySelector<LustrousButton>("#accent")!;
+      const primary = wrap.querySelector<LustrousButton>("#primary")!;
+      const probe = document.createElement("div");
+      probe.style.color = "var(--lustrous-color-on-surface)";
+      wrap.append(probe);
+
+      for (const theme of ["light", "dark"] as const) {
+        setLustrousTheme(theme);
+        const expectedColor = css(probe, "color");
+
+        before.focus();
+        await userEvent.tab();
+        const accentInner = accent.shadowRoot!.querySelector<HTMLElement>("[part=button]")!;
+        expect(accent.shadowRoot!.activeElement).toBe(accentInner);
+        expect(css(accentInner, "outline-style")).toBe("solid");
+        expect(css(accentInner, "outline-color")).toBe(expectedColor);
+
+        await userEvent.tab();
+        const primaryInner = primary.shadowRoot!.querySelector<HTMLElement>("[part=button]")!;
+        expect(primary.shadowRoot!.activeElement).toBe(primaryInner);
+        expect(css(primaryInner, "outline-style")).toBe("solid");
+        expect(css(primaryInner, "outline-color")).toBe(expectedColor);
+      }
+
+      const rawStyles = lustrousButtonStyles.map((s) => s.cssText).join("\n").toLowerCase();
+      expect(rawStyles).toMatch(/@media\s*\(forced-colors:\s*active\)\s*\{[^}]*\.focus-ring:focus-visible\s*\{[^}]*outline-color:\s*highlight/);
+    } finally {
+      document.documentElement.removeAttribute("data-theme");
+    }
   });
 });

@@ -170,4 +170,55 @@ describe("lustrous-box", () => {
       expect(css(q(id), "--lustrous-surface-control"), id).toBe(lightColors["surface-bright"]);
     }
   });
+
+  it("draws high-contrast outset, inset, and descendant focus rings on surface-inverted and code backgrounds", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div style="padding: 24px">
+        <button id="before" type="button">Before</button>
+        <lustrous-box id="inverted-outset" background="surface-inverted" tabindex="0" focus-ring>Inverted outset</lustrous-box>
+        <lustrous-box id="inverted-inset" background="surface-inverted" tabindex="0" focus-ring="inset">Inverted inset</lustrous-box>
+        <lustrous-box id="code-outset" background="code" tabindex="0" focus-ring>Code outset</lustrous-box>
+        <lustrous-box id="code-inset" background="code" tabindex="0" focus-ring="inset">Code inset</lustrous-box>
+        <div id="on-surface-probe" style="color: var(--lustrous-color-on-surface)"></div>
+        <div id="surface-probe" style="color: var(--lustrous-color-surface)"></div>
+        <div id="code-text-probe" style="color: var(--lustrous-color-code-primary-text)"></div>
+      </div>
+    `);
+    const before = wrap.querySelector<HTMLButtonElement>("#before")!;
+    const invertedOutset = wrap.querySelector<LustrousBox>("#inverted-outset")!;
+    const invertedInset = wrap.querySelector<LustrousBox>("#inverted-inset")!;
+    const codeOutset = wrap.querySelector<LustrousBox>("#code-outset")!;
+    const codeInset = wrap.querySelector<LustrousBox>("#code-inset")!;
+    const onSurfaceColor = css(wrap.querySelector("#on-surface-probe")!, "color");
+    const surfaceColor = css(wrap.querySelector("#surface-probe")!, "color");
+    const codeTextColor = css(wrap.querySelector("#code-text-probe")!, "color");
+
+    // Outset rings sit on the outer page surface -> use on-surface contrast.
+    before.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(invertedOutset);
+    expect(css(invertedOutset, "outline-style")).toBe("solid");
+    expect(css(invertedOutset, "outline-color")).toBe(onSurfaceColor);
+
+    // Inset rings & descendants sit inside the inverted surface -> use surface contrast.
+    await userEvent.tab();
+    expect(document.activeElement).toBe(invertedInset);
+    expect(css(invertedInset, "outline-style")).toBe("solid");
+    expect(css(invertedInset, "outline-color")).toBe(surfaceColor);
+    expect(css(invertedInset, "--lustrous-focus-ring-color")).toBe(
+      css(wrap.querySelector("#surface-probe")!, "--lustrous-color-surface"),
+    );
+
+    // Outset code box ring sits on the outer page surface -> use on-surface contrast.
+    await userEvent.tab();
+    expect(document.activeElement).toBe(codeOutset);
+    expect(css(codeOutset, "outline-style")).toBe("solid");
+    expect(css(codeOutset, "outline-color")).toBe(onSurfaceColor);
+
+    // Inset code box ring sits inside the dark code surface -> use code-primary-text contrast.
+    await userEvent.tab();
+    expect(document.activeElement).toBe(codeInset);
+    expect(css(codeInset, "outline-style")).toBe("solid");
+    expect(css(codeInset, "outline-color")).toBe(codeTextColor);
+  });
 });

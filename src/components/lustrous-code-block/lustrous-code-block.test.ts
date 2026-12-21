@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 import { css, fixture } from "../../test/fixture.js";
 import type { LustrousIconButton } from "../lustrous-icon-button/lustrous-icon-button.js";
 import "./lustrous-code-block.js";
@@ -58,5 +59,34 @@ describe("lustrous-code-block", () => {
     const el = await fixture<LustrousCodeBlock>(`<lustrous-code-block no-copy code="const x = 1;"></lustrous-code-block>`);
     expect(el.shadowRoot!.querySelector("[part=copy-button]")).toBeNull();
     expect(el.shadowRoot!.querySelector("[part=header]")).toBeNull();
+  });
+
+  it("shows an unclipped inset focus ring with code-primary-text color on pre and Highlight in forced-colors", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div style="padding: 24px">
+        <button id="before" type="button">Before</button>
+        <lustrous-code-block id="block" no-copy code="const focusable = true;"></lustrous-code-block>
+        <div id="code-text-probe" style="color: var(--lustrous-color-code-primary-text)"></div>
+      </div>
+    `);
+    const before = wrap.querySelector<HTMLButtonElement>("#before")!;
+    const block = wrap.querySelector<LustrousCodeBlock>("#block")!;
+    await block.updateComplete;
+    const pre = block.shadowRoot!.querySelector<HTMLElement>("pre")!;
+    const expectedColor = css(wrap.querySelector("#code-text-probe")!, "color");
+
+    before.focus();
+    await userEvent.tab();
+    expect(block.shadowRoot!.activeElement).toBe(pre);
+    expect(css(pre, "outline-style")).toBe("solid");
+    expect(css(pre, "outline-color")).toBe(expectedColor);
+    expect(parseFloat(css(pre, "outline-offset"))).toBeLessThanOrEqual(-2);
+
+    const rules = block.shadowRoot!.adoptedStyleSheets
+      .flatMap((s) => [...s.cssRules].map((r) => r.cssText))
+      .join("\n")
+      .toLowerCase();
+    expect(rules).toContain("forced-colors: active");
+    expect(rules).toContain("outline-color: highlight");
   });
 });

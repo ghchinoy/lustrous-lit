@@ -400,4 +400,47 @@ describe("lustrous-scrollable-box", () => {
       setPropSpy.mockRestore();
     }
   });
+
+  it("shows a visible inset focus ring by default without setting focus-ring and honors focus-ring='outset' and 'false'", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div style="padding: 24px">
+        <button id="before" type="button">Before</button>
+        <lustrous-scrollable-box id="default-ring" height="120" label="Default region">
+          ${tall}
+        </lustrous-scrollable-box>
+        <lustrous-scrollable-box id="outset-ring" height="120" focus-ring="outset" label="Outset region">
+          ${tall}
+        </lustrous-scrollable-box>
+        <lustrous-scrollable-box id="disabled-ring" height="120" focus-ring="false" label="Disabled region">
+          ${tall}
+        </lustrous-scrollable-box>
+        <div id="on-surface-probe" style="color: var(--lustrous-color-on-surface)"></div>
+      </div>
+    `);
+    const before = wrap.querySelector<HTMLButtonElement>("#before")!;
+    const defaultBox = wrap.querySelector<LustrousScrollableBox>("#default-ring")!;
+    const outsetBox = wrap.querySelector<LustrousScrollableBox>("#outset-ring")!;
+    const disabledBox = wrap.querySelector<LustrousScrollableBox>("#disabled-ring")!;
+    const onSurfaceColor = css(wrap.querySelector("#on-surface-probe")!, "color");
+    await tick();
+    await Promise.all([defaultBox.updateComplete, outsetBox.updateComplete, disabledBox.updateComplete]);
+
+    expect(defaultBox.hasAttribute("focus-ring")).toBe(false);
+
+    before.focus();
+    await userEvent.tab();
+    expect(defaultBox.shadowRoot!.activeElement).toBe(vp(defaultBox));
+    expect(css(defaultBox, "outline-style")).toBe("solid");
+    expect(css(defaultBox, "outline-color")).toBe(onSurfaceColor);
+    expect(parseFloat(css(defaultBox, "outline-offset"))).toBeLessThanOrEqual(-2);
+
+    await userEvent.tab();
+    expect(outsetBox.shadowRoot!.activeElement).toBe(vp(outsetBox));
+    expect(css(outsetBox, "outline-style")).toBe("solid");
+    expect(css(outsetBox, "outline-offset")).toBe("2px");
+
+    await userEvent.tab();
+    expect(disabledBox.shadowRoot!.activeElement).toBe(vp(disabledBox));
+    expect(css(disabledBox, "outline-style")).toBe("none");
+  });
 });
