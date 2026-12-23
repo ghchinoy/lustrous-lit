@@ -25,10 +25,12 @@ const COMBINING_MARK_RE = /^\p{M}$/u;
 
 const ZERO_WIDTH_AND_BIDI_CONTROLS_RE = /[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/gu;
 const URL_RE = /\b(?:https?:\/\/|mailto:|www\.)\S+/giu;
-const EMAIL_RE = /\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b/gu;
+const EMAIL_RE =
+  /(?<![A-Za-z0-9_.+-])[A-Za-z0-9_.+-]+@(?:[A-Za-z0-9_-]+\.)+[A-Za-z]{2,}(?![A-Za-z0-9_-])/gu;
 const UNIX_LEADING_PATH_RE =
   /(?:^|(?<=[\s([{"'\u2010-\u2015\u05BE-]))(?:~|\.\.?)?\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)+/gu;
-const MULTI_SEGMENT_PATH_RE = /\b[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+){2,}\b/gu;
+const MULTI_SEGMENT_PATH_RE =
+  /(?<![A-Za-z0-9_.-])[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+){2,}(?![A-Za-z0-9_.-])/gu;
 const WINDOWS_PATH_RE = /\b[A-Za-z]:\\[A-Za-z0-9_.\\-]+/gu;
 
 const MIXED_TOKEN_SEPARATOR_RE = /[-\u05BE\u2010-\u2015/]+/u;
