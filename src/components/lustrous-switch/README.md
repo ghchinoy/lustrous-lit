@@ -22,6 +22,7 @@ Form-associated toggle switch (`role="switch"`) with `size="m | s"`, a 44×44px 
 | `icon` | `icon` | `LustrousIconName` | `undefined` | Thumb glyph when checked (size `m`). |
 | `offIcon` | `off-icon` | `LustrousIconName` | `undefined` | Thumb glyph when unchecked (size `m`). |
 | `supportingText` | `supporting-text` | `string` | `""` | Secondary description under the slotted label. |
+| `error` | `error` | `string \| null` | `null` | Error flag or alert message (`aria-invalid="true"`). |
 | `name` | `name` | `string` | `undefined` | Form submission key. |
 | `value` | `value` | `string` | `"on"` | Form value submitted when checked. |
 | `required` | `required` | `boolean` | `false` | Marks the switch required for form submission. |

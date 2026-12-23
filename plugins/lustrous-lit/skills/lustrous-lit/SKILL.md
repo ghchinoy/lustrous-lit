@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Works with Lit 3, plain HTML, React 19, Vue 3, Angular, Svelte 5, and @lit-labs/ssr. Lookup script requires Node.js >= 22.23.4.
 metadata:
   author: ghchinoy
-  version: "0.4.1"
+  version: "0.5.0"
 ---
 
 # Lustrous Design System (`@ghchinoy/lustrous-lit`)
@@ -161,8 +161,8 @@ All Lustrous form controls work natively with `<form>`, `new FormData(form)`, `r
 - **`<lustrous-text-input>`** (`.../components/lustrous-text-input`): `label`, `caption` / `slot="caption"`, `value`, `size="m | s"`, `leading-icon` / `slot="leading"`, `trailing-icon` / `slot="trailing"`, `leading-text`, `trailing-text`, `supporting-text`, `error`, `validation-state="default | validating | success | error"`, `character-count`, `maxlength`, `readonly`, `disabled`, `required`.
 - **`<lustrous-text-area>`** (`.../components/lustrous-text-area`): Extends `<lustrous-text-input>` with `rows` (`4`), `min-rows`, `max-rows`, `auto-grow` (`true` by default), `resize`.
 - **`<lustrous-search-bar>`** (`.../components/lustrous-search-bar`): `variant="floating | outlined | transparent"`, `size="m | s"`, `value`, `placeholder`; fires `input`, `lustrous-search` (`{ value }` on Enter), and `lustrous-clear`.
-- **`<lustrous-select>`** (`.../components/lustrous-select`): Pass `.options=${[{ value, label, description?, icon?, disabled?, group? }]}` or light-DOM `<option>` / `<optgroup>` children. Supports `label`, `placeholder`, `value`, `size="m | s"`, `supporting-text`, `error`, `validation-state`; fires `lustrous-change` (`{ value }`).
-- **`<lustrous-checkbox>`** (`.../components/lustrous-checkbox`) & **`<lustrous-switch>`** (`.../components/lustrous-switch`): `checked`, `indeterminate` (checkbox), `size="m | s"` + `icon`/`off-icon` (switch), `supporting-text`, `value`; fire `lustrous-change` (`{ checked }`). Use `aria-label` when standalone without slotted label text.
+- **`<lustrous-select>`** (`.../components/lustrous-select`): Pass `.options=${[{ value, label, description?, icon?, disabled?, group? }]}` or light-DOM `<option>` / `<optgroup>` children. Supports `label`, `placeholder`, `value`, `autocomplete`, `size="m | s"`, `supporting-text`, `error`, `validation-state`; fires `lustrous-change` (`{ value }`).
+- **`<lustrous-checkbox>`** (`.../components/lustrous-checkbox`) & **`<lustrous-switch>`** (`.../components/lustrous-switch`): `checked`, `indeterminate` (checkbox), `size="m | s"` + `icon`/`off-icon` (switch), `supporting-text`, `error`, `value`; fire `lustrous-change` (`{ checked }`). Use `aria-label` when standalone without slotted label text.
 - **`<lustrous-radio-group>`** & **`<lustrous-radio>`** (`.../components/lustrous-radio-group`): `label`, `value`, `orientation="vertical | horizontal"`, `supporting-text`, `error`, `required`, `disabled`; fires `lustrous-change` (`{ value }`).
 
 ---

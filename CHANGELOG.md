@@ -8,6 +8,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+_Accessibility-driven default updates: `<lustrous-video-lightbox>` now defaults `autoplay` to `false` (WCAG 2.2 SC 1.4.2) and `<lustrous-snackbar>` notifications with an `action` now default to persistent (`duration: 0`, `dismissible: true`; WCAG 2.2 SC 2.2.1)._
+
+### Added
+
+- **Shared `FormAriaController` & form error/helper associations (`src/internal/form-aria.ts`) ([#23]):** Added SSR-safe host `aria-invalid` forwarding and `MutationObserver`-backed Shadow DOM `aria-describedby` mirroring across all 7 form controls (`<lustrous-text-input>`, `<lustrous-text-area>`, `<lustrous-search-bar>`, `<lustrous-select>`, `<lustrous-checkbox>`, `<lustrous-switch>`, and `<lustrous-radio-group>`), added `error` support and disabled-aware validation to `<lustrous-checkbox>` and `<lustrous-switch>`, and wired leading/trailing affixes, captions, and debounced/threshold polite character-count announcements on text fields.
+- **Shared `LustrousScrollFocusController` (`src/internal/scroll-focus.ts`) ([#16]):** Extracted a `ResizeObserver`-backed reactive controller and `scrollFocusRingCss` helper driving conditional `tabindex="0"` and inset `:focus-visible` outlines on overflowing scroll containers across `<lustrous-scrollable-box>`, `<lustrous-dialog>`, `<lustrous-popover>`, `<lustrous-bottom-sheet>`, and `<lustrous-keyboard-shortcuts-modal>` (WCAG 2.2 SC 2.1.1).
+- **Accessible `<lustrous-bottom-sheet>` handle toggle & localized sheet labels ([#17]):** Upgraded `[part=handle]` to an accessible `<button type="button">` with `aria-expanded`, `expand-label` / `collapse-label` overrides, `LustrousLabels.expandSheet` / `collapseSheet` defaults, drag-vs-click disambiguation (`DRAG_CLICK_THRESHOLD = 4`), and peek-state vertical scrolling (WCAG 2.2 SC 2.5.7, 2.1.1, 4.1.2).
+- **`<lustrous-video-lightbox>` audio description tracks & `muted` playback ([#15]):** Added `descriptions-src`, `descriptions-label`, `descriptions-srclang` (`<track kind="descriptions">`), and `muted` attributes for WCAG 2.2 SC 1.2.3 / 1.2.5 compliance.
+- **`<lustrous-select>` native `autocomplete` support ([#21]):** Added `autocomplete` attribute backed by a visually hidden native `<select>` (`aria-hidden="true"`, `tabindex="-1"`) for browser autofill (WCAG 2.2 SC 1.3.5).
+- **Shared `DocumentListenersController` (`src/internal/document-listeners.ts`) ([#25]):** Extracted a Lit reactive controller attaching global `document` keyboard listeners only while overlays are open and connected across `<lustrous-menu>`, `<lustrous-modal>`, `<lustrous-select>`, `<lustrous-side-panel>`, and `<lustrous-tooltip>`.
+- **`<lustrous-sidebar-item>` `rel` attribute:** Exposed reflected `rel` property forwarded through `resolveLinkRel(this.target, this.rel)`.
+
+### Changed
+
+- **Default change (`<lustrous-video-lightbox>`): opt-in `autoplay` & visible controls ([#15]):** Changed `autoplay` default from `true` to `false` (honoring `prefers-reduced-motion: reduce` when opted in), revealed `<video controls>` immediately without hiding behind a loading spinner when not autoplaying, and fired `load` on `loadedmetadata` as well as `loadeddata`.
+- **Default change (`<lustrous-snackbar>`): persistent action toasts & focus guard ([#14]):** Notifications with an `action` now default to `duration: 0` and `dismissible: true` (explicit `duration` still honored), and `raise()` defers `hidePopover()`/`showPopover()` until keyboard focus leaves `[part=viewport]` so stack updates never drop focus.
+- **Default change (`<lustrous-side-panel>`): takeover focus-on-open ([#22]):** `focus-on-open` now defaults to `true` when `presentation="takeover"` (`focus-on-open="false"` opts out) and `false` when `presentation="split"`.
+- **Performance (`ShortcutManager`): key-indexed dispatch & lazy scope/modal checks ([#26]):** Indexed shortcut registrations by normalized key with `event.code` fallback and lazy modal/scope evaluation plus O(V) cycle-safe top-scope resolution, eliminating full-DOM walks on normal typing.
+- **Performance (`<lustrous-prose-text>`): incremental delta propagation & cached word counts ([#27]):** Replaced exponential nested-scope re-registration cascades with linear `applyDelta()` propagation and cached `countProseWords()` results per text value.
+- **Performance (`LustrousElement`): WebKit-gated breakpoint sheet refresh ([#30]):** Gated the adopted-stylesheet breakpoint cache refresh to WebKit engines with WeakMap viewport-width filtering, ref-counted active sheets, and lazy epoch invalidation on reconnect.
+- **Performance (`<lustrous-popover>`): O(depth) snackbar modal-lock exemptions ([#28]):** Added `src/internal/snackbar-registry.ts` so modal popovers compute exempt snackbar ancestors once per open instead of recursively crawling every DOM element and ShadowRoot.
+- **Performance (`<lustrous-photo-lightbox>`, `<lustrous-video-lightbox>`): gate media on open/exiting ([#29]):** Deferred mounting stage media and ambient backdrops until open and unmounted after exit completes, preventing closed-state network fetches and freeing decoded media buffers.
+- **Performance (`<lustrous-text-input>`, `<lustrous-text-area>`): single-pass layout sync ([#24]):** Coordinated `adjustHeight()` and `updateOverflow()` via `syncLayout()` inside `updated()`, halving forced synchronous layouts per keystroke.
+
+### Fixed
+
+- **`<lustrous-select>` APG combobox focus & naming ([#21]):** Kept DOM focus on `#combobox` with `aria-activedescendant`, composed accessible names with the selected value, fixed `Shift+Tab` exit, and prevented option `mousedown` from stealing combobox focus (WCAG 2.2 SC 4.1.2, 2.5.3).
+- **`<lustrous-search-bar>` empty `Escape` propagation & IME guard ([#10]):** Scoped `Escape` handling to non-empty, enabled, non-composing queries so empty `Escape` keeps focus on the input and propagates cleanly to dismiss ancestor overlays (`<lustrous-modal>`, `<lustrous-popover>`, split `<lustrous-side-panel>`).
+- **Lightbox close-button Tab order, gallery boundary focus & Meridian Studio navigation ([#22]):** Moved the lightbox close button first in DOM/Tab order, added boundary focus fallback when previous/next gallery buttons disable, and wired Meridian Studio route titles, history `<main>` focus, and live service filter status announcements.
+- **Checkbox double announcement & switch `aria-required` semantics ([#23]):** Fixed `<lustrous-checkbox>` double screen-reader label announcement while preserving whole-row click targeting, and emitted `aria-required` with switch-specific validation messaging on `<lustrous-switch>`.
+
+### Security
+
+- **Case-insensitive `_blank` link `rel` hardening (`src/internal/url.ts`) ([#13]):** Added shared `resolveLinkRel(target, rel)` defaulting omitted `rel` to `"noopener noreferrer"` for all ASCII case variants of `_blank` (`_blank`, `_BLANK`, `_Blank`) across all 8 anchor-rendering elements (`<lustrous-link>`, `<lustrous-button>`, `<lustrous-icon-button>`, `<lustrous-togglable-icon-button>`, `<lustrous-pressable>`, `<lustrous-list-item>`, `<lustrous-menu>`, and `<lustrous-sidebar-item>`).
+- **BiDi linear-time regexes & bounded recursion depth (`src/internal/bidi.ts`) ([#11], [#12]):** Eliminated polynomial ReDoS backtracking in `EMAIL_RE` and `MULTI_SEGMENT_PATH_RE` and capped recursive parenthetical token scanning at `MAX_PARENTHETICAL_SCAN_DEPTH = 8` to prevent call-stack exhaustion on deeply nested input.
+- **Dev/test tooling hardening (`scripts/validate-plugins.sh`, `scripts/serve-static.mjs`, `scripts/ssr-hydrate.mjs`) ([#18], [#19], [#20]):** Eliminated shell-to-Python string interpolation via `sys.argv`/heredoc in plugin validation, and enforced `127.0.0.1` loopback binding, malformed URI `400` handling, canonical path containment, and stream error handling in static and SSR test servers.
+
 ## [0.4.1] - 2026-12-22
 
 ### Added
@@ -154,7 +193,8 @@ _Initial release._
 - **Icons & Scoped Keyboard Shortcuts:** `<lustrous-icon>`, `<lustrous-chevron-icon>`, `renderIcon()`, `registerLustrousIcons()` with 137 core 24×24 stroke icons, plus `<lustrous-kbd>`, `<lustrous-keyboard-shortcuts-modal>`, `ShortcutManager`, and shortcut reactive controllers.
 - **Reference App, Agent Skill & Verification Suite:** **Meridian Studio** (`examples/app`), `.agents/skills/lustrous-lit/SKILL.md`, `custom-elements.json`, Storybook 10 docs, `@lit-labs/ssr` render + hydration checks, Vitest cross-browser unit suites (`chromium`, `firefox`, `webkit`), Playwright visual baselines (`light`, `dark`, `forced-colors`), and `axe-core` WCAG 2.1 AA audits.
 
-[Unreleased]: https://github.com/ghchinoy/lustrous-lit/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/ghchinoy/lustrous-lit/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.3.0...v0.3.1
@@ -166,6 +206,27 @@ _Initial release._
 [#7]: https://github.com/ghchinoy/lustrous-lit/pull/7
 [#8]: https://github.com/ghchinoy/lustrous-lit/pull/8
 [#9]: https://github.com/ghchinoy/lustrous-lit/pull/9
+[#10]: https://github.com/ghchinoy/lustrous-lit/pull/10
+[#11]: https://github.com/ghchinoy/lustrous-lit/pull/11
+[#12]: https://github.com/ghchinoy/lustrous-lit/pull/12
+[#13]: https://github.com/ghchinoy/lustrous-lit/pull/13
+[#14]: https://github.com/ghchinoy/lustrous-lit/pull/14
+[#15]: https://github.com/ghchinoy/lustrous-lit/pull/15
+[#16]: https://github.com/ghchinoy/lustrous-lit/pull/16
+[#17]: https://github.com/ghchinoy/lustrous-lit/pull/17
+[#18]: https://github.com/ghchinoy/lustrous-lit/pull/18
+[#19]: https://github.com/ghchinoy/lustrous-lit/pull/19
+[#20]: https://github.com/ghchinoy/lustrous-lit/pull/20
+[#21]: https://github.com/ghchinoy/lustrous-lit/pull/21
+[#22]: https://github.com/ghchinoy/lustrous-lit/pull/22
+[#23]: https://github.com/ghchinoy/lustrous-lit/pull/23
+[#24]: https://github.com/ghchinoy/lustrous-lit/pull/24
+[#25]: https://github.com/ghchinoy/lustrous-lit/pull/25
+[#26]: https://github.com/ghchinoy/lustrous-lit/pull/26
+[#27]: https://github.com/ghchinoy/lustrous-lit/pull/27
+[#28]: https://github.com/ghchinoy/lustrous-lit/pull/28
+[#29]: https://github.com/ghchinoy/lustrous-lit/pull/29
+[#30]: https://github.com/ghchinoy/lustrous-lit/pull/30
 [0.3.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ghchinoy/lustrous-lit/releases/tag/v0.1.0

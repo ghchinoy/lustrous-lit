@@ -41,6 +41,7 @@ html`
 | `error` | `error` | `string \| null` | `null` | Error flag or alert message below the field. |
 | `validationState` | `validation-state` | `"default" \| "validating" \| "success" \| "error"` | `"default"` | Async validation state indicator. |
 | `name` | `name` | `string` | `undefined` | Form submission key. |
+| `autocomplete` | `autocomplete` | `string` | `undefined` | Enables browser autofill via a visually hidden native `<select>` (`aria-hidden="true"`, `tabindex="-1"`). |
 | `required` | `required` | `boolean` | `false` | Marks selection required (`valueMissing`). |
 | `disabled` | `disabled` | `boolean` | `false` | Disables the control. |
 
