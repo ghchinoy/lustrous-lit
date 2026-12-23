@@ -62,6 +62,9 @@ export class LustrousPhotoLightbox extends LustrousLightboxBase {
     } else if (changed.has("open") && this.open && this.failed) {
       this.failed = false;
     }
+    if (changed.has("open") && this.open && this.isConnected && this.children) {
+      this.hasCustomMedia = [...this.children].some((el) => !el.hasAttribute("slot"));
+    }
   }
 
   override connectedCallback(): void {

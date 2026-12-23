@@ -261,6 +261,114 @@ describe("lustrous-photo-lightbox", () => {
     await expect.poll(() => dlg(separate.el).open).toBe(false);
   });
 
+  it("mounts 0 media or ambient elements and triggers 0 network requests across 20 closed lightboxes", async () => {
+    const runId = `photo-closed-${Date.now()}`;
+    const markup = Array.from(
+      { length: 20 },
+      (_, i) =>
+        `<lustrous-photo-lightbox heading="Photo ${i}" src="/media/${runId}-${i}.png" ambient-src="/media/${runId}-ambient-${i}.png"><button slot="trigger">Open ${i}</button></lustrous-photo-lightbox>`,
+    ).join("");
+    const wrap = await fixture<HTMLElement>(`<div>${markup}</div>`);
+    const items = [...wrap.querySelectorAll<LustrousPhotoLightbox>("lustrous-photo-lightbox")];
+    await Promise.all(items.map((el) => el.updateComplete));
+
+    for (const el of items) {
+      expect(stage(el).querySelector("img")).toBeNull();
+      expect(stage(el).querySelector(".loading")).toBeNull();
+      expect(stage(el).querySelector(".missing")).toBeNull();
+      expect(el.shadowRoot!.querySelector(".ambient-layer")).toBeNull();
+      expect(el.shadowRoot!.querySelector(".ambient")).toBeNull();
+    }
+
+    // Mutating src and ambient-src while closed must not mount media or fire requests.
+    items[0].src = `/media/${runId}-updated.png`;
+    items[0].ambientSrcProp = `/media/${runId}-ambient-updated.png`;
+    await items[0].updateComplete;
+    expect(stage(items[0]).querySelector("img")).toBeNull();
+    expect(items[0].shadowRoot!.querySelector(".ambient")).toBeNull();
+
+    // Give the browser a tick to ensure no deferred resource requests were queued.
+    await new Promise((r) => setTimeout(r, 50));
+    const entries = performance
+      .getEntriesByType("resource")
+      .filter((entry) => entry.name.includes(`/media/${runId}-`));
+    expect(entries).toHaveLength(0);
+  });
+
+  it("keeps media mounted during exit transition, unmounts after close completes, and reloads cleanly on reopen", async () => {
+    const { el } = await make(`src="${SVG}" heading="Reopen test"`);
+    expect(stage(el).querySelector("img")).toBeNull();
+    expect(el.shadowRoot!.querySelector(".ambient")).toBeNull();
+
+    const firstLoad = new Promise((r) => el.addEventListener("load", r, { once: true }));
+    el.open = true;
+    await firstLoad;
+    await el.updateComplete;
+    expect(stage(el).querySelector("img")).toBeTruthy();
+    expect(el.shadowRoot!.querySelector(".ambient")).toBeTruthy();
+
+    const closeDone = new Promise<void>((resolve) => {
+      el.addEventListener(
+        "lustrous-open-change-complete",
+        (e) => {
+          if (!e.detail.open) resolve();
+        },
+        { once: true },
+      );
+    });
+    el.open = false;
+    await el.updateComplete;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      expect(dlg(el).open).toBe(true);
+      expect(stage(el).querySelector("img")).toBeTruthy();
+      expect(el.shadowRoot!.querySelector(".ambient")).toBeTruthy();
+    }
+
+    await closeDone;
+    await el.updateComplete;
+    expect(dlg(el).open).toBe(false);
+    expect(stage(el).querySelector("img")).toBeNull();
+    expect(stage(el).querySelector(".loading")).toBeNull();
+    expect(stage(el).querySelector(".missing")).toBeNull();
+    expect(el.shadowRoot!.querySelector(".ambient-layer")).toBeNull();
+
+    // Reopening must re-run the load and ambient lifecycle cleanly.
+    const secondLoad = new Promise((r) => el.addEventListener("load", r, { once: true }));
+    el.open = true;
+    await secondLoad;
+    await el.updateComplete;
+    const reopenedImg = stage(el).querySelector("img")!;
+    expect(reopenedImg).toBeTruthy();
+    expect(css(reopenedImg, "display")).toBe("block");
+    expect(el.shadowRoot!.querySelector(".ambient")).toBeTruthy();
+    expect(stage(el).querySelector(".loading")).toBeNull();
+
+    el.open = false;
+    await el.updateComplete;
+    await expect.poll(() => dlg(el).open).toBe(false);
+  });
+
+  it("preserves custom default-slot media detection while gating ambient rendering when closed", async () => {
+    const wrap = await fixture<HTMLElement>(
+      `<div><lustrous-photo-lightbox heading="Custom" ambient-src="${SVG}"><canvas id="custom-canvas" width="100" height="80"></canvas></lustrous-photo-lightbox></div>`,
+    );
+    const el = wrap.querySelector<LustrousPhotoLightbox>("lustrous-photo-lightbox")!;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".ambient")).toBeNull();
+    expect(stage(el).querySelector("slot")).toBeNull();
+
+    el.open = true;
+    await el.updateComplete;
+    const slot = stage(el).querySelector("slot");
+    expect(slot).toBeTruthy();
+    expect(slot!.assignedElements()).toContain(wrap.querySelector("#custom-canvas"));
+    expect(el.shadowRoot!.querySelector(".ambient")).toBeTruthy();
+
+    el.open = false;
+    await el.updateComplete;
+    await expect.poll(() => dlg(el).open).toBe(false);
+  });
+
   it("renders close button first in DOM/Tab order and moves focus on disabled navigation boundaries", async () => {
     const { el, wrap } = await make(`src="${SVG}" heading="Gallery item"`);
     const items = ["Photo 1", "Photo 2"];
