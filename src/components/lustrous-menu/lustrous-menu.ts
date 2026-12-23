@@ -12,7 +12,7 @@ import {
 import { HOVER_BRIDGE_MS, HoverIntentController } from "../../internal/hover-intent.js";
 import { expandInCss } from "../../internal/motion.js";
 import { setHostVar, toCss } from "../../internal/style-gen.js";
-import { sanitizeHref } from "../../internal/url.js";
+import { resolveLinkRel, sanitizeHref } from "../../internal/url.js";
 import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { LustrousMediaController } from "../../theme/media.js";
@@ -2400,7 +2400,7 @@ export class LustrousMenu extends LustrousElement {
           tabindex=${tabIdx}
           href=${ifDefined(item.disabled ? undefined : sanitizeHref(item.href))}
           target=${ifDefined(item.target)}
-          rel=${ifDefined(item.rel ?? (item.target === "_blank" ? "noopener noreferrer" : undefined))}
+          rel=${ifDefined(resolveLinkRel(item.target, item.rel))}
           aria-label=${ifDefined(item.ariaLabel)}
           aria-disabled=${item.disabled ? "true" : nothing}
           aria-current=${ifDefined(resolvedAriaCurrent)}
