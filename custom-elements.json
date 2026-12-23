@@ -46220,7 +46220,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "`<lustrous-snackbar>` — Top-layer toast notification viewport rendered with `popover=\"manual\"`.\n\nPlace one instance per application (or call `showSnack()` to create one automatically on `document.body`).\nMessages are announced via persistent live regions (`polite` for `default`, `positive`, and `warning`;\n`assertive` for `error`). Auto-dismiss timers pause while hovered or focused (WCAG 2.2.1).",
+          "description": "`<lustrous-snackbar>` — Top-layer toast notification viewport rendered with `popover=\"manual\"`.\n\nPlace one instance per application (or call `showSnack()` to create one automatically on `document.body`).\nMessages are announced via persistent live regions (`polite` for `default`, `positive`, and `warning`;\n`assertive` for `error`). Notifications with an `action` default to persistent (`duration: 0`) and\ndismissible; auto-dismiss timers pause while hovered or focused (WCAG 2.2.1).",
           "name": "LustrousSnackbar",
           "cssProperties": [
             {
@@ -46324,6 +46324,15 @@
               "privacy": "private"
             },
             {
+              "kind": "field",
+              "name": "pendingRaise",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
               "kind": "method",
               "name": "show",
               "return": {
@@ -46388,7 +46397,30 @@
             },
             {
               "kind": "method",
+              "name": "viewportHasFocus",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "v",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "raise",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "handleViewportFocusOut",
               "privacy": "private"
             },
             {
