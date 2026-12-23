@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
+import { DocumentListenersController } from "../../internal/document-listeners.js";
 import { composedContains, firstFocusable } from "../../internal/floating.js";
 import { prefersReducedMotion } from "../../internal/motion.js";
 import { spacingRules, toCss } from "../../internal/style-gen.js";
@@ -267,6 +268,15 @@ export class LustrousModal extends LustrousElement {
     active: false,
     ignoreScopeRegistrations: !(this.constructor as typeof LustrousModal).managesShortcutScope,
   });
+  private readonly documentListeners = new DocumentListenersController(this, {
+    active: false,
+    listeners: [
+      { type: "keydown", listener: (e) => this.onDocumentKeydownCapture(e), options: true },
+      { type: "keyup", listener: (e) => this.onDocumentKeyupCapture(e), options: true },
+      { type: "keydown", listener: (e) => this.onDocumentEscapeKeydown(e) },
+    ],
+    onDeactivate: () => this.clearLastEscapeEvent(),
+  });
   private returnTo: HTMLElement | null = null;
   private pointerDownOnScrim = false;
   private trigger?: HTMLElement;
@@ -322,13 +332,11 @@ export class LustrousModal extends LustrousElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    document.addEventListener("keydown", this.onDocumentKeydownCapture, true);
-    document.addEventListener("keyup", this.onDocumentKeyupCapture, true);
-    document.addEventListener("keydown", this.onDocumentEscapeKeydown);
     this.addEventListener("focusin", this.onInnerFocusIn);
     this.addEventListener("click", this.suppressWhileExiting, true);
     this.addEventListener("submit", this.suppressWhileExiting, true);
     this.addEventListener("keydown", this.suppressWhileExiting, true);
+    this.documentListeners.setActive(this.open);
     this.shortcutScope.setActive((this.constructor as typeof LustrousModal).managesShortcutScope && this.open);
     if (this.open && this.dialog && !this.dialog.open) {
       this.requestUpdate("open", undefined);
@@ -337,9 +345,6 @@ export class LustrousModal extends LustrousElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    document.removeEventListener("keydown", this.onDocumentKeydownCapture, true);
-    document.removeEventListener("keyup", this.onDocumentKeyupCapture, true);
-    document.removeEventListener("keydown", this.onDocumentEscapeKeydown);
     this.removeEventListener("focusin", this.onInnerFocusIn);
     this.removeEventListener("click", this.suppressWhileExiting, true);
     this.removeEventListener("submit", this.suppressWhileExiting, true);
@@ -578,6 +583,7 @@ export class LustrousModal extends LustrousElement {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (changed.has("open")) {
+      this.documentListeners.setActive(this.open);
       this.shortcutScope.setActive((this.constructor as typeof LustrousModal).managesShortcutScope && this.open);
     }
   }

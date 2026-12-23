@@ -13,6 +13,7 @@ import {
 import { HoverIntentController } from "../../internal/hover-intent.js";
 import { expandInCss } from "../../internal/motion.js";
 import { LustrousScrollFocusController, scrollFocusRingCss } from "../../internal/scroll-focus.js";
+import { getConnectedSnackbars } from "../../internal/snackbar-registry.js";
 import { setHostVar, toCss } from "../../internal/style-gen.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { LustrousViewportController } from "../../theme/media.js";
@@ -38,36 +39,7 @@ const ARROW_WALL = svg`<svg class="arrow wall" aria-hidden="true" width="12" hei
 
 let uid = 0;
 
-const SNACKBAR_VIEWPORT_SELECTOR = "[data-lustrous-snackbar-viewport]";
-
-function shadowContainsSnackbarViewport(root: ShadowRoot): boolean {
-  if (root.querySelector(SNACKBAR_VIEWPORT_SELECTOR) !== null || root.querySelector("lustrous-snackbar") !== null) {
-    return true;
-  }
-  for (const child of root.querySelectorAll("*")) {
-    if (child.shadowRoot && shadowContainsSnackbarViewport(child.shadowRoot)) return true;
-  }
-  return false;
-}
-
-function containsSnackbarViewport(element: HTMLElement): boolean {
-  if (element.matches(SNACKBAR_VIEWPORT_SELECTOR) || element.localName === "lustrous-snackbar") {
-    return true;
-  }
-  if (
-    element.querySelector(SNACKBAR_VIEWPORT_SELECTOR) !== null ||
-    element.querySelector("lustrous-snackbar") !== null
-  ) {
-    return true;
-  }
-  if (element.shadowRoot && shadowContainsSnackbarViewport(element.shadowRoot)) {
-    return true;
-  }
-  for (const child of element.querySelectorAll("*")) {
-    if (child.shadowRoot && shadowContainsSnackbarViewport(child.shadowRoot)) return true;
-  }
-  return false;
-}
+const SNACKBAR_EXEMPT_SELECTOR = "[data-lustrous-snackbar-viewport], lustrous-snackbar";
 
 /**
  * `<lustrous-popover>` — Unified anchored interactive popover and rich hover card rendered
@@ -445,12 +417,68 @@ export class LustrousPopover extends LustrousElement {
     }
   }
 
+  /**
+   * Builds `exemptTargets`, `exemptAncestors`, and `exemptShadowRoots` once per
+   * modal open by walking upward from registered snackbars, light-DOM matches,
+   * and matches inside any ShadowRoot along `this.panel`'s ancestor chain.
+   */
+  private collectModalLockExemptions(
+    doc: Document,
+    visitedShadowRoots: readonly ShadowRoot[],
+  ): {
+    exemptTargets: Set<HTMLElement>;
+    exemptAncestors: Set<HTMLElement>;
+    exemptShadowRoots: Set<ShadowRoot>;
+  } {
+    const exemptTargets = new Set<HTMLElement>();
+    const exemptAncestors = new Set<HTMLElement>();
+    const exemptShadowRoots = new Set<ShadowRoot>();
+
+    const addTarget = (target: Element): void => {
+      if (!(target instanceof HTMLElement) || exemptTargets.has(target)) return;
+      exemptTargets.add(target);
+      let node: Node | null = target.parentNode;
+      while (node && node !== doc.body && node !== doc.documentElement) {
+        if (node instanceof ShadowRoot) {
+          if (exemptShadowRoots.has(node)) break;
+          exemptShadowRoots.add(node);
+          node = node.host;
+        } else {
+          if (node instanceof HTMLElement) {
+            if (exemptAncestors.has(node)) break;
+            exemptAncestors.add(node);
+          }
+          node = node.parentNode;
+        }
+      }
+    };
+
+    for (const el of getConnectedSnackbars(doc)) {
+      addTarget(el);
+    }
+    for (const el of doc.querySelectorAll(SNACKBAR_EXEMPT_SELECTOR)) {
+      addTarget(el);
+    }
+    for (const root of visitedShadowRoots) {
+      for (const el of root.querySelectorAll(SNACKBAR_EXEMPT_SELECTOR)) {
+        addTarget(el);
+      }
+    }
+
+    return { exemptTargets, exemptAncestors, exemptShadowRoots };
+  }
+
   /** Locks `el` (`inert` + `aria-hidden="true"`) while exempting snackbar viewports and their ancestors. */
-  private lockSubtreeExceptSnackbar(el: HTMLElement): void {
-    if (el.matches(SNACKBAR_VIEWPORT_SELECTOR) || el.localName === "lustrous-snackbar") {
+  private lockSubtreeExceptSnackbar(
+    el: HTMLElement,
+    exemptTargets: ReadonlySet<HTMLElement>,
+    exemptAncestors: ReadonlySet<HTMLElement>,
+    exemptShadowRoots: ReadonlySet<ShadowRoot>,
+  ): void {
+    if (exemptTargets.has(el)) {
       return;
     }
-    if (containsSnackbarViewport(el)) {
+    if (exemptAncestors.has(el)) {
       for (const child of el.children) {
         if (
           child instanceof HTMLElement &&
@@ -458,10 +486,10 @@ export class LustrousPopover extends LustrousElement {
           child.localName !== "style" &&
           child.localName !== "template"
         ) {
-          this.lockSubtreeExceptSnackbar(child);
+          this.lockSubtreeExceptSnackbar(child, exemptTargets, exemptAncestors, exemptShadowRoots);
         }
       }
-      if (el.shadowRoot && shadowContainsSnackbarViewport(el.shadowRoot)) {
+      if (el.shadowRoot && exemptShadowRoots.has(el.shadowRoot)) {
         for (const child of el.shadowRoot.children) {
           if (
             child instanceof HTMLElement &&
@@ -469,7 +497,7 @@ export class LustrousPopover extends LustrousElement {
             child.localName !== "style" &&
             child.localName !== "template"
           ) {
-            this.lockSubtreeExceptSnackbar(child);
+            this.lockSubtreeExceptSnackbar(child, exemptTargets, exemptAncestors, exemptShadowRoots);
           }
         }
       }
@@ -486,26 +514,40 @@ export class LustrousPopover extends LustrousElement {
 
   private applyModalLock(): void {
     if (this.modalLockedElements.length > 0 || !this.panel) return;
+    const doc = this.ownerDocument;
+    const visitedShadowRoots: ShadowRoot[] = [];
+    const chain: Array<{ curr: Node; parent: Node }> = [];
+
     let curr: Node | null = this.panel;
-    while (curr && curr !== document.body && curr !== document.documentElement) {
+    while (curr && curr !== doc.body && curr !== doc.documentElement) {
       const parent: Node | null = curr.parentNode;
       if (parent) {
-        for (const sibling of parent.childNodes) {
-          if (
-            sibling !== curr &&
-            sibling instanceof HTMLElement &&
-            sibling.localName !== "script" &&
-            sibling.localName !== "style" &&
-            sibling.localName !== "template"
-          ) {
-            this.lockSubtreeExceptSnackbar(sibling);
-          }
-        }
+        chain.push({ curr, parent });
         curr = parent;
       } else if (curr instanceof ShadowRoot) {
+        visitedShadowRoots.push(curr);
         curr = curr.host;
       } else {
         break;
+      }
+    }
+
+    const { exemptTargets, exemptAncestors, exemptShadowRoots } = this.collectModalLockExemptions(
+      doc,
+      visitedShadowRoots,
+    );
+
+    for (const { curr: activeNode, parent } of chain) {
+      for (const sibling of parent.childNodes) {
+        if (
+          sibling !== activeNode &&
+          sibling instanceof HTMLElement &&
+          sibling.localName !== "script" &&
+          sibling.localName !== "style" &&
+          sibling.localName !== "template"
+        ) {
+          this.lockSubtreeExceptSnackbar(sibling, exemptTargets, exemptAncestors, exemptShadowRoots);
+        }
       }
     }
   }
@@ -793,7 +835,6 @@ export class LustrousPopover extends LustrousElement {
       this.lastPopoverMode = mode;
       if (mode === "manual") this.addManualDismiss();
     }
-    this.syncModalLock();
     this.startAutoPosition(panel);
     this.scrollFocus.scheduleMeasure();
     if (!wasOpen && this.moveFocusOnOpen) {
@@ -803,6 +844,7 @@ export class LustrousPopover extends LustrousElement {
       const target = firstFocusable(assigned) ?? firstFocusable(actions) ?? firstFocusable(closeBtns);
       (target ?? panel).focus({ preventScroll: true });
     }
+    this.syncModalLock();
   }
 
   private closePopoverPanel(restoreFocus = false): void {

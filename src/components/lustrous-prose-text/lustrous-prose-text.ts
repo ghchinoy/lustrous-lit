@@ -39,6 +39,7 @@ export {
 
 const stampedDirElements = new WeakSet<Element>();
 const stampedAlignElements = new WeakSet<HTMLElement>();
+const currentParentScope = new WeakMap<Element, LustrousProseDirectionScope | null>();
 let scopeStampingTarget: Element | null = null;
 
 const PROSE_DIRECTION_RESET_ATTR = "data-lustrous-prose-direction-reset";
@@ -148,7 +149,8 @@ export class LustrousProseDirectionScope extends LustrousElement {
   private rtlTotal = 0;
   private ltrTotal = 0;
   private parentScope: LustrousProseDirectionScope | null = null;
-  private parentUnregister?: () => void;
+  private parentContributedRtl = 0;
+  private parentContributedLtr = 0;
   private parentUnsubscribe?: () => void;
   private readonly subscribers = new Set<() => void>();
   private lastNotifiedEffectiveDir?: TextDirection;
@@ -201,10 +203,15 @@ export class LustrousProseDirectionScope extends LustrousElement {
     if (!isServer && !this.hasUpdated && !this.arrivedWithShadowRoot && !this.hasAttribute("defer-hydration")) {
       this.performUpdate();
     }
-    // Reconnect any already-connected descendants that upgraded before this scope.
+    // Reconnect only already-connected descendants whose resolved parentScope changed.
     for (const el of this.querySelectorAll("lustrous-prose-direction-scope, lustrous-prose-text")) {
-      const candidate = el as unknown as { hasConnected?: boolean; reconnectScope?: () => void };
-      if (el !== this && candidate.hasConnected && typeof candidate.reconnectScope === "function") {
+      const candidate = el as ProseScopeParticipant;
+      if (
+        el !== this &&
+        candidate.hasConnected &&
+        typeof candidate.reconnectScope === "function" &&
+        findParentScope(el) !== (currentParentScope.get(el) ?? null)
+      ) {
         candidate.reconnectScope();
       }
     }
@@ -214,45 +221,67 @@ export class LustrousProseDirectionScope extends LustrousElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.hasConnected = false;
-    this.parentUnregister?.();
-    this.parentUnregister = undefined;
-    this.parentUnsubscribe?.();
-    this.parentUnsubscribe = undefined;
-    this.parentScope = null;
+    this.detachFromParentScope();
   }
 
   /** Called by ancestor scopes when upgraded after descendants. */
   reconnectScope(): void {
     if (!this.isConnected) return;
-    this.connectParentScope();
-    this.syncDirection();
+    if (this.connectParentScope()) {
+      this.syncDirection();
+    }
   }
 
-  private connectParentScope(): void {
-    const nextParent = findParentScope(this);
-    if (nextParent === this.parentScope) {
-      this.syncParentRegistration();
-      return;
-    }
-    this.parentUnregister?.();
-    this.parentUnregister = undefined;
+  private detachFromParentScope(): void {
+    const oldParent = this.parentScope;
+    const deltaRtl = -this.parentContributedRtl;
+    const deltaLtr = -this.parentContributedLtr;
+    this.parentContributedRtl = 0;
+    this.parentContributedLtr = 0;
     this.parentUnsubscribe?.();
     this.parentUnsubscribe = undefined;
+    this.parentScope = null;
+    currentParentScope.delete(this);
+    if (oldParent && (deltaRtl !== 0 || deltaLtr !== 0)) {
+      oldParent.applyDelta(deltaRtl, deltaLtr);
+    }
+  }
+
+  private connectParentScope(): boolean {
+    const nextParent = findParentScope(this);
+    if (nextParent === this.parentScope) {
+      return false;
+    }
+    this.detachFromParentScope();
     this.parentScope = nextParent;
+    currentParentScope.set(this, nextParent);
     if (this.parentScope) {
       this.parentUnsubscribe = this.parentScope.subscribe(() => {
         this.syncDirection();
       });
+      if (this.isConnected && (this.rtlTotal > 0 || this.ltrTotal > 0)) {
+        this.parentContributedRtl = this.rtlTotal;
+        this.parentContributedLtr = this.ltrTotal;
+        this.parentScope.applyDelta(this.rtlTotal, this.ltrTotal);
+      }
     }
-    this.syncParentRegistration();
+    return true;
   }
 
-  private syncParentRegistration(): void {
-    this.parentUnregister?.();
-    this.parentUnregister = undefined;
-    if (this.isConnected && this.parentScope && (this.rtlTotal > 0 || this.ltrTotal > 0)) {
-      this.parentUnregister = this.parentScope.registerSample(this.rtlTotal, this.ltrTotal);
+  private applyDelta(deltaRtl: number, deltaLtr: number): void {
+    if (deltaRtl === 0 && deltaLtr === 0) return;
+    const prevRtl = this.rtlTotal;
+    const prevLtr = this.ltrTotal;
+    this.rtlTotal = Math.max(0, this.rtlTotal + deltaRtl);
+    this.ltrTotal = Math.max(0, this.ltrTotal + deltaLtr);
+    const actualDeltaRtl = this.rtlTotal - prevRtl;
+    const actualDeltaLtr = this.ltrTotal - prevLtr;
+    if (this.isConnected && this.parentScope && (actualDeltaRtl !== 0 || actualDeltaLtr !== 0)) {
+      this.parentContributedRtl += actualDeltaRtl;
+      this.parentContributedLtr += actualDeltaLtr;
+      this.parentScope.applyDelta(actualDeltaRtl, actualDeltaLtr);
     }
+    this.syncDirection();
   }
 
   subscribe(fn: () => void): () => void {
@@ -266,19 +295,13 @@ export class LustrousProseDirectionScope extends LustrousElement {
     if (rtlWords === 0 && ltrWords === 0) {
       return () => {};
     }
-    this.rtlTotal += rtlWords;
-    this.ltrTotal += ltrWords;
-    this.syncParentRegistration();
-    this.syncDirection();
+    this.applyDelta(rtlWords, ltrWords);
 
     let active = true;
     return () => {
       if (!active) return;
       active = false;
-      this.rtlTotal = Math.max(0, this.rtlTotal - rtlWords);
-      this.ltrTotal = Math.max(0, this.ltrTotal - ltrWords);
-      this.syncParentRegistration();
-      this.syncDirection();
+      this.applyDelta(-rtlWords, -ltrWords);
     };
   }
 
@@ -432,6 +455,8 @@ export class LustrousProseText extends LustrousText {
   private unsubscribeScope?: () => void;
   private lastRegisteredRtl = 0;
   private lastRegisteredLtr = 0;
+  private cachedWordCountsText?: string;
+  private cachedWordCounts?: ProseWordCounts;
   private observer?: MutationObserver;
 
   override attributeChangedCallback(name: string, oldVal: string | null, newVal: string | null): void {
@@ -478,20 +503,21 @@ export class LustrousProseText extends LustrousText {
     this.unsubscribeScope?.();
     this.unsubscribeScope = undefined;
     this.parentScope = null;
+    currentParentScope.delete(this);
   }
 
   /** Called by ancestor scopes or overlay slots when flat-tree ancestry changes. */
   reconnectScope(): void {
     if (!this.isConnected) return;
-    this.connectScope();
+    if (!this.connectScope()) return;
     this.updateScopeRegistration(true);
     this.syncHostAttributes();
     this.requestUpdate();
   }
 
-  private connectScope(): void {
+  private connectScope(): boolean {
     const nextScope = findParentScope(this);
-    if (nextScope === this.parentScope) return;
+    if (nextScope === this.parentScope) return false;
     this.unregisterSample?.();
     this.unregisterSample = undefined;
     this.lastRegisteredRtl = 0;
@@ -499,12 +525,24 @@ export class LustrousProseText extends LustrousText {
     this.unsubscribeScope?.();
     this.unsubscribeScope = undefined;
     this.parentScope = nextScope;
+    currentParentScope.set(this, nextScope);
     if (this.parentScope) {
       this.unsubscribeScope = this.parentScope.subscribe(() => {
         this.scopeTick += 1;
         this.syncHostAttributes();
       });
     }
+    return true;
+  }
+
+  private getCachedWordCounts(): ProseWordCounts {
+    if (this.cachedWordCounts !== undefined && this.cachedWordCountsText === this.slottedText) {
+      return this.cachedWordCounts;
+    }
+    const counts = countProseWords(this.slottedText);
+    this.cachedWordCountsText = this.slottedText;
+    this.cachedWordCounts = counts;
+    return counts;
   }
 
   private readLightDom(): void {
@@ -521,7 +559,7 @@ export class LustrousProseText extends LustrousText {
   }
 
   private updateScopeRegistration(force: boolean): void {
-    const { rtlWords, ltrWords } = countProseWords(this.slottedText);
+    const { rtlWords, ltrWords } = this.getCachedWordCounts();
     if (
       !force &&
       rtlWords === this.lastRegisteredRtl &&
@@ -553,11 +591,12 @@ export class LustrousProseText extends LustrousText {
       return this.explicitDir;
     }
     const fallback = this.effectiveFallback;
+    const { rtlWords, ltrWords } = this.getCachedWordCounts();
+    const estimated = estimateDirectionFromWordCounts(rtlWords, ltrWords);
     if (this.language) {
-      return resolveLanguageDirection(this.language, this.slottedText, fallback);
+      return resolveLanguageDirection(this.language, this.slottedText, fallback, estimated);
     }
-    const { rtlWords, ltrWords } = countProseWords(this.slottedText);
-    return resolveDirection(estimateDirectionFromWordCounts(rtlWords, ltrWords), fallback);
+    return resolveDirection(estimated, fallback);
   }
 
   /** Whether content is wrapped in an inline `<bdi>` instead of setting `dir` on the host. */

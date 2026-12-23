@@ -281,7 +281,7 @@ export class MeridianAppShell extends LustrousElement {
     applyBrandCustomization(this.brandState, false);
     this.sidebarCollapsed = readStoredSidebarCollapsed();
     if (typeof window !== "undefined") {
-      this.route = parseHashRoute(window.location.hash);
+      this.syncRoute(parseHashRoute(window.location.hash));
       window.addEventListener("hashchange", this.handleHashChange);
     }
   }
@@ -293,11 +293,36 @@ export class MeridianAppShell extends LustrousElement {
     }
   }
 
+  private syncRoute(
+    next: MeridianRoute,
+    options: { pushHistory?: boolean; focusMain?: boolean; closeDrawer?: boolean } = {},
+  ): void {
+    const { pushHistory = false, focusMain = false, closeDrawer = false } = options;
+    this.route = next;
+    if (closeDrawer) {
+      this.drawerOpen = false;
+    }
+
+    if (typeof window !== "undefined") {
+      if (pushHistory) {
+        const targetHash = `#${next}`;
+        if (window.location.hash !== targetHash) {
+          window.history.pushState(null, "", targetHash);
+        }
+      }
+      document.title = `${ROUTE_TITLES[next]} — Meridian Studio`;
+    }
+
+    if (focusMain) {
+      void this.updateComplete.then(() => {
+        this.mainEl?.focus({ preventScroll: true });
+      });
+    }
+  }
+
   private handleHashChange = (): void => {
     const next = parseHashRoute(window.location.hash);
-    if (next !== this.route) {
-      this.route = next;
-    }
+    this.syncRoute(next, { closeDrawer: true, focusMain: true });
   };
 
   private setSidebarCollapsed(collapsed: boolean): void {
@@ -328,22 +353,11 @@ export class MeridianAppShell extends LustrousElement {
 
   private navigate(next: MeridianRoute, focusMain = false): void {
     const changed = this.route !== next;
-    this.route = next;
-    this.drawerOpen = false;
-
-    if (typeof window !== "undefined") {
-      const targetHash = `#${next}`;
-      if (window.location.hash !== targetHash) {
-        window.history.pushState(null, "", targetHash);
-      }
-      document.title = `${ROUTE_TITLES[next]} — Meridian Studio`;
-    }
-
-    if (focusMain || changed) {
-      void this.updateComplete.then(() => {
-        this.mainEl?.focus({ preventScroll: true });
-      });
-    }
+    this.syncRoute(next, {
+      pushHistory: true,
+      closeDrawer: true,
+      focusMain: focusMain || changed,
+    });
   }
 
   private handleSkipToMain(e: MouseEvent): void {

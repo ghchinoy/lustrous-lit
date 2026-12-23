@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { lustrousSrOnly } from "../../internal/a11y.js";
+import { DocumentListenersController } from "../../internal/document-listeners.js";
 import { composedContains } from "../../internal/floating.js";
 import { attrRules, paddingValues, toCss } from "../../internal/style-gen.js";
 import "../../theme/events.js";
@@ -200,7 +201,18 @@ export class LustrousSidePanel extends LustrousElement {
    */
   @property({ reflect: true, attribute: "panel-role" }) panelRole?: LustrousSidePanelRole;
   @property({ reflect: true }) presentation: LustrousSidePanelPresentation = "split";
-  @property({ type: Boolean, attribute: "focus-on-open" }) focusOnOpen = false;
+  /**
+   * Whether opening the panel moves focus to `.panel` (and suppresses the polite open announcement).
+   * Defaults to `true` when `presentation="takeover"` and `false` when `presentation="split"`.
+   * Set `focus-on-open="false"` to opt out in `takeover` mode, or `focus-on-open` to opt in for `split`.
+   */
+  @property({
+    attribute: "focus-on-open",
+    converter: {
+      fromAttribute: (v: string | null) => (v === null ? undefined : v !== "false"),
+    },
+  })
+  focusOnOpen?: boolean;
   @property({ reflect: true }) side: LustrousSidePanelSide = "inline-end";
   /** Accessible name applied as `aria-label` on `<aside>` (or on `root-tag="div"` when `panel-role` is set) and as the default polite `announcement`. */
   @property() label = "";
@@ -247,18 +259,25 @@ export class LustrousSidePanel extends LustrousElement {
   private previousFocus: HTMLElement | null = null;
   private escapeOwnedByModal = false;
   private readonly shortcutScope = new LustrousShortcutScopeController(this, { active: false });
+  private readonly documentListeners = new DocumentListenersController(this, {
+    active: false,
+    listeners: [
+      { type: "keydown", listener: (e) => this.onEscapeCapture(e), options: true },
+      { type: "keydown", listener: (e) => this.onDocumentKeydown(e) },
+    ],
+    onDeactivate: () => {
+      this.escapeOwnedByModal = false;
+    },
+  });
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.shortcutScope.setActive(this.open && this.presentation === "takeover");
-    document.addEventListener("keydown", this.onEscapeCapture, true);
-    document.addEventListener("keydown", this.onDocumentKeydown);
+    this.documentListeners.setActive(this.open && this.closeOnEscape);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    document.removeEventListener("keydown", this.onEscapeCapture, true);
-    document.removeEventListener("keydown", this.onDocumentKeydown);
     if (this.open) this.restoreFocus(true);
   }
 
@@ -325,10 +344,17 @@ export class LustrousSidePanel extends LustrousElement {
     return walk(document);
   }
 
+  private get shouldFocusOnOpen(): boolean {
+    return this.focusOnOpen ?? this.presentation === "takeover";
+  }
+
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (changed.has("open") || changed.has("presentation")) {
       this.shortcutScope.setActive(this.open && this.presentation === "takeover");
+    }
+    if (changed.has("open") || changed.has("closeOnEscape")) {
+      this.documentListeners.setActive(this.open && this.closeOnEscape);
     }
     if (changed.has("open") && this.open && changed.get("open") === false && typeof document !== "undefined") {
       const a = LustrousSidePanel.activeElement();
@@ -337,10 +363,11 @@ export class LustrousSidePanel extends LustrousElement {
     if (
       changed.has("open") ||
       changed.has("focusOnOpen") ||
+      changed.has("presentation") ||
       changed.has("announcement") ||
       changed.has("label")
     ) {
-      this.liveMessage = this.open && !this.focusOnOpen ? (this.announcement ?? this.label) : "";
+      this.liveMessage = this.open && !this.shouldFocusOnOpen ? (this.announcement ?? this.label) : "";
     }
   }
 
@@ -353,7 +380,7 @@ export class LustrousSidePanel extends LustrousElement {
         const a = LustrousSidePanel.activeElement();
         this.previousFocus = a instanceof HTMLElement ? a : null;
       }
-      if (this.focusOnOpen) this.panelEl?.focus({ preventScroll: true });
+      if (this.shouldFocusOnOpen) this.panelEl?.focus({ preventScroll: true });
     } else if (!this.open && was) {
       this.restoreFocus();
     }

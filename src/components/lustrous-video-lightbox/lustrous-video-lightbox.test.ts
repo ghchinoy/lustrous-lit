@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 import { css, fixture } from "../../test/fixture.js";
 import "./lustrous-video-lightbox.js";
 import { captureLightboxOriginRect, type LustrousVideoLightbox } from "./lustrous-video-lightbox.js";
@@ -392,6 +393,45 @@ describe("lustrous-video-lightbox", () => {
     video(el)!.dispatchEvent(new Event("loadedmetadata"));
     await el.updateComplete;
     expect(loadCount).toBe(2);
+
+    el.open = false;
+    await el.updateComplete;
+    await expect.poll(() => dlg(el).open).toBe(false);
+  });
+
+  it("visits close button first on Tab and falls back to enabled nav or close button at gallery boundaries", async () => {
+    const el = await fixture<LustrousVideoLightbox>(
+      `<lustrous-video-lightbox heading="Clip gallery" autoplay="false" poster="${POSTER}" src="about:blank#clip1"></lustrous-video-lightbox>`,
+    );
+    el.navigation = {
+      previousLabel: "Previous video",
+      nextLabel: "Next video",
+      onPrevious: () => {
+        el.navigation = { previousLabel: "Previous video", nextLabel: "Next video", onNext: () => {} };
+      },
+      onNext: () => {},
+    };
+    el.open = true;
+    await el.updateComplete;
+
+    const popup = el.shadowRoot!.querySelector<HTMLElement>(".popup")!;
+    const back = el.shadowRoot!.querySelector<HTMLElement>("lustrous-icon-button.back")!;
+    const prevBtn = el.shadowRoot!.querySelector<HTMLElement & { disabled: boolean }>("[part=previous-button]")!;
+    const nextBtn = el.shadowRoot!.querySelector<HTMLElement & { disabled: boolean }>("[part=next-button]")!;
+
+    expect(popup.firstElementChild).toBe(back);
+    await userEvent.tab();
+    expect(el.shadowRoot!.activeElement).toBe(back);
+
+    prevBtn.focus();
+    expect(el.shadowRoot!.activeElement).toBe(prevBtn);
+    prevBtn.shadowRoot!.querySelector("button")!.click();
+    await el.updateComplete;
+    await expect.poll(() => el.shadowRoot!.activeElement).toBe(nextBtn);
+
+    el.navigation = { previousLabel: "Previous video", nextLabel: "Next video" };
+    await el.updateComplete;
+    await expect.poll(() => el.shadowRoot!.activeElement).toBe(back);
 
     el.open = false;
     await el.updateComplete;

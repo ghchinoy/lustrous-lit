@@ -144,9 +144,10 @@ export function resolveLanguageDirection(
   languageTag: string | undefined,
   text: string,
   fallback?: TextDirection,
+  estimatedOverride?: EstimatedDirection,
 ): TextDirection {
   const tagDir = parseLanguageTagDirection(languageTag);
-  const estimated = estimateProseDirection(text);
+  const estimated = estimatedOverride ?? estimateProseDirection(text);
   if (estimated === "neutral") return tagDir ?? fallback ?? getDocumentDirection();
   if (tagDir === "rtl" && hasStrongRtlText(text)) return "rtl";
   if (tagDir === "ltr" && !hasStrongRtlText(text)) return "ltr";
