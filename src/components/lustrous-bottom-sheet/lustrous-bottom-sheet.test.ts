@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { css, fixture, setViewport } from "../../test/fixture.js";
+import { setLustrousLabels } from "../../theme/labels.js";
+import type { LustrousScrollableBox } from "../lustrous-scrollable-box/lustrous-scrollable-box.js";
 import type { LustrousBottomSheet } from "./lustrous-bottom-sheet.js";
 import "./lustrous-bottom-sheet.js";
 
@@ -221,5 +223,154 @@ describe("lustrous-bottom-sheet", () => {
     await el.updateComplete;
     expect(onCloseReq).toHaveBeenCalledTimes(1);
     expect(el.open).toBe(false);
+  });
+
+  it("renders [part=handle] as an accessible toggle button operable via click, Enter, and Space", async () => {
+    const el = await make(1200);
+    el.open = true;
+    await el.updateComplete;
+    await settle();
+
+    const h = handle(el) as HTMLButtonElement;
+    expect(h.tagName).toBe("BUTTON");
+    expect(h.type).toBe("button");
+    expect(h.hasAttribute("aria-hidden")).toBe(false);
+    expect(h.querySelector("span")?.getAttribute("aria-hidden")).toBe("true");
+    expect(h.getAttribute("aria-expanded")).toBe("false");
+    expect(h.getAttribute("aria-label")).toBe("Expand sheet");
+    // Initial focus stays on slotted content rather than the shadow handle button.
+    expect(document.activeElement).toBe(el.querySelector("#first"));
+    expect(sheetY(el)).toBeGreaterThan(0);
+
+    // Single-pointer click expands
+    await userEvent.click(h);
+    await el.updateComplete;
+    expect(el.expanded).toBe(true);
+    expect(h.getAttribute("aria-expanded")).toBe("true");
+    expect(h.getAttribute("aria-label")).toBe("Collapse sheet");
+    expect(sheetY(el)).toBe(0);
+
+    // Enter collapses
+    h.focus();
+    await userEvent.keyboard("{Enter}");
+    await el.updateComplete;
+    expect(el.expanded).toBe(false);
+    expect(h.getAttribute("aria-expanded")).toBe("false");
+    expect(h.getAttribute("aria-label")).toBe("Expand sheet");
+    expect(sheetY(el)).toBeGreaterThan(0);
+
+    // Space expands again
+    await userEvent.keyboard(" ");
+    await el.updateComplete;
+    expect(el.expanded).toBe(true);
+    expect(h.getAttribute("aria-expanded")).toBe("true");
+    expect(h.getAttribute("aria-label")).toBe("Collapse sheet");
+    expect(sheetY(el)).toBe(0);
+
+    el.open = false;
+    await el.updateComplete;
+  });
+
+  it("supports global setLustrousLabels() and expand-label / collapse-label overrides on [part=handle]", async () => {
+    try {
+      setLustrousLabels({ expandSheet: "Agrandir le panneau", collapseSheet: "Réduire le panneau" });
+      const el = await make(1200);
+      el.open = true;
+      await el.updateComplete;
+
+      const h = handle(el);
+      expect(h.getAttribute("aria-label")).toBe("Agrandir le panneau");
+
+      el.expanded = true;
+      await el.updateComplete;
+      expect(h.getAttribute("aria-label")).toBe("Réduire le panneau");
+
+      el.setAttribute("expand-label", "Open full drawer");
+      el.setAttribute("collapse-label", "Shrink drawer");
+      await el.updateComplete;
+      expect(h.getAttribute("aria-label")).toBe("Shrink drawer");
+
+      el.expanded = false;
+      await el.updateComplete;
+      expect(h.getAttribute("aria-label")).toBe("Open full drawer");
+
+      el.open = false;
+      await el.updateComplete;
+    } finally {
+      setLustrousLabels();
+    }
+  });
+
+  it("suppresses trailing click after a pointer drag while keeping subsequent clicks and short-sheet swipeClose working", async () => {
+    const el = await make(1200);
+    el.open = true;
+    await el.updateComplete;
+    await settle();
+
+    const h = handle(el);
+    // Simulate a browser drag that emits a trailing click immediately after pointerup
+    drag(el, -100);
+    h.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
+    await el.updateComplete;
+    expect(el.expanded).toBe(true);
+    expect(sheetY(el)).toBe(0);
+
+    // Simulate an aborted drag above DRAG_CLICK_THRESHOLD with trailing click: should not toggle
+    drag(el, 20);
+    h.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
+    await el.updateComplete;
+    expect(el.expanded).toBe(true);
+
+    // Subsequent real click after drag still collapses
+    await userEvent.click(h);
+    await el.updateComplete;
+    expect(el.expanded).toBe(false);
+    el.open = false;
+    await el.updateComplete;
+
+    // Short sheet where peekOffset() is 0: clicking handle should not break layout or swipeClose()
+    const shortEl = await make(100);
+    shortEl.open = true;
+    await shortEl.updateComplete;
+    await settle();
+    expect(sheetY(shortEl)).toBe(0);
+
+    await userEvent.click(handle(shortEl));
+    await shortEl.updateComplete;
+    expect(shortEl.expanded).toBe(true);
+    expect(sheetY(shortEl)).toBe(0);
+
+    const onClose = vi.fn();
+    shortEl.addEventListener("lustrous-close-request", (e) => onClose(e.detail.reason));
+    drag(shortEl, 120);
+    await shortEl.updateComplete;
+    expect(onClose).toHaveBeenCalledWith("swipe");
+    expect(shortEl.open).toBe(false);
+  });
+
+  it("allows vertical scrolling and keyboard focus on lustrous-scrollable-box while in peek state", async () => {
+    const el = await make(1200);
+    el.open = true;
+    await el.updateComplete;
+    await settle();
+
+    expect(el.expanded).toBe(false);
+    const scrollBox = el.shadowRoot!.querySelector<LustrousScrollableBox>("lustrous-scrollable-box")!;
+    expect(scrollBox.getAttribute("overflow-y")).toBe("auto");
+
+    const viewport = scrollBox.scrollElement;
+    expect(css(viewport, "overflow-y")).toBe("auto");
+    await expect.poll(() => viewport.getAttribute("tabindex")).toBe("0");
+    expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight);
+
+    const dialog = el.shadowRoot!.querySelector("dialog")!;
+    viewport.focus();
+    expect(dialog.scrollTop).toBe(0);
+
+    viewport.scrollTop = 120;
+    expect(viewport.scrollTop).toBeGreaterThan(0);
+
+    el.open = false;
+    await el.updateComplete;
   });
 });
