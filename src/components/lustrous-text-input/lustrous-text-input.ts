@@ -452,7 +452,6 @@ export class LustrousTextInput extends LustrousElement {
 
   protected onInput(): void {
     this.value = this.input.value;
-    this.updateOverflow();
   }
 
   protected onChange(): void {
@@ -489,6 +488,10 @@ export class LustrousTextInput extends LustrousElement {
     const v = this.input.validity;
     if (this.isDisabled || v.valid) this.internals.setValidity({});
     else this.internals.setValidity(v, this.input.validationMessage || "Invalid value.", this.input);
+  }
+
+  protected syncLayout(_changed: PropertyValues): boolean {
+    return false;
   }
 
   private getCounterThreshold(count: number): number {
@@ -550,7 +553,10 @@ export class LustrousTextInput extends LustrousElement {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.syncValidity();
-    if (changed.has("value") || changed.has("placeholder") || changed.has("size")) this.updateOverflow();
+    const layoutSynced = this.syncLayout(changed);
+    if (layoutSynced || changed.has("value") || changed.has("placeholder") || changed.has("size")) {
+      this.updateOverflow();
+    }
   }
 
   formResetCallback(): void {
