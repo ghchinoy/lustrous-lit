@@ -16,7 +16,7 @@ import { estimateProseDirection, renderIsolatedTechnicalTokens, resolveDirection
 import { composedContains } from "../../internal/floating.js";
 import { prefersReducedMotion } from "../../internal/motion.js";
 import { resolveDimension, setHostVar } from "../../internal/style-gen.js";
-import { sanitizeHref } from "../../internal/url.js";
+import { resolveLinkRel, sanitizeHref } from "../../internal/url.js";
 import "../../theme/events.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { LustrousMediaController } from "../../theme/media.js";
@@ -2685,6 +2685,8 @@ export class LustrousSidebarItem extends LustrousSidebarPart {
   @property() meta = "";
   @property({ reflect: true }) href?: string;
   @property({ reflect: true }) target?: string;
+  /** Optional `rel` attribute forwarded to the inner `<a>` (defaults to `"noopener noreferrer"` when `target` is `_blank`). */
+  @property({ reflect: true }) rel?: string;
   @property({ attribute: false }) items?: LustrousMenuItem[];
   @property({ attribute: false }) actions?: LustrousMenuItem[];
   @property({ attribute: "actions-label" }) actionsLabel = "More options for {label}";
@@ -3268,6 +3270,7 @@ export class LustrousSidebarItem extends LustrousSidebarPart {
             class=${cls}
             href=${ifDefined(this.disabled ? undefined : sanitizeHref(this.href))}
             target=${ifDefined(this.target)}
+            rel=${ifDefined(resolveLinkRel(this.target, this.rel))}
             data-pending=${pendingAttr}
             aria-current=${current}
             aria-describedby=${describedBy}

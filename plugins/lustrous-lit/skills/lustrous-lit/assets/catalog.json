@@ -4756,6 +4756,13 @@
           "reflects": true
         },
         {
+          "name": "rel",
+          "attribute": "rel",
+          "type": "string | undefined",
+          "reflects": true,
+          "description": "Optional `rel` attribute forwarded to the inner `<a>` (defaults to `\"noopener noreferrer\"` when `target` is `_blank`)."
+        },
+        {
           "name": "items",
           "type": "LustrousMenuItem[] | undefined"
         },

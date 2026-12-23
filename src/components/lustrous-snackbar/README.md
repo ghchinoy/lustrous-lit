@@ -1,6 +1,6 @@
 # `<lustrous-snackbar>`
 
-Top-layer toast notification stack built on `popover="manual"`. Supports `default`, `positive`, `warning`, and `error` variants, optional `40×40` leading decorative thumbnails (`thumbnail: { src }`), action buttons, dismiss buttons, timer pause on pointer hover or keyboard focus, responsive full-width mobile layout (`<= 768px`), and localized defaults via `getLustrousLabels()`.
+Top-layer toast notification stack built on `popover="manual"`. Supports `default`, `positive`, `warning`, and `error` variants, optional `40×40` leading decorative thumbnails (`thumbnail: { src }`), action buttons (which default to persistent `duration: 0` and `dismissible: true` per WCAG 2.2 SC 2.2.1), dismiss buttons, timer pause on pointer hover or keyboard focus, focus preservation across stack updates, responsive full-width mobile layout (`<= 768px`), and localized defaults via `getLustrousLabels()`.
 
 ```ts
 import { showSnack, dismissSnack } from "@ghchinoy/lustrous-lit/components/lustrous-snackbar";

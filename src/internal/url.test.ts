@@ -392,4 +392,22 @@ describe("component anchor blank-target rel hardening", () => {
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector("a")!.hasAttribute("rel")).toBe(false);
   });
+
+  it("normalizes _blank target variants in <lustrous-sidebar-item>", async () => {
+    for (const target of blankVariants) {
+      const el = await fixture<LustrousSidebarItem>(
+        `<lustrous-sidebar-item label="Docs" href="https://example.com" target="${target}"></lustrous-sidebar-item>`,
+      );
+      expect(el.shadowRoot!.querySelector("a")!.getAttribute("rel"), target).toBe("noopener noreferrer");
+
+      el.rel = "external";
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelector("a")!.getAttribute("rel"), `${target} explicit rel`).toBe("external");
+    }
+
+    const selfEl = await fixture<LustrousSidebarItem>(
+      `<lustrous-sidebar-item label="Docs" href="https://example.com" target="_self"></lustrous-sidebar-item>`,
+    );
+    expect(selfEl.shadowRoot!.querySelector("a")!.hasAttribute("rel")).toBe(false);
+  });
 });

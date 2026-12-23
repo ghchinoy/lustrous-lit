@@ -44049,6 +44049,16 @@
             },
             {
               "kind": "field",
+              "name": "rel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional `rel` attribute forwarded to the inner `<a>` (defaults to `\"noopener noreferrer\"` when `target` is `_blank`).",
+              "attribute": "rel",
+              "reflects": true
+            },
+            {
+              "kind": "field",
               "name": "items",
               "type": {
                 "text": "LustrousMenuItem[] | undefined"
@@ -45022,6 +45032,14 @@
                 "text": "string | undefined"
               },
               "fieldName": "target"
+            },
+            {
+              "name": "rel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional `rel` attribute forwarded to the inner `<a>` (defaults to `\"noopener noreferrer\"` when `target` is `_blank`).",
+              "fieldName": "rel"
             },
             {
               "name": "actions-label",

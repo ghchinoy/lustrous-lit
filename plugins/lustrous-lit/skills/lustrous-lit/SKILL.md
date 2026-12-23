@@ -174,8 +174,8 @@ All Lustrous form controls work natively with `<form>`, `new FormData(form)`, `r
 - **`<lustrous-menu>`** (`.../components/lustrous-menu`): Top-layer WAI-ARIA menu with nested submenus. Slotted `slot="trigger"`, `.items` (`type: "action" | "link" | "selection" | "toggle" | "submenu" | "header" | "section" | "divider"`), `@lustrous-select` (`{ item, id?, value? }`).
 - **`<lustrous-dialog>`** (`.../components/lustrous-dialog`): Structured card (`size="s | m | l"`, `heading`, `dismissible`, `primary-action`, `secondary-action`, or `slot="actions"`). Add `modal` (`slot="trigger"`, `.open`, `@lustrous-action`, `@lustrous-close-request`) to present over a top-layer scrim.
 - **`<lustrous-modal>`** (`.../components/lustrous-modal`): Low-level `<dialog>.showModal()` primitive (`open`, `label`, `scrim="default | immersive"`, `scrim-blur`, `slot="trigger"`).
-- **`<lustrous-bottom-sheet>`** (`.../components/lustrous-bottom-sheet`): Mobile-first modal sheet with `0.5` peek / `1` full snap points and swipe-to-close (`open`, `expanded`, `label`).
-- **`<lustrous-snackbar>`**, **`showSnack`**, **`dismissSnack`** (`.../components/lustrous-snackbar`):
+- **`<lustrous-bottom-sheet>`** (`.../components/lustrous-bottom-sheet`): Mobile-first modal sheet with `0.5` peek / `1` full snap points, accessible `<button part="handle">` expand/collapse toggle, peek-state scrolling, and swipe-to-close (`open`, `expanded`, `label`, `expand-label`, `collapse-label`).
+- **`<lustrous-snackbar>`**, **`showSnack`**, **`dismissSnack`** (`.../components/lustrous-snackbar`): Notifications with `action` default to persistent (`duration: 0`) and `dismissible: true` (pass an explicit `duration` to auto-dismiss).
   ```ts
   import { showSnack } from "@ghchinoy/lustrous-lit/components/lustrous-snackbar";
 
@@ -209,7 +209,7 @@ All Lustrous form controls work natively with `<form>`, `new FormData(form)`, `r
 - **`<lustrous-skeleton>`** (`.../components/lustrous-skeleton`): Shimmer placeholder (`shape="rect | circle | text"`, `width`, `height`, `border-radius`). Wrap skeleton groups in an `aria-busy="true"` container.
 - **`<lustrous-code-block>`** (`.../components/lustrous-code-block`): Dark `--lustrous-font-code` snippet container (`label`, `code` or slotted text, `wrap`, `no-copy`, `@lustrous-copy`).
 - **`<lustrous-image>`** (`.../components/lustrous-image`): Responsive `<img>` box (`src`, `alt`, `decorative`, `aspect-ratio="16/9 | 4/3 | 1/1 | ..."`, `object-fit="cover | contain | ..."`).
-- **`<lustrous-photo-lightbox>`** (`.../components/lustrous-photo-lightbox`) & **`<lustrous-video-lightbox>`** (`.../components/lustrous-video-lightbox`): Immersive full-screen media viewers (`src`, `label`, `poster`, `captions-src`, `open`, `slot="trigger"`, `slot="actions"`).
+- **`<lustrous-photo-lightbox>`** (`.../components/lustrous-photo-lightbox`) & **`<lustrous-video-lightbox>`** (`.../components/lustrous-video-lightbox`): Immersive full-screen media viewers (`src`, `label`, `poster`, `captions-src`, `descriptions-src`, `muted`, opt-in `autoplay` off by default, `open`, `slot="trigger"`, `slot="actions"`).
 
 ---
 
