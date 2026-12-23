@@ -1,5 +1,6 @@
 import { css, html, nothing, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
+import { DocumentListenersController } from "../../internal/document-listeners.js";
 import { autoPosition, floatingResetCss } from "../../internal/floating.js";
 import { expandInCss } from "../../internal/motion.js";
 import { attrRules, setHostVar, toCss } from "../../internal/style-gen.js";
@@ -430,6 +431,10 @@ export class LustrousSelect extends LustrousElement {
   private readonly internals: ElementInternals | undefined =
     typeof this.attachInternals === "function" ? this.attachInternals() : undefined;
   private readonly shortcutScope = new LustrousShortcutScopeController(this, { active: false });
+  private readonly documentListeners = new DocumentListenersController(this, {
+    active: false,
+    listeners: [{ type: "keydown", listener: (e) => this.onDocumentKeydown(e) }],
+  });
   protected readonly uid = `lustrous-sel-${++uid}`;
   private readonly listboxId = `${this.uid}-listbox`;
 
@@ -470,13 +475,12 @@ export class LustrousSelect extends LustrousElement {
     super.connectedCallback();
     this.hasCaptionSlot = !!this.querySelector(":scope > [slot=caption]");
     this.parseLightDomOptions();
-    document.addEventListener("keydown", this.onDocumentKeydown);
+    this.documentListeners.setActive(this.open);
     this.shortcutScope.setActive(this.open);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    document.removeEventListener("keydown", this.onDocumentKeydown);
     this.cleanupPosition?.();
     this.cleanupPosition = undefined;
     clearTimeout(this.typeaheadTimer);
@@ -485,6 +489,7 @@ export class LustrousSelect extends LustrousElement {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (changed.has("open")) {
+      this.documentListeners.setActive(this.open);
       this.shortcutScope.setActive(this.open);
     }
   }

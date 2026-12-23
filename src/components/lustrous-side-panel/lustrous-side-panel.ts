@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { lustrousSrOnly } from "../../internal/a11y.js";
+import { DocumentListenersController } from "../../internal/document-listeners.js";
 import { composedContains } from "../../internal/floating.js";
 import { attrRules, paddingValues, toCss } from "../../internal/style-gen.js";
 import "../../theme/events.js";
@@ -247,18 +248,25 @@ export class LustrousSidePanel extends LustrousElement {
   private previousFocus: HTMLElement | null = null;
   private escapeOwnedByModal = false;
   private readonly shortcutScope = new LustrousShortcutScopeController(this, { active: false });
+  private readonly documentListeners = new DocumentListenersController(this, {
+    active: false,
+    listeners: [
+      { type: "keydown", listener: (e) => this.onEscapeCapture(e), options: true },
+      { type: "keydown", listener: (e) => this.onDocumentKeydown(e) },
+    ],
+    onDeactivate: () => {
+      this.escapeOwnedByModal = false;
+    },
+  });
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.shortcutScope.setActive(this.open && this.presentation === "takeover");
-    document.addEventListener("keydown", this.onEscapeCapture, true);
-    document.addEventListener("keydown", this.onDocumentKeydown);
+    this.documentListeners.setActive(this.open && this.closeOnEscape);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    document.removeEventListener("keydown", this.onEscapeCapture, true);
-    document.removeEventListener("keydown", this.onDocumentKeydown);
     if (this.open) this.restoreFocus(true);
   }
 
@@ -329,6 +337,9 @@ export class LustrousSidePanel extends LustrousElement {
     super.willUpdate(changed);
     if (changed.has("open") || changed.has("presentation")) {
       this.shortcutScope.setActive(this.open && this.presentation === "takeover");
+    }
+    if (changed.has("open") || changed.has("closeOnEscape")) {
+      this.documentListeners.setActive(this.open && this.closeOnEscape);
     }
     if (changed.has("open") && this.open && changed.get("open") === false && typeof document !== "undefined") {
       const a = LustrousSidePanel.activeElement();

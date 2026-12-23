@@ -2,6 +2,7 @@ import { css, html, nothing, render, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { AriaDescriptionBinder } from "../../internal/a11y.js";
 import { estimateProseDirection, renderIsolatedTechnicalTokens, resolveDirection } from "../../internal/bidi.js";
+import { DocumentListenersController } from "../../internal/document-listeners.js";
 import { autoPosition, type FloatingAlign, type FloatingSide } from "../../internal/floating.js";
 import { HoverIntentController } from "../../internal/hover-intent.js";
 import { playExpandIn } from "../../internal/motion.js";
@@ -91,6 +92,10 @@ export class LustrousTooltip extends LustrousElement {
   private focusedByKeyboard = false;
   private readonly ariaDesc = new AriaDescriptionBinder();
   private readonly shortcutScope = new LustrousShortcutScopeController(this, { active: false });
+  private readonly documentListeners = new DocumentListenersController(this, {
+    active: false,
+    listeners: [{ type: "keydown", listener: (e) => this.onKeydown(e), options: true }],
+  });
   private readonly hoverIntent = new HoverIntentController(this, {
     openDelay: () => this.delay,
     closeDelay: () => 0,
@@ -121,7 +126,7 @@ export class LustrousTooltip extends LustrousElement {
     this.bubble.addEventListener("pointerleave", this.onBubbleLeave);
     this.addEventListener("focusin", this.onFocusIn);
     this.addEventListener("focusout", this.onFocusOut);
-    document.addEventListener("keydown", this.onKeydown, true);
+    this.documentListeners.setActive(this.open);
     this.shortcutScope.setActive(this.open && this.enabled);
     if (this.trigger) this.requestUpdate();
   }
@@ -134,7 +139,6 @@ export class LustrousTooltip extends LustrousElement {
     this.bubble?.removeEventListener("pointerleave", this.onBubbleLeave);
     this.removeEventListener("focusin", this.onFocusIn);
     this.removeEventListener("focusout", this.onFocusOut);
-    document.removeEventListener("keydown", this.onKeydown, true);
     this.focusedByKeyboard = false;
     this.cleanupPosition?.();
     this.ariaDesc.clear();
@@ -142,6 +146,7 @@ export class LustrousTooltip extends LustrousElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    this.documentListeners.setActive(this.open);
     this.shortcutScope.setActive(this.open && this.enabled);
   }
 
@@ -212,6 +217,7 @@ export class LustrousTooltip extends LustrousElement {
     e.stopPropagation();
     this.focusedByKeyboard = false;
     this.hoverIntent.reset();
+    this.documentListeners.setActive(false);
     this.shortcutScope.setActive(false);
     this.open = false;
   };
