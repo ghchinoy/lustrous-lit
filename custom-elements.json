@@ -27287,6 +27287,31 @@
             },
             {
               "kind": "method",
+              "name": "collectModalLockExemptions",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "{\n    exemptTargets: Set<HTMLElement>;\n    exemptAncestors: Set<HTMLElement>;\n    exemptShadowRoots: Set<ShadowRoot>;\n  }"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "doc",
+                  "type": {
+                    "text": "Document"
+                  }
+                },
+                {
+                  "name": "visitedShadowRoots",
+                  "type": {
+                    "text": "readonly ShadowRoot[]"
+                  }
+                }
+              ],
+              "description": "Builds `exemptTargets`, `exemptAncestors`, and `exemptShadowRoots` once per\nmodal open by walking upward from registered snackbars, light-DOM matches,\nand matches inside any ShadowRoot along `this.panel`'s ancestor chain."
+            },
+            {
+              "kind": "method",
               "name": "lockSubtreeExceptSnackbar",
               "privacy": "private",
               "return": {
@@ -27299,6 +27324,24 @@
                   "name": "el",
                   "type": {
                     "text": "HTMLElement"
+                  }
+                },
+                {
+                  "name": "exemptTargets",
+                  "type": {
+                    "text": "ReadonlySet<HTMLElement>"
+                  }
+                },
+                {
+                  "name": "exemptAncestors",
+                  "type": {
+                    "text": "ReadonlySet<HTMLElement>"
+                  }
+                },
+                {
+                  "name": "exemptShadowRoots",
+                  "type": {
+                    "text": "ReadonlySet<ShadowRoot>"
                   }
                 }
               ],
