@@ -1,6 +1,7 @@
 import { css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
 import { VISUALLY_HIDDEN } from "../../internal/a11y.js";
+import { formAriaStyles } from "../../internal/form-aria.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import { LustrousCheckBase } from "./check-base.js";
 
@@ -22,6 +23,7 @@ const DASH = svg`<line x1="6.5" y1="12" x2="17.5" y2="12" />`;
 export class LustrousCheckbox extends LustrousCheckBase {
   static override styles = [
     lustrousBase,
+    formAriaStyles,
     css`
       :host {
         display: inline-flex;
@@ -35,7 +37,7 @@ export class LustrousCheckbox extends LustrousCheckBase {
         ${unsafeCSS(VISUALLY_HIDDEN)}
         opacity: 0;
       }
-      label {
+      .field {
         position: relative;
         isolation: isolate;
         display: inline-flex;
@@ -43,6 +45,18 @@ export class LustrousCheckbox extends LustrousCheckBase {
         justify-content: center;
         cursor: pointer;
         user-select: none;
+      }
+      label {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        user-select: none;
+      }
+      .text-label {
+        display: block;
+        justify-content: flex-start;
       }
       .standalone {
         width: 44px;
@@ -129,6 +143,10 @@ export class LustrousCheckbox extends LustrousCheckBase {
         color: var(--lustrous-color-on-surface-variant);
         ${lustrousType("body-small")}
       }
+      .error-text {
+        color: var(--lustrous-color-error);
+        ${lustrousType("body-small")}
+      }
 
       .box {
         display: inline-flex;
@@ -147,8 +165,14 @@ export class LustrousCheckbox extends LustrousCheckBase {
       }
       label:hover .box,
       label:active .box,
-      label:has(input:focus-visible) .box {
+      label:has(input:focus-visible) .box,
+      .field:hover .box,
+      .field:active .box,
+      .field:has(input:focus-visible) .box {
         border-color: var(--lustrous-color-on-surface);
+      }
+      .box.error {
+        border-color: var(--lustrous-color-error);
       }
       .box.on {
         border-color: var(--lustrous-color-accent);
@@ -164,7 +188,7 @@ export class LustrousCheckbox extends LustrousCheckBase {
         stroke-linejoin: round;
       }
 
-      :host([data-disabled]) label {
+      :host([data-disabled]) .field {
         cursor: default;
         pointer-events: none;
         opacity: 0.38;
@@ -233,29 +257,54 @@ export class LustrousCheckbox extends LustrousCheckBase {
     this.input.indeterminate = this.indeterminate;
   }
 
+  private onFieldClick(e: MouseEvent) {
+    if (this.isDisabled) return;
+    for (const node of e.composedPath()) {
+      if (node === e.currentTarget) break;
+      if (node instanceof Element && (node.localName === "label" || node.localName === "input")) return;
+    }
+    this.input?.click();
+  }
+
   protected override render() {
     const on = this.checked || this.indeterminate;
-    const describedBy = this.supportingText ? `${this.uid}-desc` : nothing;
-    return html`<label class=${this.hasLabel ? "row" : "standalone"}>
-      <input
-        type="checkbox"
-        .checked=${this.checked}
-        ?disabled=${this.isDisabled}
-        ?required=${this.required}
-        aria-label=${this.label || nothing}
-        aria-describedby=${describedBy}
-        @change=${this.onInputChange}
-      />
-      <span class="target">
-        <span part="box" class="box ${on ? "on" : ""}" aria-hidden="true">
-          ${on ? html`<svg viewBox="0 0 24 24">${this.indeterminate ? DASH : CHECK}</svg>` : nothing}
+    const inputId = `${this.uid}-input`;
+    const descId = `${this.uid}-desc`;
+    const errorId = `${this.uid}-err`;
+    const showText = this.hasLabel || Boolean(this.supportingText) || Boolean(this.errorMessage);
+    const ariaInvalid = this.formAria.resolveAriaInvalid(this.isError);
+    const describedBy = this.formAria.resolveAriaDescribedBy([
+      this.errorMessage ? errorId : undefined,
+      this.supportingText ? descId : undefined,
+    ]);
+    return html`<div class="field ${this.hasLabel ? "row" : "standalone"}" @click=${this.onFieldClick}>
+      <label class="control-label" for=${inputId}>
+        <input
+          id=${inputId}
+          type="checkbox"
+          .checked=${this.checked}
+          ?disabled=${this.isDisabled}
+          ?required=${this.required}
+          aria-label=${this.label || nothing}
+          aria-invalid=${ariaInvalid ?? nothing}
+          aria-describedby=${describedBy ?? nothing}
+          @change=${this.onInputChange}
+        />
+        <span class="target">
+          <span part="box" class="box ${on ? "on" : ""} ${this.isError && !this.isDisabled ? "error" : ""}" aria-hidden="true">
+            ${on ? html`<svg viewBox="0 0 24 24">${this.indeterminate ? DASH : CHECK}</svg>` : nothing}
+          </span>
         </span>
+      </label>
+      <span part="label" class="text" ?hidden=${!showText}>
+        <label class="text-label" for=${inputId} ?hidden=${!this.hasLabel}>
+          <slot @slotchange=${this.onSlotChange}></slot>
+        </label>
+        ${this.supportingText ? html`<span class="supporting" id=${descId}>${this.supportingText}</span>` : nothing}
+        ${this.errorMessage ? html`<span class="error-text" id=${errorId} role="alert">${this.errorMessage}</span>` : nothing}
       </span>
-      <span part="label" class="text" ?hidden=${!this.hasLabel}>
-        <slot @slotchange=${this.onSlotChange}></slot>
-        ${this.supportingText ? html`<span class="supporting" id="${this.uid}-desc">${this.supportingText}</span>` : nothing}
-      </span>
-    </label>`;
+      ${this.formAria.renderMirroredDescription()}
+    </div>`;
   }
 }
 
