@@ -77,4 +77,4 @@ Generated from `custom-elements.json` for `@ghchinoy/lustrous-lit@0.4.1` (74 cus
 | `<lustrous-togglable-button>` | `.../components/lustrous-togglable-button` | Yes | `selected` | `lustrous-change` | — |
 | `<lustrous-togglable-icon-button>` | `.../components/lustrous-togglable-icon-button` | Yes | `selected`, `selected-icon` | `lustrous-change` | — |
 | `<lustrous-tooltip>` | `.../components/lustrous-tooltip` | — | `content`, `side`, `align`, `offset`, `delay`, `disabled`, `only-when-truncated`, `.truncationTarget`, `.anchor`, `open` | `lustrous-toggle` | — |
-| `<lustrous-video-lightbox>` | `.../components/lustrous-video-lightbox` | — | `src`, `poster`, `captions-src`, `captions-label`, `captions-srclang`, `autoplay`, `.videoElement` | `error` | `stage`, `actions` |
+| `<lustrous-video-lightbox>` | `.../components/lustrous-video-lightbox` | — | `src`, `poster`, `captions-src`, `captions-label`, `captions-srclang`, `descriptions-src`, `descriptions-label`, `descriptions-srclang`, `autoplay`, `muted`, `.videoElement` | `error` | `stage`, `actions` |

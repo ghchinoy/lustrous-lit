@@ -2,7 +2,7 @@ import { css, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { spacingRules, toCss } from "../../internal/style-gen.js";
-import { sanitizeHref } from "../../internal/url.js";
+import { resolveLinkRel, sanitizeHref } from "../../internal/url.js";
 import { lustrousFocusRing, lustrousStateLayer } from "../../theme/theme.js";
 import { LustrousBox, lustrousBoxStyles } from "../lustrous-box/lustrous-box.js";
 
@@ -138,7 +138,7 @@ export class LustrousPressable extends LustrousBox {
         class=${cls}
         href=${ifDefined(this.disabled ? undefined : sanitizeHref(this.href))}
         target=${ifDefined(this.target)}
-        rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
+        rel=${ifDefined(resolveLinkRel(this.target, this.rel))}
         download=${ifDefined(this.download)}
         role=${this.disabled ? "link" : nothing}
         aria-disabled=${ariaDisabled}

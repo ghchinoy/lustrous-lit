@@ -141,6 +141,10 @@ describe("lustrous-bottom-sheet", () => {
       await expect.poll(() => css(sheetScroll, "overflow-y")).toBe("auto");
       expect(css(content, "flex-shrink")).toBe("0");
       expect(css(body, "flex-shrink")).toBe("0");
+      await expect.poll(() => sheetScroll.getAttribute("tabindex")).toBe("0");
+
+      await setViewport(800, 460);
+      await expect.poll(() => sheetScroll.hasAttribute("tabindex")).toBe(false);
 
       el.open = false;
       await el.updateComplete;

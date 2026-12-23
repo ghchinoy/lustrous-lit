@@ -2,6 +2,7 @@ import { html, nothing, type PropertyValues } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
+import { prefersReducedMotion } from "../../internal/motion.js";
 import {
   LustrousLightboxBase,
   captureLightboxOriginRect,
@@ -25,12 +26,12 @@ export {
  * `<lustrous-video-lightbox>` — Full-screen immersive video player lightbox built on `LustrousLightboxBase`.
  *
  * Renders a native `<video controls playsinline>` over a dark immersive backdrop with optional `poster`,
- * WebVTT `captions-src` track, WAAPI FLIP `originRect` motion, `autoplay` when opened, and automatic
- * `pause()` on close.
+ * WebVTT `captions-src` and `descriptions-src` tracks, WAAPI FLIP `originRect` motion, opt-in `autoplay`
+ * (respecting `prefers-reduced-motion: reduce`), `muted` playback, and automatic `pause()` on close.
  *
  * @slot trigger - Optional trigger element that opens the lightbox on click.
  * @slot actions - Optional contextual controls below the stage (e.g. `<lustrous-action-bar>`).
- * @fires load - Fired once the first video frame is ready (`loadeddata`).
+ * @fires load - Fired once video metadata or the first frame is ready (`loadedmetadata` / `loadeddata`).
  * @fires error - Fired if video playback/loading fails.
  * @fires lustrous-close-request - `CustomEvent<{ reason: "escape" | "scrim" | "dismiss" }>` (cancelable).
  * @fires lustrous-toggle - `CustomEvent<{ open: boolean }>`.
@@ -50,14 +51,22 @@ export class LustrousVideoLightbox extends LustrousLightboxBase {
   @property({ attribute: "captions-label" }) captionsLabel = "Captions";
   /** BCP-47 language code for `captions-src`. @default "en" */
   @property({ attribute: "captions-srclang" }) captionsSrclang = "en";
-  /** Starts playback automatically when opened (`autoplay="false"` disables). @default true */
+  /** Optional WebVTT audio descriptions URL (`<track kind="descriptions">`). */
+  @property({ attribute: "descriptions-src" }) descriptionsSrc?: string;
+  /** Accessible track label when `descriptions-src` is provided. @default "Audio descriptions" */
+  @property({ attribute: "descriptions-label" }) descriptionsLabel = "Audio descriptions";
+  /** BCP-47 language code for `descriptions-src`. @default "en" */
+  @property({ attribute: "descriptions-srclang" }) descriptionsSrclang = "en";
+  /** Opts into automatic playback when opened unless `prefers-reduced-motion: reduce` is active (`autoplay="false"` disables). @default false */
   @property({
     converter: {
-      fromAttribute: (v: string | null) => v !== "false",
-      toAttribute: (v: boolean) => (v ? null : "false"),
+      fromAttribute: (v: string | null) => v !== null && v !== "false",
+      toAttribute: (v: boolean) => (v ? "" : null),
     },
   })
-  autoplay = true;
+  autoplay = false;
+  /** Mutes audio output on the inner `<video>` element. @default false */
+  @property({ type: Boolean }) muted = false;
 
   @query("video") private video?: HTMLVideoElement;
 
@@ -85,18 +94,23 @@ export class LustrousVideoLightbox extends LustrousLightboxBase {
     }
   }
 
+  private get willAutoplay(): boolean {
+    return this.autoplay && !prefersReducedMotion();
+  }
+
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     const v = this.video;
     if (!v) return;
     if (changed.has("open") && !this.open) {
       v.pause();
-    } else if ((changed.has("open") || changed.has("src")) && this.open && this.autoplay) {
+    } else if ((changed.has("open") || changed.has("src")) && this.open && this.willAutoplay) {
       void v.play().catch(() => {});
     }
   }
 
   protected override get isLoading(): boolean {
+    if (!this.willAutoplay) return false;
     return !this.poster && !this.loaded && !this.failed && !!this.src;
   }
 
@@ -110,13 +124,16 @@ export class LustrousVideoLightbox extends LustrousLightboxBase {
       [this.src],
       (src) => src,
       (src) => html`<video
-        class=${this.loaded || this.poster ? "" : "hidden"}
+        class=${this.isLoading ? "hidden" : ""}
         src=${src}
         poster=${ifDefined(this.poster)}
         aria-label=${this.label}
         controls
         playsinline
+        ?muted=${this.muted}
+        .muted=${this.muted}
         preload="metadata"
+        @loadedmetadata=${() => this.markLoaded()}
         @loadeddata=${() => this.markLoaded()}
         @error=${() => {
           this.failed = true;
@@ -130,6 +147,14 @@ export class LustrousVideoLightbox extends LustrousLightboxBase {
               srclang=${this.captionsSrclang}
               label=${this.captionsLabel}
               default
+            />`
+          : nothing}
+        ${this.descriptionsSrc
+          ? html`<track
+              kind="descriptions"
+              src=${this.descriptionsSrc}
+              srclang=${this.descriptionsSrclang}
+              label=${this.descriptionsLabel}
             />`
           : nothing}
       </video>`,

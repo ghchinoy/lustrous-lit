@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import "../components/lustrous-button/lustrous-button.js";
 import type { LustrousButton } from "../components/lustrous-button/lustrous-button.js";
+import "../components/lustrous-icon-button/lustrous-icon-button.js";
+import type { LustrousIconButton } from "../components/lustrous-icon-button/lustrous-icon-button.js";
 import "../components/lustrous-link/lustrous-link.js";
 import type { LustrousLink } from "../components/lustrous-link/lustrous-link.js";
 import "../components/lustrous-list/lustrous-list.js";
@@ -11,8 +13,10 @@ import "../components/lustrous-pressable/lustrous-pressable.js";
 import type { LustrousPressable } from "../components/lustrous-pressable/lustrous-pressable.js";
 import "../components/lustrous-sidebar/lustrous-sidebar.js";
 import type { LustrousSidebarHeader, LustrousSidebarItem } from "../components/lustrous-sidebar/lustrous-sidebar.js";
+import "../components/lustrous-togglable-icon-button/lustrous-togglable-icon-button.js";
+import type { LustrousTogglableIconButton } from "../components/lustrous-togglable-icon-button/lustrous-togglable-icon-button.js";
 import { fixture } from "../test/fixture.js";
-import { sanitizeHref } from "./url.js";
+import { resolveLinkRel, sanitizeHref } from "./url.js";
 
 describe("sanitizeHref", () => {
   it("returns undefined for undefined, empty, whitespace-only, and control-character-only inputs", () => {
@@ -235,5 +239,157 @@ describe("component anchor href sanitization", () => {
     el.disabled = true;
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector<HTMLAnchorElement>("a")!.hasAttribute("href")).toBe(false);
+  });
+});
+
+describe("resolveLinkRel", () => {
+  it("defaults to 'noopener noreferrer' for all ASCII case variants of _blank when rel is omitted", () => {
+    for (const target of ["_blank", "_BLANK", "_Blank", "_bLaNk"]) {
+      expect(resolveLinkRel(target, undefined), target).toBe("noopener noreferrer");
+    }
+  });
+
+  it("preserves explicit caller-supplied rel values regardless of target", () => {
+    expect(resolveLinkRel("_blank", "noopener")).toBe("noopener");
+    expect(resolveLinkRel("_BLANK", "noopener")).toBe("noopener");
+    expect(resolveLinkRel("_Blank", "external")).toBe("external");
+    expect(resolveLinkRel("_BLANK", "")).toBe("");
+    expect(resolveLinkRel("_self", "nofollow")).toBe("nofollow");
+    expect(resolveLinkRel(undefined, "bookmark")).toBe("bookmark");
+  });
+
+  it("returns undefined for non-_blank targets when rel is omitted", () => {
+    for (const target of [undefined, "", "_self", "_SELF", "_parent", "_top", "docs-tab", " _blank "]) {
+      expect(resolveLinkRel(target, undefined), String(target)).toBeUndefined();
+    }
+  });
+});
+
+describe("component anchor blank-target rel hardening", () => {
+  const blankVariants = ["_blank", "_BLANK", "_Blank"] as const;
+
+  it("normalizes _blank target variants in <lustrous-link>", async () => {
+    for (const target of blankVariants) {
+      const el = await fixture<LustrousLink>(
+        `<lustrous-link href="https://example.com" target="${target}">Docs</lustrous-link>`,
+      );
+      expect(el.shadowRoot!.querySelector("a")!.getAttribute("rel"), target).toBe("noopener noreferrer");
+
+      el.rel = "external";
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelector("a")!.getAttribute("rel"), `${target} explicit rel`).toBe("external");
+    }
+
+    const selfEl = await fixture<LustrousLink>(
+      `<lustrous-link href="https://example.com" target="_self">Docs</lustrous-link>`,
+    );
+    expect(selfEl.shadowRoot!.querySelector("a")!.hasAttribute("rel")).toBe(false);
+  });
+
+  it("normalizes _blank target variants in <lustrous-button>", async () => {
+    for (const target of blankVariants) {
+      const el = await fixture<LustrousButton>(
+        `<lustrous-button href="https://example.com" target="${target}">Open</lustrous-button>`,
+      );
+      expect(el.shadowRoot!.querySelector("a")!.getAttribute("rel"), target).toBe("noopener noreferrer");
+
+      el.rel = "noopener";
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelector("a")!.getAttribute("rel"), `${target} explicit rel`).toBe("noopener");
+    }
+
+    const selfEl = await fixture<LustrousButton>(
+      `<lustrous-button href="https://example.com" target="_self">Open</lustrous-button>`,
+    );
+    expect(selfEl.shadowRoot!.querySelector("a")!.hasAttribute("rel")).toBe(false);
+  });
+
+  it("normalizes _blank target variants in <lustrous-icon-button>", async () => {
+    for (const target of blankVariants) {
+      const el = await fixture<LustrousIconButton>(
+        `<lustrous-icon-button icon="bolt" aria-label="Open" href="https://example.com" target="${target}"></lustrous-icon-button>`,
+      );
+      expect(el.shadowRoot!.querySelector("a")!.getAttribute("rel"), target).toBe("noopener noreferrer");
+
+      el.rel = "external";
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelector("a")!.getAttribute("rel"), `${target} explicit rel`).toBe("external");
+    }
+
+    const selfEl = await fixture<LustrousIconButton>(
+      `<lustrous-icon-button icon="bolt" aria-label="Open" href="https://example.com" target="_self"></lustrous-icon-button>`,
+    );
+    expect(selfEl.shadowRoot!.querySelector("a")!.hasAttribute("rel")).toBe(false);
+  });
+
+  it("normalizes _blank target variants in <lustrous-togglable-icon-button>", async () => {
+    for (const target of blankVariants) {
+      const el = await fixture<LustrousTogglableIconButton>(
+        `<lustrous-togglable-icon-button icon="bolt" aria-label="Open" href="https://example.com" target="${target}"></lustrous-togglable-icon-button>`,
+      );
+      expect(el.shadowRoot!.querySelector("a")!.getAttribute("rel"), target).toBe("noopener noreferrer");
+
+      el.rel = "noopener";
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelector("a")!.getAttribute("rel"), `${target} explicit rel`).toBe("noopener");
+    }
+
+    const selfEl = await fixture<LustrousTogglableIconButton>(
+      `<lustrous-togglable-icon-button icon="bolt" aria-label="Open" href="https://example.com" target="_self"></lustrous-togglable-icon-button>`,
+    );
+    expect(selfEl.shadowRoot!.querySelector("a")!.hasAttribute("rel")).toBe(false);
+  });
+
+  it("normalizes _blank target variants in <lustrous-pressable>", async () => {
+    for (const target of blankVariants) {
+      const el = await fixture<LustrousPressable>(
+        `<lustrous-pressable href="https://example.com" target="${target}">Card</lustrous-pressable>`,
+      );
+      expect(el.shadowRoot!.querySelector("a")!.getAttribute("rel"), target).toBe("noopener noreferrer");
+
+      el.rel = "external";
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelector("a")!.getAttribute("rel"), `${target} explicit rel`).toBe("external");
+    }
+
+    const selfEl = await fixture<LustrousPressable>(
+      `<lustrous-pressable href="https://example.com" target="_self">Card</lustrous-pressable>`,
+    );
+    expect(selfEl.shadowRoot!.querySelector("a")!.hasAttribute("rel")).toBe(false);
+  });
+
+  it("normalizes _blank target variants in <lustrous-list-item>", async () => {
+    for (const target of blankVariants) {
+      const el = await fixture<LustrousListItem>(
+        `<lustrous-list-item label="Docs" href="https://example.com" target="${target}"></lustrous-list-item>`,
+      );
+      expect(el.shadowRoot!.querySelector("a")!.getAttribute("rel"), target).toBe("noopener noreferrer");
+
+      el.rel = "noopener";
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelector("a")!.getAttribute("rel"), `${target} explicit rel`).toBe("noopener");
+    }
+
+    const selfEl = await fixture<LustrousListItem>(
+      `<lustrous-list-item label="Docs" href="https://example.com" target="_self"></lustrous-list-item>`,
+    );
+    expect(selfEl.shadowRoot!.querySelector("a")!.hasAttribute("rel")).toBe(false);
+  });
+
+  it("normalizes _blank target variants in <lustrous-menu> link items", async () => {
+    const el = await fixture<LustrousMenu>(`<lustrous-menu><button slot="trigger">Menu</button></lustrous-menu>`);
+    for (const target of blankVariants) {
+      el.items = [{ type: "link", label: "External", href: "https://example.com", target }];
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelector("a")!.getAttribute("rel"), target).toBe("noopener noreferrer");
+
+      el.items = [{ type: "link", label: "External", href: "https://example.com", target, rel: "external" }];
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelector("a")!.getAttribute("rel"), `${target} explicit rel`).toBe("external");
+    }
+
+    el.items = [{ type: "link", label: "Self", href: "https://example.com", target: "_self" }];
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("a")!.hasAttribute("rel")).toBe(false);
   });
 });

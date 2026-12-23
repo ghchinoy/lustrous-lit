@@ -2,7 +2,7 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { lustrousSrOnly } from "../../internal/a11y.js";
-import { sanitizeHref } from "../../internal/url.js";
+import { resolveLinkRel, sanitizeHref } from "../../internal/url.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousType } from "../../theme/theme.js";
 import { lustrousChevronStyles } from "../lustrous-chevron-icon/lustrous-chevron-icon.js";
@@ -268,7 +268,7 @@ export class LustrousButtonBase extends LustrousElement {
           class=${cls}
           href=${ifDefined(this.disabled ? undefined : sanitizeHref(this.href))}
           target=${ifDefined(this.target)}
-          rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
+          rel=${ifDefined(resolveLinkRel(this.target, this.rel))}
           download=${ifDefined(this.download)}
           role=${this.disabled ? "link" : nothing}
           aria-disabled=${this.disabled || this.isAriaDisabled ? "true" : (this.getAttribute("aria-disabled") ?? nothing)}

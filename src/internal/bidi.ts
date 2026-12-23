@@ -25,10 +25,12 @@ const COMBINING_MARK_RE = /^\p{M}$/u;
 
 const ZERO_WIDTH_AND_BIDI_CONTROLS_RE = /[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/gu;
 const URL_RE = /\b(?:https?:\/\/|mailto:|www\.)\S+/giu;
-const EMAIL_RE = /\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b/gu;
+const EMAIL_RE =
+  /(?<![A-Za-z0-9_.+-])[A-Za-z0-9_.+-]+@(?:[A-Za-z0-9_-]+\.)+[A-Za-z]{2,}(?![A-Za-z0-9_-])/gu;
 const UNIX_LEADING_PATH_RE =
   /(?:^|(?<=[\s([{"'\u2010-\u2015\u05BE-]))(?:~|\.\.?)?\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)+/gu;
-const MULTI_SEGMENT_PATH_RE = /\b[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+){2,}\b/gu;
+const MULTI_SEGMENT_PATH_RE =
+  /(?<![A-Za-z0-9_.-])[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+){2,}(?![A-Za-z0-9_.-])/gu;
 const WINDOWS_PATH_RE = /\b[A-Za-z]:\\[A-Za-z0-9_.\\-]+/gu;
 
 const MIXED_TOKEN_SEPARATOR_RE = /[-\u05BE\u2010-\u2015/]+/u;
@@ -565,10 +567,14 @@ function scanSingleCandidateToken(
   return { end: cursor, isTechnical };
 }
 
+/** Maximum nesting depth for recursive parenthetical technical-token scans. */
+const MAX_PARENTHETICAL_SCAN_DEPTH = 8;
+
 function scanNonRtlParenthetical(
   text: string,
   start: number,
   bracketMatches: BracketMatchTables,
+  depth: number,
 ): ScannedCandidate {
   const open = text[start];
   if (open !== "(" && open !== "[") return { end: start, isTechnical: false };
@@ -578,7 +584,10 @@ function scanNonRtlParenthetical(
 
   const innerText = text.slice(start + 1, closeIdx);
   const sawStrongLtr = STRONG_LTR_CHAR_RE.test(innerText);
-  const innerTechnical = sawStrongLtr && findTechnicalLtrRanges(innerText).length > 0;
+  const innerTechnical =
+    sawStrongLtr &&
+    depth < MAX_PARENTHETICAL_SCAN_DEPTH &&
+    findTechnicalLtrRangesWithDepth(innerText, depth + 1).length > 0;
   const hasValidInner = sawStrongLtr || (innerText.length > 0 && /^[0-9.\-_ ]+$/u.test(innerText));
   return hasValidInner
     ? { end: closeIdx + 1, isTechnical: sawStrongLtr ? innerTechnical : false }
@@ -609,6 +618,7 @@ function scanCandidatePhrase(
   text: string,
   start: number,
   bracketMatches: BracketMatchTables,
+  depth: number,
 ): ScannedCandidate {
   const first = scanSingleCandidateToken(text, start, bracketMatches);
   if (first.end <= start) return { end: start, isTechnical: false };
@@ -632,7 +642,7 @@ function scanCandidatePhrase(
 
     const parenChar = text[wsEnd];
     if (parenChar === "(" || parenChar === "[") {
-      const paren = scanNonRtlParenthetical(text, wsEnd, bracketMatches);
+      const paren = scanNonRtlParenthetical(text, wsEnd, bracketMatches, depth);
       if (paren.end > wsEnd) {
         end = paren.end;
         isTechnical = isTechnical || paren.isTechnical;
@@ -651,12 +661,7 @@ function scanCandidatePhrase(
   return { end, isTechnical };
 }
 
-/**
- * Finds character ranges inside `text` representing technical LTR tokens (`C++`, `foo()`,
- * `<Outlet />`, `/usr/local`, `$HOME`, `--amend`, `64-bit`) that Unicode UAX #9 would
- * misorder inside RTL prose unless isolated in `<bdi dir="ltr">`.
- */
-export function findTechnicalLtrRanges(text: string): readonly TextRange[] {
+function findTechnicalLtrRangesWithDepth(text: string, depth: number): readonly TextRange[] {
   if (!text || !STRONG_LTR_CHAR_RE.test(text)) return [];
   const bracketMatches = precomputeBracketMatches(text);
   const ranges: TextRange[] = [];
@@ -664,7 +669,7 @@ export function findTechnicalLtrRanges(text: string): readonly TextRange[] {
 
   while (cursor < text.length) {
     if (canStartCandidateToken(text, cursor)) {
-      const phrase = scanCandidatePhrase(text, cursor, bracketMatches);
+      const phrase = scanCandidatePhrase(text, cursor, bracketMatches, depth);
       if (phrase.end > cursor) {
         if (phrase.isTechnical) ranges.push({ start: cursor, end: phrase.end });
         cursor = phrase.end;
@@ -675,6 +680,15 @@ export function findTechnicalLtrRanges(text: string): readonly TextRange[] {
     cursor += ch.length || 1;
   }
   return ranges;
+}
+
+/**
+ * Finds character ranges inside `text` representing technical LTR tokens (`C++`, `foo()`,
+ * `<Outlet />`, `/usr/local`, `$HOME`, `--amend`, `64-bit`) that Unicode UAX #9 would
+ * misorder inside RTL prose unless isolated in `<bdi dir="ltr">`.
+ */
+export function findTechnicalLtrRanges(text: string): readonly TextRange[] {
+  return findTechnicalLtrRangesWithDepth(text, 0);
 }
 
 /** Wraps technical LTR tokens in `<bdi dir="ltr">` inside RTL prose, leaving plain words unwrapped. */

@@ -1,6 +1,8 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { prefersReducedMotion } from "../../internal/motion.js";
+import { LustrousScrollFocusController, scrollFocusRingCss } from "../../internal/scroll-focus.js";
+import { toCss } from "../../internal/style-gen.js";
 import "../../theme/events.js";
 import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousModal } from "../lustrous-modal/lustrous-modal.js";
@@ -204,6 +206,7 @@ export class LustrousBottomSheet extends LustrousModal {
         }
       }
     `,
+    toCss(scrollFocusRingCss(".sheet-scroll")),
   ];
 
   /** Whether the sheet is expanded to its full content height instead of peeking at 50%. */
@@ -234,6 +237,7 @@ export class LustrousBottomSheet extends LustrousModal {
   @property({ attribute: "collapse-label" }) collapseLabel = "";
 
   @query(".sheet") private sheet!: HTMLElement;
+  @query(".sheet-scroll") private sheetScrollEl?: HTMLDivElement;
   @state() private entering = false;
   @state() private dragging = false;
   @state() private hasHeader = false;
@@ -246,6 +250,11 @@ export class LustrousBottomSheet extends LustrousModal {
   private suppressClickTimer?: ReturnType<typeof setTimeout>;
   private ro?: ResizeObserver;
   private enterTimer?: ReturnType<typeof setTimeout>;
+  private readonly scrollFocus = new LustrousScrollFocusController(this, {
+    targets: {
+      sheetScroll: () => this.sheetScrollEl,
+    },
+  });
 
   constructor() {
     super();
@@ -287,6 +296,7 @@ export class LustrousBottomSheet extends LustrousModal {
     const assigned = slot.assignedElements({ flatten: true });
     this.hasHeader = assigned.length > 0;
     reconnectProseScopes(assigned);
+    this.scrollFocus.measure();
   };
 
   private onFooterSlotChange = (e: Event): void => {
@@ -295,6 +305,12 @@ export class LustrousBottomSheet extends LustrousModal {
     const assigned = slot.assignedElements({ flatten: true });
     this.hasFooter = assigned.length > 0;
     reconnectProseScopes(assigned);
+    this.scrollFocus.measure();
+  };
+
+  private onSheetDefaultSlotChange = (e: Event): void => {
+    this.onDefaultSlotChange(e);
+    this.scrollFocus.measure();
   };
 
   override connectedCallback(): void {
@@ -356,6 +372,7 @@ export class LustrousBottomSheet extends LustrousModal {
       });
       this.ro.observe(this.sheet);
       this.applyY(this.restingY());
+      this.scrollFocus.scheduleMeasure();
       this.enterTimer = setTimeout(() => {
         this.enterTimer = undefined;
         this.entering = false;
@@ -488,7 +505,7 @@ export class LustrousBottomSheet extends LustrousModal {
             >
               <span aria-hidden="true"></span>
             </button>
-            <div class="sheet-scroll ${shortScroll}">
+            <div class="sheet-scroll ${shortScroll}" tabindex=${this.scrollFocus.tabIndex("sheetScroll")}>
               <div part="header" class="header" ?hidden=${!this.hasHeader}>
                 <slot name="header" @slotchange=${this.onHeaderSlotChange}></slot>
               </div>
@@ -502,10 +519,10 @@ export class LustrousBottomSheet extends LustrousModal {
                       overflow-x="hidden"
                       padding-inline="l"
                       padding-bottom=${this.hasFooter ? "none" : "l"}
-                      ><slot @slotchange=${this.onDefaultSlotChange}></slot
+                      ><slot @slotchange=${this.onSheetDefaultSlotChange}></slot
                     ></lustrous-scrollable-box>`
                   : html`<div part="body" class="body body-custom">
-                      <slot @slotchange=${this.onDefaultSlotChange}></slot>
+                      <slot @slotchange=${this.onSheetDefaultSlotChange}></slot>
                     </div>`}
               </div>
               <div part="footer" class="footer" ?hidden=${!this.hasFooter}>

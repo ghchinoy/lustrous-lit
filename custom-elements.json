@@ -3099,6 +3099,14 @@
             },
             {
               "kind": "field",
+              "name": "sheetScrollEl",
+              "type": {
+                "text": "HTMLDivElement | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
               "name": "entering",
               "type": {
                 "text": "boolean"
@@ -3203,6 +3211,13 @@
               "privacy": "private"
             },
             {
+              "kind": "field",
+              "name": "scrollFocus",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new LustrousScrollFocusController(this, { targets: { sheetScroll: () => this.sheetScrollEl, }, })"
+            },
+            {
               "kind": "method",
               "name": "getEnterDurationMs",
               "privacy": "protected",
@@ -3275,6 +3290,11 @@
             {
               "kind": "field",
               "name": "onFooterSlotChange",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "onSheetDefaultSlotChange",
               "privacy": "private"
             },
             {
@@ -8430,10 +8450,33 @@
             },
             {
               "kind": "field",
+              "name": "scrollerEl",
+              "type": {
+                "text": "HTMLDivElement | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "bodyEl",
+              "type": {
+                "text": "HTMLDivElement | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
               "name": "mobile",
               "privacy": "private",
               "readonly": true,
               "default": "new LustrousMediaController(this, breakpoints.mobile)"
+            },
+            {
+              "kind": "field",
+              "name": "scrollFocus",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new LustrousScrollFocusController(this, { targets: { scroller: () => this.scrollerEl, body: () => this.bodyEl, }, })"
             },
             {
               "kind": "field",
@@ -27007,6 +27050,14 @@
             },
             {
               "kind": "field",
+              "name": "scrollEl",
+              "type": {
+                "text": "HTMLDivElement | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
               "name": "hasContentSlot",
               "type": {
                 "text": "boolean"
@@ -27099,6 +27150,13 @@
               "privacy": "private",
               "readonly": true,
               "default": "new LustrousShortcutScopeController(this, { active: false })"
+            },
+            {
+              "kind": "field",
+              "name": "scrollFocus",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new LustrousScrollFocusController(this, { targets: { scroll: () => (this.interactive ? this.scrollEl : null), }, })"
             },
             {
               "kind": "field",
@@ -31707,21 +31765,11 @@
             },
             {
               "kind": "field",
-              "name": "canScrollX",
+              "name": "contentEl",
               "type": {
-                "text": "boolean"
+                "text": "HTMLDivElement | undefined"
               },
-              "privacy": "private",
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "canScrollY",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "false"
+              "privacy": "private"
             },
             {
               "kind": "field",
@@ -31759,14 +31807,6 @@
             },
             {
               "kind": "field",
-              "name": "ro",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              },
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
               "name": "scrollRaf",
               "type": {
                 "text": "number"
@@ -31793,6 +31833,13 @@
               "kind": "field",
               "name": "lastXe",
               "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "scrollFocus",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new LustrousScrollFocusController(this, { targets: { viewport: { getElement: () => this.viewport, getContentElements: () => [this.contentEl], }, }, threshold: () => this.edgeThreshold, onMeasure: (states) => { if (this.scrollRaf) { cancelAnimationFrame(this.scrollRaf); this.scrollRaf = 0; } const v = this.viewport; if (!v?.style) return; this.syncStickyStartState(); this.updateScrimOffsets(v, this.edgeThreshold, states.viewport.maxY, states.viewport.maxX); }, })"
             },
             {
               "kind": "method",
@@ -31918,11 +31965,6 @@
             {
               "kind": "method",
               "name": "onScroll",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "measure",
               "privacy": "private"
             },
             {
@@ -33511,7 +33553,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "`<lustrous-search-bar>` — Form-associated toolbar and page search input.\n\n- Leading `search` icon (decorative `aria-hidden=\"true\"` so screen readers do not repeat \"Search\").\n- Shows a clear `<lustrous-icon-button icon=\"close\" size=\"s\">` when `value` is non-empty.\n- Pressing `Enter` dispatches `lustrous-search` (`{ value }`).\n- Pressing `Escape` clears a non-empty query (keeping focus) or blurs an empty input.",
+          "description": "`<lustrous-search-bar>` — Form-associated toolbar and page search input.\n\n- Leading `search` icon (decorative `aria-hidden=\"true\"` so screen readers do not repeat \"Search\").\n- Shows a clear `<lustrous-icon-button icon=\"close\" size=\"s\">` when `value` is non-empty.\n- Pressing `Enter` dispatches `lustrous-search` (`{ value }`).\n- Pressing `Escape` clears a non-empty query (keeping focus) and propagates when empty.",
           "name": "LustrousSearchBar",
           "cssParts": [
             {
@@ -46312,7 +46354,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "`<lustrous-snackbar>` — Top-layer toast notification viewport rendered with `popover=\"manual\"`.\n\nPlace one instance per application (or call `showSnack()` to create one automatically on `document.body`).\nMessages are announced via persistent live regions (`polite` for `default`, `positive`, and `warning`;\n`assertive` for `error`). Auto-dismiss timers pause while hovered or focused (WCAG 2.2.1).",
+          "description": "`<lustrous-snackbar>` — Top-layer toast notification viewport rendered with `popover=\"manual\"`.\n\nPlace one instance per application (or call `showSnack()` to create one automatically on `document.body`).\nMessages are announced via persistent live regions (`polite` for `default`, `positive`, and `warning`;\n`assertive` for `error`). Notifications with an `action` default to persistent (`duration: 0`) and\ndismissible; auto-dismiss timers pause while hovered or focused (WCAG 2.2.1).",
           "name": "LustrousSnackbar",
           "cssProperties": [
             {
@@ -46416,6 +46458,15 @@
               "privacy": "private"
             },
             {
+              "kind": "field",
+              "name": "pendingRaise",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
               "kind": "method",
               "name": "show",
               "return": {
@@ -46480,7 +46531,30 @@
             },
             {
               "kind": "method",
+              "name": "viewportHasFocus",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "v",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "raise",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "handleViewportFocusOut",
               "privacy": "private"
             },
             {
@@ -54842,7 +54916,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "`<lustrous-video-lightbox>` — Full-screen immersive video player lightbox built on `LustrousLightboxBase`.\n\nRenders a native `<video controls playsinline>` over a dark immersive backdrop with optional `poster`,\nWebVTT `captions-src` track, WAAPI FLIP `originRect` motion, `autoplay` when opened, and automatic\n`pause()` on close.",
+          "description": "`<lustrous-video-lightbox>` — Full-screen immersive video player lightbox built on `LustrousLightboxBase`.\n\nRenders a native `<video controls playsinline>` over a dark immersive backdrop with optional `poster`,\nWebVTT `captions-src` and `descriptions-src` tracks, WAAPI FLIP `originRect` motion, opt-in `autoplay`\n(respecting `prefers-reduced-motion: reduce`), `muted` playback, and automatic `pause()` on close.",
           "name": "LustrousVideoLightbox",
           "cssParts": [
             {
@@ -54943,13 +55017,52 @@
             },
             {
               "kind": "field",
+              "name": "descriptionsSrc",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional WebVTT audio descriptions URL (`<track kind=\"descriptions\">`).",
+              "attribute": "descriptions-src"
+            },
+            {
+              "kind": "field",
+              "name": "descriptionsLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Audio descriptions\"",
+              "description": "Accessible track label when `descriptions-src` is provided.",
+              "attribute": "descriptions-label"
+            },
+            {
+              "kind": "field",
+              "name": "descriptionsSrclang",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"en\"",
+              "description": "BCP-47 language code for `descriptions-src`.",
+              "attribute": "descriptions-srclang"
+            },
+            {
+              "kind": "field",
               "name": "autoplay",
               "type": {
                 "text": "boolean"
               },
-              "default": "true",
-              "description": "Starts playback automatically when opened (`autoplay=\"false\"` disables).",
+              "default": "false",
+              "description": "Opts into automatic playback when opened unless `prefers-reduced-motion: reduce` is active (`autoplay=\"false\"` disables).",
               "attribute": "autoplay"
+            },
+            {
+              "kind": "field",
+              "name": "muted",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Mutes audio output on the inner `<video>` element.",
+              "attribute": "muted"
             },
             {
               "kind": "field",
@@ -54981,6 +55094,15 @@
                 "name": "LustrousLightboxBase",
                 "module": "src/components/lustrous-lightbox/lightbox-base.ts"
               }
+            },
+            {
+              "kind": "field",
+              "name": "willAutoplay",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "readonly": true
             },
             {
               "kind": "field",
@@ -56051,7 +56173,7 @@
               "type": {
                 "text": "Event"
               },
-              "description": "Fired once the first video frame is ready (`loadeddata`).",
+              "description": "Fired once video metadata or the first frame is ready (`loadedmetadata` / `loadeddata`).",
               "inheritedFrom": {
                 "name": "LustrousLightboxBase",
                 "module": "src/components/lustrous-lightbox/lightbox-base.ts"
@@ -56133,13 +56255,48 @@
               "fieldName": "captionsSrclang"
             },
             {
+              "name": "descriptions-src",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional WebVTT audio descriptions URL (`<track kind=\"descriptions\">`).",
+              "fieldName": "descriptionsSrc"
+            },
+            {
+              "name": "descriptions-label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Audio descriptions\"",
+              "description": "Accessible track label when `descriptions-src` is provided.",
+              "fieldName": "descriptionsLabel"
+            },
+            {
+              "name": "descriptions-srclang",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"en\"",
+              "description": "BCP-47 language code for `descriptions-src`.",
+              "fieldName": "descriptionsSrclang"
+            },
+            {
               "name": "autoplay",
               "type": {
                 "text": "boolean"
               },
-              "default": "true",
-              "description": "Starts playback automatically when opened (`autoplay=\"false\"` disables).",
+              "default": "false",
+              "description": "Opts into automatic playback when opened unless `prefers-reduced-motion: reduce` is active (`autoplay=\"false\"` disables).",
               "fieldName": "autoplay"
+            },
+            {
+              "name": "muted",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Mutes audio output on the inner `<video>` element.",
+              "fieldName": "muted"
             },
             {
               "name": "heading",

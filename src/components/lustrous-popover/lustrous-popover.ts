@@ -12,6 +12,7 @@ import {
 } from "../../internal/floating.js";
 import { HoverIntentController } from "../../internal/hover-intent.js";
 import { expandInCss } from "../../internal/motion.js";
+import { LustrousScrollFocusController, scrollFocusRingCss } from "../../internal/scroll-focus.js";
 import { setHostVar, toCss } from "../../internal/style-gen.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { LustrousViewportController } from "../../theme/media.js";
@@ -265,6 +266,7 @@ export class LustrousPopover extends LustrousElement {
       }
     `,
     toCss(expandInCss(".panel:popover-open")),
+    toCss(scrollFocusRingCss(".scroll")),
   ];
 
   @property({ type: Boolean, reflect: true }) open = false;
@@ -324,6 +326,7 @@ export class LustrousPopover extends LustrousElement {
   @property({ attribute: false }) anchor?: Element | null;
 
   @query(".panel") protected panel!: HTMLDivElement;
+  @query(".scroll") private scrollEl?: HTMLDivElement;
   @state() private hasContentSlot = false;
   protected trigger?: HTMLElement;
   private cleanupPosition?: () => void;
@@ -336,6 +339,11 @@ export class LustrousPopover extends LustrousElement {
   private wasMobileDrawer = false;
   private readonly viewport = new LustrousViewportController(this);
   private readonly shortcutScope = new LustrousShortcutScopeController(this, { active: false });
+  private readonly scrollFocus = new LustrousScrollFocusController(this, {
+    targets: {
+      scroll: () => (this.interactive ? this.scrollEl : null),
+    },
+  });
   private readonly hoverIntent = new HoverIntentController(this, {
     openDelay: () => this.delay,
     closeDelay: () => this.closeDelay,
@@ -517,10 +525,17 @@ export class LustrousPopover extends LustrousElement {
 
   private onPanelKeyDown(e: KeyboardEvent): void {
     if (!this.isModal || !this.interactive || e.key !== "Tab") return;
+    const scroll = this.scrollEl;
+    const scrollFocusable = Boolean(scroll && scroll.getAttribute("tabindex") === "0");
     const assigned = this.contentSlot?.assignedElements({ flatten: true }) ?? [];
     const actions = this.panel.querySelectorAll<HTMLElement>("[part=actions]");
     const closeBtns = this.panel.querySelectorAll<HTMLElement>("[part=close-button]");
-    const tabbables = [...allFocusable(closeBtns), ...allFocusable(assigned), ...allFocusable(actions)];
+    const tabbables = [
+      ...(scrollFocusable && scroll ? [scroll] : []),
+      ...allFocusable(closeBtns),
+      ...allFocusable(assigned),
+      ...allFocusable(actions),
+    ];
     if (tabbables.length === 0) {
       e.preventDefault();
       this.panel.focus({ preventScroll: true });
@@ -529,13 +544,15 @@ export class LustrousPopover extends LustrousElement {
     const first = tabbables[0]!;
     const last = tabbables[tabbables.length - 1]!;
     const active = LustrousPopover.deepActive();
-    const insideTabbable = tabbables.some((t) => composedContains(t, active));
+    const matchesTabbable = (t: HTMLElement): boolean =>
+      t === scroll ? active === scroll : composedContains(t, active);
+    const insideTabbable = tabbables.some(matchesTabbable);
     if (!e.shiftKey) {
-      if (!insideTabbable || composedContains(last, active)) {
+      if (!insideTabbable || matchesTabbable(last)) {
         e.preventDefault();
         first.focus();
       }
-    } else if (!insideTabbable || composedContains(first, active)) {
+    } else if (!insideTabbable || matchesTabbable(first)) {
       e.preventDefault();
       last.focus();
     }
@@ -600,6 +617,7 @@ export class LustrousPopover extends LustrousElement {
   private onContentSlotChange(e: Event): void {
     const nodes = (e.target as HTMLSlotElement).assignedNodes({ flatten: true });
     this.hasContentSlot = nodes.some((n) => n.nodeType === 1 || Boolean(n.textContent?.trim()));
+    this.scrollFocus.measure();
   }
 
   private onTriggerClick = (): void => {
@@ -777,6 +795,7 @@ export class LustrousPopover extends LustrousElement {
     }
     this.syncModalLock();
     this.startAutoPosition(panel);
+    this.scrollFocus.scheduleMeasure();
     if (!wasOpen && this.moveFocusOnOpen) {
       const assigned = this.contentSlot?.assignedElements({ flatten: true }) ?? [];
       const actions = panel.querySelectorAll<HTMLElement>("[part=actions]");
@@ -981,7 +1000,10 @@ export class LustrousPopover extends LustrousElement {
       >
         ${this.isMobileDrawer
           ? nothing
-          : html`${this.renderArrow()}<div class="scroll">${this.renderBodyContent(this.isModal)}</div>`}
+          : html`${this.renderArrow()}<div
+              class="scroll"
+              tabindex=${interactive ? this.scrollFocus.tabIndex("scroll") : nothing}
+            >${this.renderBodyContent(this.isModal)}</div>`}
       </div>
       ${this.isMobileDrawer
         ? html`<lustrous-bottom-sheet
