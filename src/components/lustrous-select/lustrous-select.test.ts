@@ -123,6 +123,32 @@ describe("lustrous-select", () => {
     expect(combobox(el).disabled).toBe(true);
   });
 
+  it("binds caption, supporting text, and mirrored host description into aria-describedby", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div>
+        <lustrous-select
+          label="Region"
+          caption="Recommended"
+          supporting-text="Controls data residency"
+          aria-describedby="ext-region"
+        >
+          <option value="us">US</option>
+        </lustrous-select>
+        <p id="ext-region">Can be changed later</p>
+      </div>
+    `);
+    const el = wrap.querySelector<LustrousSelect>("lustrous-select")!;
+    await el.updateComplete;
+    await el.updateComplete;
+
+    const captionId = el.shadowRoot!.querySelector<HTMLElement>("[part=caption]")!.id;
+    const msgId = el.shadowRoot!.querySelector<HTMLElement>(".message")!.id;
+    const ids = (combobox(el).getAttribute("aria-describedby") ?? "").split(/\s+/);
+    expect(ids.slice(0, 2)).toEqual([captionId, msgId]);
+    expect(ids.length).toBe(3);
+    expect(el.shadowRoot!.getElementById(ids[2]!)?.textContent).toBe("Can be changed later");
+  });
+
   it("keeps focus on #combobox and synchronizes aria-activedescendant on keyboard, typeahead, and pointer hover", async () => {
     const el = await fixture<LustrousSelect>(`<lustrous-select label="Cluster"></lustrous-select>`);
     el.options = SAMPLE_OPTIONS;

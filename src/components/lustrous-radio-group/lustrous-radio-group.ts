@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { composedContains } from "../../internal/floating.js";
+import { FORM_ARIA_OBSERVED_ATTRIBUTES, FormAriaController, formAriaStyles } from "../../internal/form-aria.js";
 import "../../theme/events.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousType } from "../../theme/theme.js";
@@ -308,6 +309,7 @@ export class LustrousRadioGroup extends LustrousElement {
 
   static override styles = [
     lustrousBase,
+    formAriaStyles,
     css`
       :host {
         display: block;
@@ -377,15 +379,17 @@ export class LustrousRadioGroup extends LustrousElement {
   private readonly internals: ElementInternals | undefined =
     typeof this.attachInternals === "function" ? this.attachInternals() : undefined;
   private readonly uid = `lustrous-rg-${++groupUid}`;
+  private readonly formAria = new FormAriaController(this, `${this.uid}-host-desc`);
   private defaultValue?: string;
 
   static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, "aria-label"];
+    return [...super.observedAttributes, "aria-label", ...FORM_ARIA_OBSERVED_ATTRIBUTES];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
     if (name === "aria-label") this.requestUpdate();
+    this.formAria.handleAttributeChange(name);
   }
 
   private get isDisabled(): boolean {
@@ -582,8 +586,8 @@ export class LustrousRadioGroup extends LustrousElement {
       aria-labelledby=${this.label ? labelId : nothing}
       aria-label=${fallbackAriaLabel ?? nothing}
       aria-required=${this.required ? "true" : nothing}
-      aria-invalid=${this.isError ? "true" : nothing}
-      aria-describedby=${msg ? msgId : nothing}
+      aria-invalid=${this.formAria.resolveAriaInvalid(this.isError) ?? nothing}
+      aria-describedby=${this.formAria.resolveAriaDescribedBy([msg ? msgId : undefined]) ?? nothing}
       @keydown=${this.onKeydown}
       @lustrous-radio-select=${this.onRadioSelect}
       @lustrous-radio-sync=${this.onRadioSync}
@@ -606,6 +610,7 @@ export class LustrousRadioGroup extends LustrousElement {
             >
           </div>`
         : nothing}
+      ${this.formAria.renderMirroredDescription()}
     </div>`;
   }
 }

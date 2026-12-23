@@ -6425,6 +6425,15 @@
             },
             {
               "kind": "field",
+              "name": "error",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "attribute": "error"
+            },
+            {
+              "kind": "field",
               "name": "formDisabled",
               "type": {
                 "text": "boolean"
@@ -6452,6 +6461,24 @@
             },
             {
               "kind": "field",
+              "name": "errorMessage",
+              "type": {
+                "text": "string"
+              },
+              "privacy": "protected",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "isError",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "readonly": true
+            },
+            {
+              "kind": "field",
               "name": "internals",
               "type": {
                 "text": "ElementInternals | undefined"
@@ -6465,6 +6492,13 @@
               "privacy": "protected",
               "readonly": true,
               "default": "`lustrous-chk-${++uid}`"
+            },
+            {
+              "kind": "field",
+              "name": "formAria",
+              "privacy": "protected",
+              "readonly": true,
+              "default": "new FormAriaController(this, `${this.uid}-host-desc`)"
             },
             {
               "kind": "field",
@@ -6529,6 +6563,25 @@
               },
               "privacy": "protected",
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "requiredValidationMessage",
+              "type": {
+                "text": "string"
+              },
+              "privacy": "protected",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "syncValidity",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
             },
             {
               "kind": "method",
@@ -6686,6 +6739,14 @@
               },
               "default": "\"\"",
               "fieldName": "supportingText"
+            },
+            {
+              "name": "error",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "fieldName": "error"
             }
           ],
           "superclass": {
@@ -6779,6 +6840,19 @@
               "kind": "method",
               "name": "onInputChange",
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "onFieldClick",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "MouseEvent"
+                  }
+                }
+              ]
             },
             {
               "kind": "field",
@@ -6890,6 +6964,19 @@
             },
             {
               "kind": "field",
+              "name": "error",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "attribute": "error",
+              "inheritedFrom": {
+                "name": "LustrousCheckBase",
+                "module": "src/components/lustrous-checkbox/check-base.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "formDisabled",
               "type": {
                 "text": "boolean"
@@ -6929,6 +7016,32 @@
             },
             {
               "kind": "field",
+              "name": "errorMessage",
+              "type": {
+                "text": "string"
+              },
+              "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousCheckBase",
+                "module": "src/components/lustrous-checkbox/check-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "isError",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousCheckBase",
+                "module": "src/components/lustrous-checkbox/check-base.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "internals",
               "type": {
                 "text": "ElementInternals | undefined"
@@ -6946,6 +7059,17 @@
               "privacy": "protected",
               "readonly": true,
               "default": "`lustrous-chk-${++uid}`",
+              "inheritedFrom": {
+                "name": "LustrousCheckBase",
+                "module": "src/components/lustrous-checkbox/check-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "formAria",
+              "privacy": "protected",
+              "readonly": true,
+              "default": "new FormAriaController(this, `${this.uid}-host-desc`)",
               "inheritedFrom": {
                 "name": "LustrousCheckBase",
                 "module": "src/components/lustrous-checkbox/check-base.ts"
@@ -7005,6 +7129,33 @@
             {
               "kind": "method",
               "name": "afterUserChange",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "inheritedFrom": {
+                "name": "LustrousCheckBase",
+                "module": "src/components/lustrous-checkbox/check-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "requiredValidationMessage",
+              "type": {
+                "text": "string"
+              },
+              "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousCheckBase",
+                "module": "src/components/lustrous-checkbox/check-base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "syncValidity",
               "privacy": "protected",
               "return": {
                 "type": {
@@ -7249,6 +7400,18 @@
               },
               "default": "\"\"",
               "fieldName": "supportingText",
+              "inheritedFrom": {
+                "name": "LustrousCheckBase",
+                "module": "src/components/lustrous-checkbox/check-base.ts"
+              }
+            },
+            {
+              "name": "error",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "fieldName": "error",
               "inheritedFrom": {
                 "name": "LustrousCheckBase",
                 "module": "src/components/lustrous-checkbox/check-base.ts"
@@ -31351,6 +31514,13 @@
             },
             {
               "kind": "field",
+              "name": "formAria",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new FormAriaController(this, `${this.uid}-host-desc`)"
+            },
+            {
+              "kind": "field",
               "name": "defaultValue",
               "type": {
                 "text": "string | undefined"
@@ -33816,6 +33986,20 @@
               },
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "uid",
+              "privacy": "private",
+              "readonly": true,
+              "default": "`lustrous-sb-${++uid}`"
+            },
+            {
+              "kind": "field",
+              "name": "formAria",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new FormAriaController(this, `${this.uid}-host-desc`)"
             },
             {
               "kind": "field",
@@ -39550,6 +39734,13 @@
               "privacy": "protected",
               "readonly": true,
               "default": "`lustrous-sel-${++uid}`"
+            },
+            {
+              "kind": "field",
+              "name": "formAria",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new FormAriaController(this, `${this.uid}-host-desc`)"
             },
             {
               "kind": "field",
@@ -47493,6 +47684,19 @@
               }
             },
             {
+              "kind": "field",
+              "name": "requiredValidationMessage",
+              "type": {
+                "text": "string"
+              },
+              "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousCheckBase",
+                "module": "src/components/lustrous-checkbox/check-base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "onSlotChange",
               "privacy": "protected",
@@ -47710,6 +47914,19 @@
             },
             {
               "kind": "field",
+              "name": "error",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "attribute": "error",
+              "inheritedFrom": {
+                "name": "LustrousCheckBase",
+                "module": "src/components/lustrous-checkbox/check-base.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "formDisabled",
               "type": {
                 "text": "boolean"
@@ -47749,6 +47966,32 @@
             },
             {
               "kind": "field",
+              "name": "errorMessage",
+              "type": {
+                "text": "string"
+              },
+              "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousCheckBase",
+                "module": "src/components/lustrous-checkbox/check-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "isError",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousCheckBase",
+                "module": "src/components/lustrous-checkbox/check-base.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "internals",
               "type": {
                 "text": "ElementInternals | undefined"
@@ -47766,6 +48009,17 @@
               "privacy": "protected",
               "readonly": true,
               "default": "`lustrous-chk-${++uid}`",
+              "inheritedFrom": {
+                "name": "LustrousCheckBase",
+                "module": "src/components/lustrous-checkbox/check-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "formAria",
+              "privacy": "protected",
+              "readonly": true,
+              "default": "new FormAriaController(this, `${this.uid}-host-desc`)",
               "inheritedFrom": {
                 "name": "LustrousCheckBase",
                 "module": "src/components/lustrous-checkbox/check-base.ts"
@@ -47808,6 +48062,20 @@
             {
               "kind": "method",
               "name": "afterUserChange",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "inheritedFrom": {
+                "name": "LustrousCheckBase",
+                "module": "src/components/lustrous-checkbox/check-base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "syncValidity",
               "privacy": "protected",
               "return": {
                 "type": {
@@ -48024,6 +48292,18 @@
               },
               "default": "\"\"",
               "fieldName": "supportingText",
+              "inheritedFrom": {
+                "name": "LustrousCheckBase",
+                "module": "src/components/lustrous-checkbox/check-base.ts"
+              }
+            },
+            {
+              "name": "error",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "fieldName": "error",
               "inheritedFrom": {
                 "name": "LustrousCheckBase",
                 "module": "src/components/lustrous-checkbox/check-base.ts"
@@ -48899,6 +49179,19 @@
             },
             {
               "kind": "field",
+              "name": "counterAnnouncement",
+              "type": {
+                "text": "string"
+              },
+              "privacy": "private",
+              "default": "\"\"",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "input",
               "type": {
                 "text": "HTMLInputElement | HTMLTextAreaElement"
@@ -48935,11 +49228,47 @@
             },
             {
               "kind": "field",
+              "name": "formAria",
+              "privacy": "protected",
+              "readonly": true,
+              "default": "new FormAriaController(this, `${this.uid}-host-desc`)",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "scrimObserver",
               "type": {
                 "text": "ResizeObserver | undefined"
               },
               "privacy": "private",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "counterTimer",
+              "type": {
+                "text": "ReturnType<typeof setTimeout> | undefined"
+              },
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "lastCounterThreshold",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "-1",
               "inheritedFrom": {
                 "name": "LustrousTextInput",
                 "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
@@ -49078,6 +49407,64 @@
             {
               "kind": "method",
               "name": "syncValidity",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "getCounterThreshold",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "number"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "count",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formatCounterAnnouncement",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "string"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "count",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "scheduleCounterAnnouncement",
               "privacy": "private",
               "return": {
                 "type": {
@@ -49241,6 +49628,39 @@
               "privacy": "protected",
               "description": "Explicit host `dir`, `\"auto\"` when non-empty, or omitted while empty so direction inherits in RTL contexts.",
               "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "hasCaption",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "describedBy",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "msg",
+                  "default": "this.errorMessage || this.supportingText"
+                }
+              ],
               "inheritedFrom": {
                 "name": "LustrousTextInput",
                 "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
@@ -50081,6 +50501,15 @@
             },
             {
               "kind": "field",
+              "name": "counterAnnouncement",
+              "type": {
+                "text": "string"
+              },
+              "privacy": "private",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
               "name": "input",
               "type": {
                 "text": "HTMLInputElement | HTMLTextAreaElement"
@@ -50105,11 +50534,35 @@
             },
             {
               "kind": "field",
+              "name": "formAria",
+              "privacy": "protected",
+              "readonly": true,
+              "default": "new FormAriaController(this, `${this.uid}-host-desc`)"
+            },
+            {
+              "kind": "field",
               "name": "scrimObserver",
               "type": {
                 "text": "ResizeObserver | undefined"
               },
               "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "counterTimer",
+              "type": {
+                "text": "ReturnType<typeof setTimeout> | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "lastCounterThreshold",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "-1"
             },
             {
               "kind": "field",
@@ -50236,6 +50689,52 @@
             },
             {
               "kind": "method",
+              "name": "getCounterThreshold",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "number"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "count",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "formatCounterAnnouncement",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "string"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "count",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "scheduleCounterAnnouncement",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
               "name": "formResetCallback",
               "return": {
                 "type": {
@@ -50346,6 +50845,31 @@
               "privacy": "protected",
               "description": "Explicit host `dir`, `\"auto\"` when non-empty, or omitted while empty so direction inherits in RTL contexts.",
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "hasCaption",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "describedBy",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "msg",
+                  "default": "this.errorMessage || this.supportingText"
+                }
+              ]
             },
             {
               "kind": "method",

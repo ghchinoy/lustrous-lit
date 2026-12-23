@@ -3,6 +3,7 @@ import { customElement, property, query, state } from "lit/decorators.js";
 import { live } from "lit/directives/live.js";
 import { VISUALLY_HIDDEN } from "../../internal/a11y.js";
 import { autoPosition, floatingResetCss } from "../../internal/floating.js";
+import { FORM_ARIA_OBSERVED_ATTRIBUTES, FormAriaController, formAriaStyles } from "../../internal/form-aria.js";
 import { expandInCss } from "../../internal/motion.js";
 import { attrRules, setHostVar, toCss } from "../../internal/style-gen.js";
 import "../../theme/events.js";
@@ -65,6 +66,7 @@ export class LustrousSelect extends LustrousElement {
 
   static override styles = [
     lustrousBase,
+    formAriaStyles,
     lustrousChevronStyles,
     toCss(floatingResetCss),
     css`
@@ -436,6 +438,7 @@ export class LustrousSelect extends LustrousElement {
     typeof this.attachInternals === "function" ? this.attachInternals() : undefined;
   private readonly shortcutScope = new LustrousShortcutScopeController(this, { active: false });
   protected readonly uid = `lustrous-sel-${++uid}`;
+  private readonly formAria = new FormAriaController(this, `${this.uid}-host-desc`);
   private readonly listboxId = `${this.uid}-listbox`;
 
   private cleanupPosition?: () => void;
@@ -446,12 +449,13 @@ export class LustrousSelect extends LustrousElement {
   private typeaheadTimer?: ReturnType<typeof setTimeout>;
 
   static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, "aria-label"];
+    return [...super.observedAttributes, "aria-label", ...FORM_ARIA_OBSERVED_ATTRIBUTES];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
     if (name === "aria-label") this.requestUpdate();
+    this.formAria.handleAttributeChange(name);
   }
 
   private get isDisabled(): boolean {
@@ -1010,7 +1014,7 @@ export class LustrousSelect extends LustrousElement {
               >${this.label}${this.required ? html`<span class="required" aria-hidden="true">*</span>` : nothing}</label
             >`
           : html`<span></span>`}
-        <span part="caption" class="caption" ?hidden=${!hasCaption}
+        <span part="caption" id="${this.uid}-caption" class="caption" ?hidden=${!hasCaption}
           ><slot
             name="caption"
             @slotchange=${(e: Event) => (this.hasCaptionSlot = (e.target as HTMLSlotElement).assignedElements().length > 0)}
@@ -1031,9 +1035,12 @@ export class LustrousSelect extends LustrousElement {
         aria-labelledby=${comboboxAriaLabelledBy ?? nothing}
         aria-label=${comboboxAriaLabel ?? nothing}
         aria-required=${this.required ? "true" : nothing}
-        aria-invalid=${this.isError ? "true" : nothing}
+        aria-invalid=${this.formAria.resolveAriaInvalid(this.isError) ?? nothing}
         aria-busy=${this.validationState === "validating" ? "true" : nothing}
-        aria-describedby=${msg ? `${this.uid}-msg` : nothing}
+        aria-describedby=${this.formAria.resolveAriaDescribedBy([
+          hasCaption ? `${this.uid}-caption` : undefined,
+          msg ? `${this.uid}-msg` : undefined,
+        ]) ?? nothing}
         ?disabled=${this.isDisabled}
         @click=${this.onComboboxClick}
         @keydown=${this.onComboboxKeydown}
@@ -1099,6 +1106,7 @@ export class LustrousSelect extends LustrousElement {
             >
           </div>`
         : nothing}
+      ${this.formAria.renderMirroredDescription()}
     </div>`;
   }
 }

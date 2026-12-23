@@ -235,4 +235,44 @@ describe("lustrous-switch", () => {
     expect(borderRule.length).toBeGreaterThan(0);
     expect(bgRules.at(-1)?.style.backgroundColor.toLowerCase()).toBe("canvas");
   });
+
+  it("sets aria-required, uses switch-specific validation message, clears validity when disabled, and renders error alert", async () => {
+    const form = await fixture<HTMLFormElement>(`
+      <form>
+        <fieldset>
+          <lustrous-switch name="mfa" required error="Enable two-factor authentication">Two-factor auth</lustrous-switch>
+        </fieldset>
+      </form>
+    `);
+    const sw = form.querySelector<LustrousSwitch>("lustrous-switch")!;
+    const fieldset = form.querySelector("fieldset")!;
+    await sw.updateComplete;
+
+    const btn = track(sw);
+    expect(btn.getAttribute("aria-required")).toBe("true");
+    expect(btn.getAttribute("aria-invalid")).toBe("true");
+
+    const errorEl = sw.shadowRoot!.querySelector<HTMLElement>(".error-text")!;
+    expect(errorEl.getAttribute("role")).toBe("alert");
+    expect(errorEl.textContent).toBe("Enable two-factor authentication");
+    expect(btn.getAttribute("aria-describedby")).toBe(errorEl.id);
+
+    expect(form.checkValidity()).toBe(false);
+    expect(sw.validationMessage.toLowerCase()).toContain("switch");
+    expect(sw.validationMessage.toLowerCase()).not.toContain("box");
+
+    sw.disabled = true;
+    await sw.updateComplete;
+    expect(sw.validity?.valid).toBe(true);
+    expect(form.checkValidity()).toBe(true);
+
+    sw.disabled = false;
+    await sw.updateComplete;
+    expect(sw.validity?.valueMissing).toBe(true);
+
+    fieldset.disabled = true;
+    await sw.updateComplete;
+    expect(sw.validity?.valid).toBe(true);
+    expect(form.checkValidity()).toBe(true);
+  });
 });
