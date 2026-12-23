@@ -22,7 +22,7 @@ export type LustrousSearchEvent = CustomEvent<{ value: string }>;
  * - Leading `search` icon (decorative `aria-hidden="true"` so screen readers do not repeat "Search").
  * - Shows a clear `<lustrous-icon-button icon="close" size="s">` when `value` is non-empty.
  * - Pressing `Enter` dispatches `lustrous-search` (`{ value }`).
- * - Pressing `Escape` clears a non-empty query (keeping focus) or blurs an empty input.
+ * - Pressing `Escape` clears a non-empty query (keeping focus) and propagates when empty.
  *
  * @slot trailing - Optional trailing actions rendered after the clear button.
  * @fires input - Native `input` event on each edit (composed).
@@ -217,6 +217,7 @@ export class LustrousSearchBar extends LustrousElement {
   }
 
   private onKeydown(e: KeyboardEvent): void {
+    if (e.isComposing) return;
     if (e.key === "Enter") {
       this.dispatchEvent(
         new CustomEvent("lustrous-search", {
@@ -227,14 +228,10 @@ export class LustrousSearchBar extends LustrousElement {
       );
       return;
     }
-    if (e.key === "Escape") {
+    if (e.key === "Escape" && this.value.length > 0 && !this.isDisabled) {
       e.preventDefault();
-      if (this.value.length > 0 && !this.isDisabled) {
-        e.stopPropagation();
-        this.clear();
-      } else {
-        this.input.blur();
-      }
+      e.stopPropagation();
+      this.clear();
     }
   }
 

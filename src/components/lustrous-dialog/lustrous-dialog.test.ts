@@ -260,4 +260,59 @@ describe("lustrous-dialog", () => {
       await setViewport(1200, 800);
     }
   });
+
+  it("makes overflowing .body keyboard-focusable and scrollable at 1280x500, switches to .scroller at <=400px, and omits tabindex when non-overflowing", async () => {
+    try {
+      await setViewport(1280, 500);
+      const shortDialog = await fixture<LustrousDialog>(
+        `<lustrous-dialog modal open dismissible heading="Short" primary-action="OK"><p>Fits cleanly.</p></lustrous-dialog>`,
+      );
+      await shortDialog.updateComplete;
+      const shortBody = shortDialog.shadowRoot!.querySelector<HTMLElement>("[part=body]")!;
+      const shortScroller = shortDialog.shadowRoot!.querySelector<HTMLElement>("[part=scroller]")!;
+      expect(shortBody.hasAttribute("tabindex")).toBe(false);
+      expect(shortScroller.hasAttribute("tabindex")).toBe(false);
+      shortDialog.open = false;
+      await shortDialog.updateComplete;
+
+      const longParagraphs = Array.from({ length: 24 }, (_, i) => `<p>Paragraph ${i + 1}: Long scrollable dialog content.</p>`).join("");
+      const tallDialog = await fixture<LustrousDialog>(
+        `<lustrous-dialog modal open dismissible heading="Terms" primary-action="Accept">${longParagraphs}</lustrous-dialog>`,
+      );
+      await tallDialog.updateComplete;
+      const body = tallDialog.shadowRoot!.querySelector<HTMLElement>("[part=body]")!;
+      const scroller = tallDialog.shadowRoot!.querySelector<HTMLElement>("[part=scroller]")!;
+      await expect.poll(() => body.getAttribute("tabindex")).toBe("0");
+      expect(scroller.hasAttribute("tabindex")).toBe(false);
+
+      // Focus close button then Tab onto .body, verify visible focus ring and keyboard scroll.
+      const closeBtn = tallDialog.shadowRoot!.querySelector<HTMLElement>("[part=close-button]")!;
+      closeBtn.focus();
+      await userEvent.tab();
+      expect(tallDialog.shadowRoot!.activeElement).toBe(body);
+      expect(css(body, "outline-style")).toBe("solid");
+      expect(parseFloat(css(body, "outline-width"))).toBeGreaterThanOrEqual(2);
+      expect(parseFloat(css(body, "outline-offset"))).toBeLessThanOrEqual(-2);
+
+      const rules = tallDialog.shadowRoot!.adoptedStyleSheets
+        .flatMap((s) => [...s.cssRules].map((r) => r.cssText))
+        .join("\n")
+        .toLowerCase();
+      expect(rules).toContain("forced-colors: active");
+      expect(rules).toContain("outline-color: highlight");
+
+      await userEvent.keyboard("{PageDown}");
+      await expect.poll(() => body.scrollTop).toBeGreaterThan(0);
+
+      // Below 400px height, .body becomes flex-shrink: 0 and .scroller takes over scrolling.
+      await setViewport(1280, 360);
+      await expect.poll(() => scroller.getAttribute("tabindex")).toBe("0");
+      expect(body.hasAttribute("tabindex")).toBe(false);
+
+      tallDialog.open = false;
+      await tallDialog.updateComplete;
+    } finally {
+      await setViewport(1200, 800);
+    }
+  });
 });

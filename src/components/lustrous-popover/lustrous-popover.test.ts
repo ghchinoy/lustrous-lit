@@ -348,4 +348,68 @@ describe("lustrous-popover", () => {
     await userEvent.keyboard("{Escape}");
     await expect.poll(() => el.open).toBe(false);
   });
+
+  it("makes overflowing .scroll keyboard-focusable and scrollable at 1280x500, omits tabindex when short, and traps Tab/Shift+Tab in modal popovers", async () => {
+    try {
+      await setViewport(1280, 500);
+      // Short non-overflowing popover omits tabindex on .scroll.
+      const shortPop = await make('open heading="Short" content="Fits without scrolling."');
+      const shortScroll = shortPop.el.shadowRoot!.querySelector<HTMLElement>(".scroll")!;
+      await tick(30);
+      expect(shortScroll.hasAttribute("tabindex")).toBe(false);
+      shortPop.el.open = false;
+      await shortPop.el.updateComplete;
+
+      // Tall modal popover with close-label, slotted control, and action button.
+      const longLines = Array.from({ length: 24 }, (_, i) => `<p>Detail row ${i + 1} with scrollable popover text.</p>`).join("");
+      const { el } = await make(
+        'open max-height="220px" close-label="Close details" primary-action="Done"',
+        `<div slot="content"><a id="slotted-link" href="#info">Reference</a>${longLines}</div>`,
+      );
+      await el.updateComplete;
+      const scroll = el.shadowRoot!.querySelector<HTMLElement>(".scroll")!;
+      await expect.poll(() => scroll.getAttribute("tabindex")).toBe("0");
+
+      const closeBtn = el.shadowRoot!.querySelector<HTMLElement>("[part=close-button]")!;
+      const slottedLink = el.querySelector<HTMLAnchorElement>("#slotted-link")!;
+      const primaryBtn = el.shadowRoot!.querySelector<HTMLElement>("[part=actions] lustrous-button")!;
+
+      // Initial focus lands on slotted link; Tab cycles: slottedLink -> primaryBtn -> .scroll -> closeBtn -> slottedLink.
+      expect(document.activeElement).toBe(slottedLink);
+
+      await userEvent.tab();
+      expect(el.shadowRoot!.activeElement).toBe(primaryBtn);
+
+      await userEvent.tab();
+      expect(el.shadowRoot!.activeElement).toBe(scroll);
+      expect(css(scroll, "outline-style")).toBe("solid");
+      expect(parseFloat(css(scroll, "outline-width"))).toBeGreaterThanOrEqual(2);
+      expect(parseFloat(css(scroll, "outline-offset"))).toBeLessThanOrEqual(-2);
+
+      // Keyboard scrolling increases scrollTop above 0.
+      await userEvent.keyboard("{PageDown}");
+      await expect.poll(() => scroll.scrollTop).toBeGreaterThan(0);
+
+      await userEvent.tab();
+      expect(el.shadowRoot!.activeElement).toBe(closeBtn);
+
+      await userEvent.tab();
+      expect(document.activeElement).toBe(slottedLink);
+
+      // Shift+Tab cycles cleanly in reverse: slottedLink -> closeBtn -> .scroll -> primaryBtn.
+      await userEvent.tab({ shift: true });
+      expect(el.shadowRoot!.activeElement).toBe(closeBtn);
+
+      await userEvent.tab({ shift: true });
+      expect(el.shadowRoot!.activeElement).toBe(scroll);
+
+      await userEvent.tab({ shift: true });
+      expect(el.shadowRoot!.activeElement).toBe(primaryBtn);
+
+      el.open = false;
+      await el.updateComplete;
+    } finally {
+      await setViewport(1200, 800);
+    }
+  });
 });

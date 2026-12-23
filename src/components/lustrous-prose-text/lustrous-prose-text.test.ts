@@ -46,6 +46,43 @@ describe("bidi prose direction estimation", () => {
       rtlWords: 0,
       ltrWords: 0,
     });
+    expect(
+      countProseWords(
+        '(user.name+tag@example.co.uk) "docs@sub_domain.my-host.co.uk" src/components/button.ts. (src/components/button.ts),',
+      ),
+    ).toEqual({
+      rtlWords: 0,
+      ltrWords: 0,
+    });
+    expect(
+      estimateProseDirection(
+        "ראה (user.name+tag@example.co.uk) או בדוק בתיקייה src/components/button.ts.",
+      ),
+    ).toBe("rtl");
+    expect(countProseWords("yes/no")).toEqual({
+      rtlWords: 0,
+      ltrWords: 2,
+    });
+  });
+
+  it("strips non-prose tokens in linear time on adversarial punctuation inputs", () => {
+    const emailPayload = "a.".repeat(20000) + "@";
+    const pathPayload = "a.".repeat(20000) + "/a";
+    const domainPayload = "a@" + "a.".repeat(20000) + "1";
+
+    for (const [payload, expectedLtrWords] of [
+      [emailPayload, 1],
+      [pathPayload, 2],
+      [domainPayload, 1],
+    ] as const) {
+      const start = performance.now();
+      expect(countProseWords(payload)).toEqual({
+        rtlWords: 0,
+        ltrWords: expectedLtrWords,
+      });
+      expect(estimateProseDirection(payload)).toBe("ltr");
+      expect(performance.now() - start).toBeLessThan(50);
+    }
   });
 
   it("treats standalone digits, list markers, and Arabic-Indic digits as neutral", () => {
@@ -145,6 +182,29 @@ describe("technical-token BiDi isolation", () => {
       const elapsedMs = performance.now() - start;
       expect(elapsedMs).toBeLessThan(100);
     }
+  });
+
+  it("bounds recursion depth on deeply nested parenthetical RTL text without throwing RangeError", () => {
+    const depth = 4500;
+    const payloads = [
+      "\u05d0 ".repeat(depth) + "a (".repeat(depth) + "a" + ")".repeat(depth),
+      "\u05d0 ".repeat(depth) + "a [".repeat(depth) + "a" + "]".repeat(depth),
+      "\u05d0 ".repeat(depth) + "a (a [".repeat(depth / 2) + "a" + "])".repeat(depth / 2),
+    ];
+
+    for (const payload of payloads) {
+      expect(estimateProseDirection(payload)).toBe("rtl");
+      const start = performance.now();
+      expect(findTechnicalLtrRanges(payload)).toEqual([]);
+      expect(renderIsolatedTechnicalTokens(payload, "rtl")).toBe(payload);
+      const elapsedMs = performance.now() - start;
+      expect(elapsedMs).toBeLessThan(100);
+    }
+
+    // Shallow nested parentheticals still isolate inner technical tokens.
+    expect(extractRangeTexts("בדוק את Wrapper (Clang [C++]) עכשיו.")).toEqual([
+      "Wrapper (Clang [C++])",
+    ]);
   });
 });
 

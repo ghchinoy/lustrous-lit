@@ -50,4 +50,47 @@ describe("lustrous-keyboard-shortcuts-modal", () => {
     expect(el.open).toBe(false);
     expect(onToggle).toHaveBeenCalledWith(false);
   });
+
+  it("allows keyboard Tab focus and ArrowDown/PageDown scrolling on overflowing shortcut lists at 1280x480", async () => {
+    try {
+      await setViewport(1280, 480);
+      const el = await fixture<LustrousKeyboardShortcutsModal>(
+        `<lustrous-keyboard-shortcuts-modal open dismissible heading="Keyboard shortcuts" close-label="Close"></lustrous-keyboard-shortcuts-modal>`,
+      );
+      el.sections = [
+        {
+          title: "Navigation",
+          rows: Array.from({ length: 12 }, (_, i) => ({
+            description: `Navigate item ${i + 1}`,
+            keys: ["⌘", String((i % 9) + 1)],
+          })),
+        },
+        {
+          title: "Editing",
+          rows: Array.from({ length: 12 }, (_, i) => ({
+            description: `Edit action ${i + 1}`,
+            keys: ["⇧", "⌘", String.fromCharCode(65 + (i % 26))],
+          })),
+        },
+      ];
+      await el.updateComplete;
+      const dialog = el.shadowRoot!.querySelector("lustrous-dialog")!;
+      await dialog.updateComplete;
+      const body = dialog.shadowRoot!.querySelector<HTMLElement>("[part=body]")!;
+      await expect.poll(() => body.getAttribute("tabindex")).toBe("0");
+
+      const closeBtn = dialog.shadowRoot!.querySelector<HTMLElement>("[part=close-button]")!;
+      closeBtn.focus();
+      await userEvent.tab();
+      expect(dialog.shadowRoot!.activeElement).toBe(body);
+
+      await userEvent.keyboard("{ArrowDown}{PageDown}");
+      await expect.poll(() => body.scrollTop).toBeGreaterThan(0);
+
+      el.open = false;
+      await el.updateComplete;
+    } finally {
+      await setViewport(1200, 800);
+    }
+  });
 });

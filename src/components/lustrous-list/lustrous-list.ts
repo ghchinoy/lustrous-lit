@@ -1,7 +1,7 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
-import { sanitizeHref } from "../../internal/url.js";
+import { resolveLinkRel, sanitizeHref } from "../../internal/url.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousType } from "../../theme/theme.js";
 import { LustrousFlex } from "../lustrous-flex/lustrous-flex.js";
@@ -207,7 +207,7 @@ export class LustrousListItem extends LustrousElement {
         class=${cls}
         href=${ifDefined(this.disabled ? undefined : sanitizeHref(this.href))}
         target=${ifDefined(this.target)}
-        rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
+        rel=${ifDefined(resolveLinkRel(this.target, this.rel))}
         aria-current=${current}
         aria-disabled=${this.disabled ? "true" : nothing}
         role=${this.disabled ? "link" : nothing}

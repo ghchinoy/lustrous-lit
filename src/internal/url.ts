@@ -37,3 +37,15 @@ export function sanitizeHref(raw: string | undefined): string | undefined {
     return undefined;
   }
 }
+
+/**
+ * Resolves the `rel` attribute for `<a target>` bindings.
+ *
+ * Preserves any explicit caller-supplied `rel` value. When `rel` is omitted and
+ * `target` is an ASCII case-insensitive match for `"_blank"`, defaults to
+ * `"noopener noreferrer"` to prevent reverse tabnabbing and `Referer` leakage.
+ */
+export function resolveLinkRel(target: string | undefined, rel: string | undefined): string | undefined {
+  if (rel != null) return rel;
+  return typeof target === "string" && target.toLowerCase() === "_blank" ? "noopener noreferrer" : undefined;
+}
