@@ -3079,6 +3079,14 @@
             },
             {
               "kind": "field",
+              "name": "sheetScrollEl",
+              "type": {
+                "text": "HTMLDivElement | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
               "name": "entering",
               "type": {
                 "text": "boolean"
@@ -3157,6 +3165,13 @@
               "privacy": "private"
             },
             {
+              "kind": "field",
+              "name": "scrollFocus",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new LustrousScrollFocusController(this, { targets: { sheetScroll: () => this.sheetScrollEl, }, })"
+            },
+            {
               "kind": "method",
               "name": "getEnterDurationMs",
               "privacy": "protected",
@@ -3219,6 +3234,11 @@
             {
               "kind": "field",
               "name": "onFooterSlotChange",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "onSheetDefaultSlotChange",
               "privacy": "private"
             },
             {
@@ -8338,10 +8358,33 @@
             },
             {
               "kind": "field",
+              "name": "scrollerEl",
+              "type": {
+                "text": "HTMLDivElement | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "bodyEl",
+              "type": {
+                "text": "HTMLDivElement | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
               "name": "mobile",
               "privacy": "private",
               "readonly": true,
               "default": "new LustrousMediaController(this, breakpoints.mobile)"
+            },
+            {
+              "kind": "field",
+              "name": "scrollFocus",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new LustrousScrollFocusController(this, { targets: { scroller: () => this.scrollerEl, body: () => this.bodyEl, }, })"
             },
             {
               "kind": "field",
@@ -26915,6 +26958,14 @@
             },
             {
               "kind": "field",
+              "name": "scrollEl",
+              "type": {
+                "text": "HTMLDivElement | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
               "name": "hasContentSlot",
               "type": {
                 "text": "boolean"
@@ -27007,6 +27058,13 @@
               "privacy": "private",
               "readonly": true,
               "default": "new LustrousShortcutScopeController(this, { active: false })"
+            },
+            {
+              "kind": "field",
+              "name": "scrollFocus",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new LustrousScrollFocusController(this, { targets: { scroll: () => (this.interactive ? this.scrollEl : null), }, })"
             },
             {
               "kind": "field",
@@ -31615,21 +31673,11 @@
             },
             {
               "kind": "field",
-              "name": "canScrollX",
+              "name": "contentEl",
               "type": {
-                "text": "boolean"
+                "text": "HTMLDivElement | undefined"
               },
-              "privacy": "private",
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "canScrollY",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "false"
+              "privacy": "private"
             },
             {
               "kind": "field",
@@ -31667,14 +31715,6 @@
             },
             {
               "kind": "field",
-              "name": "ro",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              },
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
               "name": "scrollRaf",
               "type": {
                 "text": "number"
@@ -31701,6 +31741,13 @@
               "kind": "field",
               "name": "lastXe",
               "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "scrollFocus",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new LustrousScrollFocusController(this, { targets: { viewport: { getElement: () => this.viewport, getContentElements: () => [this.contentEl], }, }, threshold: () => this.edgeThreshold, onMeasure: (states) => { if (this.scrollRaf) { cancelAnimationFrame(this.scrollRaf); this.scrollRaf = 0; } const v = this.viewport; if (!v?.style) return; this.syncStickyStartState(); this.updateScrimOffsets(v, this.edgeThreshold, states.viewport.maxY, states.viewport.maxX); }, })"
             },
             {
               "kind": "method",
@@ -31826,11 +31873,6 @@
             {
               "kind": "method",
               "name": "onScroll",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "measure",
               "privacy": "private"
             },
             {
