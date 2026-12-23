@@ -182,4 +182,94 @@ describe("lustrous-snackbar", () => {
       await setViewport(1200, 800);
     }
   });
+
+  it("keeps action snackbars persistent and dismissible by default while respecting explicit duration", async () => {
+    vi.useFakeTimers();
+    try {
+      const el = await fixture<LustrousSnackbar>(`<lustrous-snackbar></lustrous-snackbar>`);
+      el.show("Changes saved", { action: { label: "Undo" } });
+      await el.updateComplete;
+
+      expect(snacks(el)).toHaveLength(1);
+      expect(snacks(el)[0]!.querySelector("lustrous-icon-button")).toBeTruthy();
+
+      await vi.advanceTimersByTimeAsync(10_000);
+      await el.updateComplete;
+      expect(snacks(el)).toHaveLength(1);
+
+      el.show("Timed action", { action: { label: "Retry" }, duration: 2000 });
+      await el.updateComplete;
+      expect(snacks(el)).toHaveLength(2);
+      expect(snacks(el)[1]!.querySelector("lustrous-icon-button")).toBeTruthy();
+
+      await vi.advanceTimersByTimeAsync(2000);
+      await el.updateComplete;
+      expect(snacks(el)).toHaveLength(1);
+      expect(snacks(el)[0]!.querySelector(".message")?.textContent).toBe("Changes saved");
+
+      el.dismiss();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("preserves focus inside the viewport during snack updates and defers raise() until focus leaves", async () => {
+    const el = await fixture<LustrousSnackbar>(`<lustrous-snackbar></lustrous-snackbar>`);
+    const outside = document.createElement("button");
+    outside.textContent = "Outside";
+    document.body.append(outside);
+    try {
+      const viewport = el.shadowRoot!.querySelector<HTMLElement>("[part=viewport]")!;
+      const firstId = el.show("First action", { action: { label: "Undo" } });
+      await el.updateComplete;
+      await frame();
+
+      const actionHost = snacks(el)[0]!.querySelector<HTMLElement>("lustrous-button")!;
+      const actionBtn = actionHost.shadowRoot!.querySelector<HTMLButtonElement>("button")!;
+      actionBtn.focus();
+      expect(el.shadowRoot!.activeElement).toBe(actionHost);
+      expect(actionHost.shadowRoot!.activeElement).toBe(actionBtn);
+
+      const hideSpy = vi.spyOn(viewport, "hidePopover");
+      const showSpy = vi.spyOn(viewport, "showPopover");
+
+      // Adding another snack while focused must not drop focus or toggle the popover.
+      const secondId = el.show("Second notice", { duration: 0 });
+      await el.updateComplete;
+      expect(hideSpy).not.toHaveBeenCalled();
+      expect(showSpy).not.toHaveBeenCalled();
+      expect(el.shadowRoot!.activeElement).toBe(actionHost);
+      expect(actionHost.shadowRoot!.activeElement).toBe(actionBtn);
+
+      // Removing a different snack while focused must also preserve focus.
+      el.dismiss(secondId);
+      await el.updateComplete;
+      expect(hideSpy).not.toHaveBeenCalled();
+      expect(showSpy).not.toHaveBeenCalled();
+      expect(el.shadowRoot!.activeElement).toBe(actionHost);
+      expect(actionHost.shadowRoot!.activeElement).toBe(actionBtn);
+
+      // Moving focus to another control inside the viewport keeps raise() deferred.
+      const closeHost = snacks(el)[0]!.querySelector<HTMLElement>("lustrous-icon-button")!;
+      const closeBtn = closeHost.shadowRoot!.querySelector<HTMLButtonElement>("button")!;
+      closeBtn.focus();
+      await frame();
+      expect(hideSpy).not.toHaveBeenCalled();
+      expect(showSpy).not.toHaveBeenCalled();
+      expect(el.shadowRoot!.activeElement).toBe(closeHost);
+
+      // Once focus leaves the viewport, the deferred raise() runs.
+      outside.focus();
+      await frame();
+      expect(hideSpy).toHaveBeenCalledTimes(1);
+      expect(showSpy).toHaveBeenCalledTimes(1);
+      expect(viewport.matches(":popover-open")).toBe(true);
+
+      el.dismiss(firstId);
+      await el.updateComplete;
+      expect(viewport.matches(":popover-open")).toBe(false);
+    } finally {
+      outside.remove();
+    }
+  });
 });

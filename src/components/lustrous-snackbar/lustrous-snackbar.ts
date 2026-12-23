@@ -29,11 +29,11 @@ export interface LustrousSnackOptions {
   variant?: LustrousSnackVariant;
   /** Optional action button; clicking it runs `onClick` and dismisses the notification. */
   action?: { label: string; onClick?: () => void; disabled?: boolean };
-  /** Auto-dismiss delay in ms; `0` keeps it open until dismissed. Default: 4000 (6000 for `warning` / `error`). */
+  /** Auto-dismiss delay in ms; `0` keeps it open until dismissed. Default: `0` when `action` is set, otherwise 4000 (6000 for `warning` / `error`). */
   duration?: number;
   /** Custom id used to update or dismiss a specific notification. */
   id?: string;
-  /** Show a close button. Defaults to `true` for persistent notifications (`duration: 0`). */
+  /** Show a close button. Defaults to `true` for persistent notifications (`duration: 0`) or notifications with an `action`. */
   dismissible?: boolean;
   /** Optional 40×40 decorative leading thumbnail; hidden cleanly if loading fails. */
   thumbnail?: LustrousSnackThumbnail;
@@ -69,7 +69,8 @@ let uid = 0;
  *
  * Place one instance per application (or call `showSnack()` to create one automatically on `document.body`).
  * Messages are announced via persistent live regions (`polite` for `default`, `positive`, and `warning`;
- * `assertive` for `error`). Auto-dismiss timers pause while hovered or focused (WCAG 2.2.1).
+ * `assertive` for `error`). Notifications with an `action` default to persistent (`duration: 0`) and
+ * dismissible; auto-dismiss timers pause while hovered or focused (WCAG 2.2.1).
  *
  * @fires lustrous-snack-dismiss - `CustomEvent<{ id: string; reason: "timeout" | "action" | "close" | "api" }>` when a notification is removed.
  * @csspart viewport - The fixed top-layer container.
@@ -232,13 +233,16 @@ export class LustrousSnackbar extends LustrousElement {
   @state() private politeText = "";
   @state() private assertiveText = "";
   @query(".viewport") private viewport!: HTMLElement;
+  private pendingRaise = false;
 
   /** Shows a toast notification and returns its id. */
   show(message: string, options: LustrousSnackOptions = {}): string {
     const variant = options.variant ?? "default";
-    const duration = options.duration ?? (variant === "error" || variant === "warning" ? 6000 : 4000);
+    const hasAction = Boolean(options.action);
+    const duration =
+      options.duration ?? (hasAction ? 0 : variant === "error" || variant === "warning" ? 6000 : 4000);
     const id = options.id ?? `lustrous-snack-${++uid}`;
-    const dismissible = options.dismissible ?? duration === 0;
+    const dismissible = options.dismissible ?? (duration === 0 || hasAction);
     const snack: SnackItem = {
       id,
       message,
@@ -286,19 +290,48 @@ export class LustrousSnackbar extends LustrousElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.pendingRaise = false;
     for (const s of this.snacks) clearTimeout(s.timer);
+  }
+
+  private viewportHasFocus(v: HTMLElement): boolean {
+    return v.matches(":focus-within") || v.contains(this.shadowRoot?.activeElement ?? null);
   }
 
   private raise() {
     const v = this.viewport;
     if (!v?.showPopover) return;
     if (!this.snacks.length) {
+      this.pendingRaise = false;
       if (v.matches(":popover-open")) v.hidePopover();
       return;
     }
-    if (v.matches(":popover-open")) v.hidePopover();
+    if (v.matches(":popover-open")) {
+      if (this.viewportHasFocus(v)) {
+        this.pendingRaise = true;
+        return;
+      }
+      v.hidePopover();
+    }
+    this.pendingRaise = false;
     v.showPopover();
   }
+
+  private handleViewportFocusOut = () => {
+    if (!this.pendingRaise) return;
+    const check = () => {
+      if (!this.pendingRaise || !this.isConnected) return;
+      const v = this.viewport;
+      if (!v || this.viewportHasFocus(v)) return;
+      this.pendingRaise = false;
+      this.raise();
+    };
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(check);
+    } else {
+      check();
+    }
+  };
 
   private startTimer(s: SnackItem) {
     clearTimeout(s.timer);
@@ -353,6 +386,7 @@ export class LustrousSnackbar extends LustrousElement {
         aria-label=${this.label || labels.notifications}
         data-lustrous-snackbar-viewport=""
         data-position=${this.position}
+        @focusout=${this.handleViewportFocusOut}
       >
         ${repeat(
           this.snacks,
