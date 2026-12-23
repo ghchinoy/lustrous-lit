@@ -2,6 +2,7 @@ import { css, html, nothing, unsafeCSS } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import { lustrousSrOnly } from "../../internal/a11y.js";
+import { registerSnackbar, unregisterSnackbar } from "../../internal/snackbar-registry.js";
 import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
@@ -288,7 +289,13 @@ export class LustrousSnackbar extends LustrousElement {
     }
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    registerSnackbar(this);
+  }
+
   override disconnectedCallback(): void {
+    unregisterSnackbar(this);
     super.disconnectedCallback();
     this.pendingRaise = false;
     for (const s of this.snacks) clearTimeout(s.timer);

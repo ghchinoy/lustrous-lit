@@ -62,8 +62,12 @@ for plugin_dir in plugins/*; do
     continue
   fi
 
-  schema_val="$(python3 -c "import json; print(json.load(open('$manifest')).get('\$schema',''))")"
-  name_val="$(python3 -c "import json; print(json.load(open('$manifest')).get('name',''))")"
+  schema_val="$(python3 -c 'import json, sys
+with open(sys.argv[1], "r", encoding="utf-8") as f:
+    print(json.load(f).get("$schema", ""))' "$manifest")"
+  name_val="$(python3 -c 'import json, sys
+with open(sys.argv[1], "r", encoding="utf-8") as f:
+    print(json.load(f).get("name", ""))' "$manifest")"
 
   if [ "$schema_val" != "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json" ]; then
     err "Plugin '$plugin_name' $manifest has invalid or missing \$schema: '$schema_val'"
@@ -84,9 +88,10 @@ for skill_md in plugins/*/skills/*/SKILL.md; do
   skill_dir="$(dirname "$skill_md")"
   expected_name="$(basename "$skill_dir")"
 
-  read_res="$(python3 -c "
+  read_res="$(python3 - "$skill_md" <<'PY'
 import json, sys, re
-content = open('$skill_md', 'r', encoding='utf-8').read()
+with open(sys.argv[1], 'r', encoding='utf-8') as f:
+    content = f.read()
 if not content.startswith('---'):
     print(json.dumps({'error': 'Missing YAML frontmatter delimiter at start'}))
     sys.exit(0)
@@ -99,11 +104,12 @@ def get_val(key):
     m = re.search(r'^' + key + r':\s*(.*)$', fm, re.MULTILINE)
     if not m: return ''
     v = m.group(1).strip()
-    if (v.startswith('\"') and v.endswith('\"')) or (v.startswith(\"'\") and v.endswith(\"'\")):
+    if (v.startswith('"') and v.endswith('"')) or (v.startswith("'") and v.endswith("'")):
         v = v[1:-1]
     return v
 print(json.dumps({'name': get_val('name'), 'desc_len': len(get_val('description')), 'license': get_val('license')}))
-")"
+PY
+)"
 
   has_err="$(echo "$read_res" | python3 -c "import json,sys; print(json.load(sys.stdin).get('error',''))")"
   if [ -n "$has_err" ]; then
