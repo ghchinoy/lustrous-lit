@@ -29743,11 +29743,21 @@
             },
             {
               "kind": "field",
-              "name": "parentUnregister",
+              "name": "parentContributedRtl",
               "type": {
-                "text": "() => void | undefined"
+                "text": "number"
               },
-              "privacy": "private"
+              "privacy": "private",
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "parentContributedLtr",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "0"
             },
             {
               "kind": "field",
@@ -29851,7 +29861,7 @@
             },
             {
               "kind": "method",
-              "name": "connectParentScope",
+              "name": "detachFromParentScope",
               "privacy": "private",
               "return": {
                 "type": {
@@ -29861,13 +29871,37 @@
             },
             {
               "kind": "method",
-              "name": "syncParentRegistration",
+              "name": "connectParentScope",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "applyDelta",
               "privacy": "private",
               "return": {
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "parameters": [
+                {
+                  "name": "deltaRtl",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "deltaLtr",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -30156,6 +30190,22 @@
             },
             {
               "kind": "field",
+              "name": "cachedWordCountsText",
+              "type": {
+                "text": "string | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "cachedWordCounts",
+              "type": {
+                "text": "ProseWordCounts | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
               "name": "observer",
               "type": {
                 "text": "MutationObserver | undefined"
@@ -30178,7 +30228,17 @@
               "privacy": "private",
               "return": {
                 "type": {
-                  "text": "void"
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "getCachedWordCounts",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "ProseWordCounts"
                 }
               }
             },
