@@ -39282,6 +39282,14 @@
             },
             {
               "kind": "field",
+              "name": "autocomplete",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "autocomplete"
+            },
+            {
+              "kind": "field",
               "name": "required",
               "type": {
                 "text": "boolean"
@@ -39459,15 +39467,6 @@
               "kind": "field",
               "name": "dismissedAt",
               "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "focusWasInside",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "false"
             },
             {
               "kind": "field",
@@ -39714,14 +39713,9 @@
               ]
             },
             {
-              "kind": "method",
-              "name": "isFocusInListbox",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              }
+              "kind": "field",
+              "name": "onAutofillChange",
+              "privacy": "private"
             },
             {
               "kind": "field",
@@ -39993,6 +39987,13 @@
                 "text": "string | undefined"
               },
               "fieldName": "name"
+            },
+            {
+              "name": "autocomplete",
+              "type": {
+                "text": "string | undefined"
+              },
+              "fieldName": "autocomplete"
             },
             {
               "name": "required",
