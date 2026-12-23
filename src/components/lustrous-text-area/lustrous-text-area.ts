@@ -155,14 +155,7 @@ export class LustrousTextArea extends LustrousTextInput {
     this.resizeObserver?.disconnect();
   }
 
-  protected override onInput(): void {
-    super.onInput();
-    if (this.autoGrow) this.adjustHeight();
-    this.updateOverflow();
-  }
-
-  protected override updated(changed: PropertyValues): void {
-    super.updated(changed);
+  protected override syncLayout(changed: PropertyValues): boolean {
     const layoutChanged =
       changed.has("rows") ||
       changed.has("minRows") ||
@@ -171,8 +164,9 @@ export class LustrousTextArea extends LustrousTextInput {
       changed.has("size");
     if (layoutChanged || (this.autoGrow && changed.has("value"))) {
       this.adjustHeight();
-      this.updateOverflow();
+      return true;
     }
+    return false;
   }
 
   private adjustHeight(): void {
@@ -212,9 +206,9 @@ export class LustrousTextArea extends LustrousTextInput {
       minlength=${ifDefined(this.minlength)}
       autocomplete=${ifDefined(this.autocomplete as AutoFill | undefined)}
       aria-label=${this.controlAriaLabel ?? nothing}
-      aria-invalid=${this.isError ? "true" : nothing}
+      aria-invalid=${this.formAria.resolveAriaInvalid(this.isError) ?? nothing}
       aria-busy=${this.validationState === "validating" ? "true" : nothing}
-      aria-describedby=${msg ? `${this.uid}-msg` : nothing}
+      aria-describedby=${this.describedBy(msg) ?? nothing}
       @input=${this.onInput}
       @change=${this.onChange}
       @scroll=${this.updateOverflow}

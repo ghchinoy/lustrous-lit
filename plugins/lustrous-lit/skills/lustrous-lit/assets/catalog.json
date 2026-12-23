@@ -3962,6 +3962,11 @@
           "reflects": true
         },
         {
+          "name": "autocomplete",
+          "attribute": "autocomplete",
+          "type": "string | undefined"
+        },
+        {
           "name": "required",
           "attribute": "required",
           "type": "boolean",
@@ -4135,8 +4140,8 @@
         {
           "name": "focusOnOpen",
           "attribute": "focus-on-open",
-          "type": "boolean",
-          "default": "false"
+          "type": "boolean | undefined",
+          "description": "Whether opening the panel moves focus to `.panel` (and suppresses the polite open announcement). Defaults to `true` when `presentation=\"takeover\"` and `false` when `presentation=\"split\"`. Set `focus-on-open=\"false\"` to opt out in `takeover` mode, or `focus-on-open` to opt in for `split`."
         },
         {
           "name": "side",

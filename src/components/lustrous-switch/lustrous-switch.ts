@@ -1,5 +1,6 @@
 import { css, html, isServer, nothing, type PropertyValues } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
+import { formAriaStyles } from "../../internal/form-aria.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import { LustrousCheckBase } from "../lustrous-checkbox/check-base.js";
 import { renderIcon, type LustrousIconName } from "../../icons/runtime.js";
@@ -27,6 +28,7 @@ export type LustrousSwitchSize = "m" | "s";
 export class LustrousSwitch extends LustrousCheckBase {
   static override styles = [
     lustrousBase,
+    formAriaStyles,
     css`
       :host {
         display: inline-flex;
@@ -59,6 +61,16 @@ export class LustrousSwitch extends LustrousCheckBase {
       .supporting {
         color: var(--lustrous-color-on-surface-variant);
         ${lustrousType("body-small")}
+      }
+      .error-text {
+        color: var(--lustrous-color-error);
+        ${lustrousType("body-small")}
+      }
+      .standalone-error {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--lustrous-space-xs);
       }
 
       .track {
@@ -211,7 +223,8 @@ export class LustrousSwitch extends LustrousCheckBase {
         color: var(--lustrous-color-state-disabled-label);
       }
       .is-disabled .text,
-      .is-disabled .supporting {
+      .is-disabled .supporting,
+      .is-disabled .error-text {
         cursor: default;
         color: var(--lustrous-color-state-disabled-label);
       }
@@ -251,7 +264,8 @@ export class LustrousSwitch extends LustrousCheckBase {
           border-color: Highlight;
         }
         .is-disabled .text,
-        .is-disabled .supporting {
+        .is-disabled .supporting,
+        .is-disabled .error-text {
           color: GrayText;
         }
       }
@@ -284,6 +298,10 @@ export class LustrousSwitch extends LustrousCheckBase {
 
   protected override get validationAnchor(): HTMLElement | undefined {
     return this.track ?? undefined;
+  }
+
+  protected override get requiredValidationMessage(): string {
+    return "Please turn on this switch to proceed.";
   }
 
   protected override onSlotChange(e: Event): void {
@@ -360,16 +378,7 @@ export class LustrousSwitch extends LustrousCheckBase {
       }
     }
     if (changed.has("decorative")) {
-      this.internals?.setFormValue(this.checked ? this.value : null);
-      if (this.required && !this.checked) {
-        this.internals?.setValidity(
-          { valueMissing: true },
-          "Please check this box if you want to proceed.",
-          this.validationAnchor,
-        );
-      } else {
-        this.internals?.setValidity({});
-      }
+      this.syncValidity();
       return;
     }
     super.updated(changed);
@@ -408,15 +417,24 @@ export class LustrousSwitch extends LustrousCheckBase {
 
     const labelId = `${this.uid}-label`;
     const descId = `${this.uid}-desc`;
+    const errorId = `${this.uid}-err`;
+    const ariaInvalid = this.formAria.resolveAriaInvalid(this.isError);
+    const describedBy = this.formAria.resolveAriaDescribedBy([
+      this.errorMessage ? errorId : undefined,
+      this.supportingText ? descId : undefined,
+    ]);
 
     return html`<div
-      class="${this.hasLabel ? "row" : ""} ${this.isDisabled ? "is-disabled" : ""}"
+      class="${this.hasLabel ? "row" : this.errorMessage ? "standalone-error" : ""} ${this.isDisabled ? "is-disabled" : ""}"
       role=${this.hasLabel && this.isDisabled ? "group" : nothing}
       aria-disabled=${this.hasLabel && this.isDisabled ? "true" : nothing}
     >
       <span part="label" class="text" ?hidden=${!this.hasLabel} @click=${this.onLabelClick}>
         <span id=${labelId}><slot @slotchange=${this.onSlotChange}></slot></span>
         ${this.supportingText ? html`<span class="supporting" id=${descId}>${this.supportingText}</span>` : nothing}
+        ${this.errorMessage && this.hasLabel
+          ? html`<span class="error-text" id=${errorId} role="alert">${this.errorMessage}</span>`
+          : nothing}
       </span>
       <button
         part="track"
@@ -424,14 +442,20 @@ export class LustrousSwitch extends LustrousCheckBase {
         type="button"
         role="switch"
         aria-checked=${this.checked ? "true" : "false"}
+        aria-required=${this.required ? "true" : nothing}
+        aria-invalid=${ariaInvalid ?? nothing}
         aria-label=${this.label || nothing}
         aria-labelledby=${!this.label && this.hasLabel ? labelId : nothing}
-        aria-describedby=${this.supportingText ? descId : nothing}
+        aria-describedby=${describedBy ?? nothing}
         ?disabled=${this.isDisabled}
         @click=${this.onTrackClick}
       >
         ${thumb}
       </button>
+      ${this.errorMessage && !this.hasLabel
+        ? html`<span class="error-text" id=${errorId} role="alert">${this.errorMessage}</span>`
+        : nothing}
+      ${this.formAria.renderMirroredDescription()}
     </div>`;
   }
 }

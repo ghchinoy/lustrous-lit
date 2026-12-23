@@ -208,6 +208,119 @@ describe("lustrous-popover", () => {
     expect(shadowPeer.getAttribute("aria-hidden")).toBeNull();
   });
 
+  it("avoids querySelectorAll('*') scans during modal open with shadow hosts and nested snackbars", async () => {
+    await import("../lustrous-snackbar/lustrous-snackbar.js");
+    const hostTag = "test-modal-perf-shadow-host";
+    if (!customElements.get(hostTag)) {
+      customElements.define(
+        hostTag,
+        class extends HTMLElement {
+          constructor() {
+            super();
+            const root = this.attachShadow({ mode: "open" });
+            root.innerHTML = `<div class="peer"><button>Host peer</button></div><slot></slot>`;
+          }
+        },
+      );
+    }
+
+    const nestedTag = "test-modal-perf-nested-host";
+    if (!customElements.get(nestedTag)) {
+      customElements.define(
+        nestedTag,
+        class extends HTMLElement {
+          constructor() {
+            super();
+            this.attachShadow({ mode: "open" });
+          }
+        },
+      );
+    }
+
+    const wrap = await fixture<HTMLElement>(`
+      <div>
+        <div id="hosts">
+          <test-modal-perf-shadow-host class="plain-host"></test-modal-perf-shadow-host>
+          <test-modal-perf-shadow-host class="plain-host"></test-modal-perf-shadow-host>
+          <test-modal-perf-shadow-host class="plain-host"></test-modal-perf-shadow-host>
+          <test-modal-perf-nested-host id="nest-1"></test-modal-perf-nested-host>
+        </div>
+        <lustrous-popover id="modal-pop" close-label="Close" heading="Settings">
+          <button id="pop-trigger">Settings</button>
+          <div slot="content"><button id="inside-btn">Save</button></div>
+        </lustrous-popover>
+      </div>
+    `);
+
+    const nest1 = wrap.querySelector<HTMLElement>("#nest-1")!;
+    const nest1Peer = document.createElement("div");
+    nest1Peer.id = "nest-1-peer";
+    const nest2 = document.createElement(nestedTag);
+    nest1.shadowRoot!.append(nest1Peer, nest2);
+
+    const nest2Peer = document.createElement("div");
+    nest2Peer.id = "nest-2-peer";
+    const nestedSnackbar = document.createElement("lustrous-snackbar");
+    nest2.shadowRoot!.append(nest2Peer, nestedSnackbar);
+
+    const pop = wrap.querySelector<LustrousPopover>("#modal-pop")!;
+    const plainHosts = [...wrap.querySelectorAll<HTMLElement>(".plain-host")];
+
+    const elQsaSpy = vi.spyOn(Element.prototype, "querySelectorAll");
+    const srQsaSpy = vi.spyOn(ShadowRoot.prototype, "querySelectorAll");
+
+    try {
+      pop.open = true;
+      await pop.updateComplete;
+
+      const starCalls = [
+        ...elQsaSpy.mock.calls.filter(([selector]) => selector === "*"),
+        ...srQsaSpy.mock.calls.filter(([selector]) => selector === "*"),
+      ];
+      expect(starCalls).toHaveLength(0);
+
+      for (const host of plainHosts) {
+        expect(host.inert).toBe(true);
+        expect(host.getAttribute("aria-hidden")).toBe("true");
+      }
+      expect(nest1Peer.inert).toBe(true);
+      expect(nest2Peer.inert).toBe(true);
+
+      for (const liveEl of [nest1, nest2, nestedSnackbar]) {
+        expect(liveEl.inert).toBe(false);
+        expect(liveEl.getAttribute("aria-hidden")).toBeNull();
+      }
+
+      pop.open = false;
+      await pop.updateComplete;
+
+      // Disconnecting the nested snackbar unregisters it so its ancestor container locks cleanly.
+      const hosts = wrap.querySelector<HTMLElement>("#hosts")!;
+      nestedSnackbar.remove();
+      elQsaSpy.mockClear();
+      srQsaSpy.mockClear();
+
+      pop.open = true;
+      await pop.updateComplete;
+
+      const starCallsAfterRemove = [
+        ...elQsaSpy.mock.calls.filter(([selector]) => selector === "*"),
+        ...srQsaSpy.mock.calls.filter(([selector]) => selector === "*"),
+      ];
+      expect(starCallsAfterRemove).toHaveLength(0);
+      expect(hosts.inert).toBe(true);
+      expect(hosts.getAttribute("aria-hidden")).toBe("true");
+
+      pop.open = false;
+      await pop.updateComplete;
+      expect(hosts.inert).toBe(false);
+      expect(hosts.getAttribute("aria-hidden")).toBeNull();
+    } finally {
+      elQsaSpy.mockRestore();
+      srQsaSpy.mockRestore();
+    }
+  });
+
   it("renders a passive coachmark when interactive=false without dialog semantics, focus capture, modal lock, or pointer interception", async () => {
     const { el, wrap, btn } = await make('interactive="false" close-label="Close"');
     const outside = wrap.querySelector<HTMLButtonElement>("#after")!;

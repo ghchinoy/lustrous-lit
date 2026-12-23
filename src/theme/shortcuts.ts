@@ -142,15 +142,19 @@ export function normalizeShortcutChords(keys: LustrousShortcutKeyInput): readonl
   return parsed;
 }
 
-function matchesKeyByCode(code: string | undefined, targetKey: string): boolean {
-  if (!code || targetKey.length !== 1) return false;
+function getCodeFallbackKey(code: string | undefined): string | undefined {
+  if (!code) return undefined;
   if (code.length === 4 && code.startsWith("Key")) {
-    return code.slice(3).toLowerCase() === targetKey;
+    return code.slice(3).toLowerCase();
   }
   if (code.length === 6 && code.startsWith("Digit")) {
-    return code.slice(5) === targetKey;
+    return code.slice(5);
   }
-  return false;
+  return undefined;
+}
+
+function matchesKeyByCode(code: string | undefined, targetKey: string): boolean {
+  return targetKey.length === 1 && getCodeFallbackKey(code) === targetKey;
 }
 
 export function matchesParsedChord(
@@ -275,6 +279,7 @@ export interface ShortcutRegistrationInput {
 
 interface InternalShortcutRegistration {
   readonly token: symbol;
+  readonly order: number;
   readonly id?: string;
   readonly scopeId: ScopeIdSource;
   readonly chords: readonly LustrousParsedShortcutChord[];
@@ -289,8 +294,8 @@ interface InternalShortcutRegistration {
 }
 
 interface EventDispatchState {
-  readonly topScopeId: string;
-  readonly hasExternalModal: boolean;
+  topScopeId?: string;
+  hasExternalModal?: boolean;
   claimed: boolean;
   claimedBy?: symbol;
 }
@@ -368,12 +373,14 @@ export function hasOpenModalDialog(): boolean {
 export class ShortcutManager {
   private readonly activeScopes = new Map<string, ActiveScopeEntry>();
   private readonly registrations = new Map<symbol, InternalShortcutRegistration>();
+  private readonly registrationsByKey = new Map<string, Set<InternalShortcutRegistration>>();
   private readonly subscriberCounts = new Map<string, number>();
   private readonly activeShortcutListeners = new Set<() => void>();
   private readonly scopeListeners = new Set<() => void>();
   private readonly eventStates = new WeakMap<Event, EventDispatchState>();
   private activeShortcutsSnapshot: ReadonlySet<string> = new Set();
   private nextScopeOrder = 0;
+  private nextRegistrationOrder = 0;
   private isListeningOnWindow = false;
   private activeEscapeEvent?: KeyboardEvent;
   private clearEscapeTimer?: ReturnType<typeof setTimeout>;
@@ -416,49 +423,75 @@ export class ShortcutManager {
       resolvedParents.set(id, p === id ? ROOT_SCOPE_ID : p);
     }
 
-    const validScopes = new Map<string, ActiveScopeEntry>();
-    let added = true;
-    while (added) {
-      added = false;
-      for (const [id, entry] of this.activeScopes) {
-        if (validScopes.has(id)) continue;
-        const parentId = resolvedParents.get(id) ?? ROOT_SCOPE_ID;
-        if (parentId === ROOT_SCOPE_ID || validScopes.has(parentId)) {
-          validScopes.set(id, entry);
-          added = true;
+    const VISITING = -2;
+    const INVALID = -1;
+    const chainMaxOrders = new Map<string, number>();
+    let validCount = 0;
+
+    for (const id of this.activeScopes.keys()) {
+      if (chainMaxOrders.has(id)) continue;
+
+      const path: string[] = [];
+      let currentId = id;
+      let parentMaxOrder = INVALID;
+
+      while (true) {
+        const cached = chainMaxOrders.get(currentId);
+        if (cached !== undefined) {
+          parentMaxOrder = cached === VISITING ? INVALID : cached;
+          break;
+        }
+        if (!this.activeScopes.has(currentId)) {
+          parentMaxOrder = INVALID;
+          break;
+        }
+        chainMaxOrders.set(currentId, VISITING);
+        path.push(currentId);
+
+        const parentId = resolvedParents.get(currentId) ?? ROOT_SCOPE_ID;
+        if (parentId === ROOT_SCOPE_ID) {
+          parentMaxOrder = 0;
+          break;
+        }
+        currentId = parentId;
+      }
+
+      for (let i = path.length - 1; i >= 0; i -= 1) {
+        const nodeId = path[i]!;
+        if (parentMaxOrder === INVALID) {
+          chainMaxOrders.set(nodeId, INVALID);
+        } else {
+          const entry = this.activeScopes.get(nodeId)!;
+          parentMaxOrder = entry.order > parentMaxOrder ? entry.order : parentMaxOrder;
+          chainMaxOrders.set(nodeId, parentMaxOrder);
+          validCount += 1;
         }
       }
     }
 
-    if (validScopes.size === 0) return ROOT_SCOPE_ID;
+    if (validCount === 0) return ROOT_SCOPE_ID;
 
     const parentIdsWithChildren = new Set<string>();
-    for (const id of validScopes.keys()) {
-      parentIdsWithChildren.add(resolvedParents.get(id) ?? ROOT_SCOPE_ID);
+    for (const [id, chainMaxOrder] of chainMaxOrders) {
+      if (chainMaxOrder !== INVALID) {
+        parentIdsWithChildren.add(resolvedParents.get(id) ?? ROOT_SCOPE_ID);
+      }
     }
 
     let bestScopeId = ROOT_SCOPE_ID;
     let bestOrder = -1;
     let bestEntryOrder = -1;
 
-    for (const entry of validScopes.values()) {
-      if (parentIdsWithChildren.has(entry.id)) continue;
-      let chainMaxOrder = entry.order;
-      let cursor: ActiveScopeEntry | undefined = entry;
-      const visited = new Set<string>();
-      while (cursor && !visited.has(cursor.id)) {
-        visited.add(cursor.id);
-        if (cursor.order > chainMaxOrder) chainMaxOrder = cursor.order;
-        const parentId = resolvedParents.get(cursor.id) ?? ROOT_SCOPE_ID;
-        cursor = validScopes.get(parentId);
-      }
+    for (const [id, entry] of this.activeScopes) {
+      const chainMaxOrder = chainMaxOrders.get(id) ?? INVALID;
+      if (chainMaxOrder === INVALID || parentIdsWithChildren.has(id)) continue;
       if (
         chainMaxOrder > bestOrder ||
         (chainMaxOrder === bestOrder && entry.order > bestEntryOrder)
       ) {
         bestOrder = chainMaxOrder;
         bestEntryOrder = entry.order;
-        bestScopeId = entry.id;
+        bestScopeId = id;
       }
     }
 
@@ -480,46 +513,61 @@ export class ShortcutManager {
     const resolvedEvent =
       event instanceof KeyboardEvent ? event : (this.activeEscapeEvent ?? event);
     const state = resolvedEvent ? this.ensureEventState(resolvedEvent) : undefined;
-    const topScopeId = state ? state.topScopeId : this.getTopScopeId();
-    const hasExternalModal = state ? state.hasExternalModal : hasExternalOpenModalDialog();
 
-    if (state?.claimed && options?.claimToken && state.claimedBy === options.claimToken) {
-      return true;
+    if (state?.claimed) {
+      return Boolean(options?.claimToken && state.claimedBy === options.claimToken);
     }
 
-    if (
-      hasExternalModal ||
-      state?.claimed ||
-      topScopeId !== scopeId ||
-      isComposingKeyboardEvent(resolvedEvent)
-    ) {
+    if (isComposingKeyboardEvent(resolvedEvent)) {
+      return false;
+    }
+
+    const topScopeId = state ? this.getEventTopScopeId(state) : this.getTopScopeId();
+    if (topScopeId !== scopeId) {
+      return false;
+    }
+
+    const hasExternalModal = state
+      ? this.getEventHasExternalModal(state)
+      : hasExternalOpenModalDialog();
+    if (hasExternalModal) {
       return false;
     }
 
     if (!options?.ignoreScopeRegistrations) {
-      const isMac = isMacPlatform();
-      const isKeyboard = resolvedEvent instanceof KeyboardEvent;
-      const editableTarget = isKeyboard && isEditableElement(deepestEventTarget(resolvedEvent));
-      for (const reg of this.registrations.values()) {
-        if (
-          !reg.enabled ||
-          resolveScopeSource(reg.scopeId) !== scopeId ||
-          (isKeyboard && reg.phase === "capture") ||
-          (editableTarget && !reg.allowInInput)
-        ) {
-          continue;
-        }
-        for (const chord of reg.chords) {
+      const escapeBucket = this.registrationsByKey.get("escape");
+      if (escapeBucket && escapeBucket.size > 0) {
+        const isMac = isMacPlatform();
+        const isKeyboard = resolvedEvent instanceof KeyboardEvent;
+        let editableTarget: boolean | undefined;
+        const getEditableTarget = (): boolean => {
+          if (editableTarget === undefined) {
+            editableTarget = isKeyboard && isEditableElement(deepestEventTarget(resolvedEvent));
+          }
+          return editableTarget;
+        };
+
+        for (const reg of escapeBucket) {
           if (
-            chord.key === "escape" &&
-            !chord.mod &&
-            !chord.meta &&
-            !chord.ctrl &&
-            !chord.shift &&
-            !chord.alt &&
-            (!isKeyboard || matchesParsedChord(resolvedEvent, chord, isMac))
+            !reg.enabled ||
+            (isKeyboard && reg.phase === "capture") ||
+            resolveScopeSource(reg.scopeId) !== scopeId ||
+            (!reg.allowInInput && getEditableTarget())
           ) {
-            return false;
+            continue;
+          }
+          for (const chord of reg.chords) {
+            if (
+              chord.key === "escape" &&
+              !chord.mod &&
+              !chord.meta &&
+              !chord.ctrl &&
+              !chord.shift &&
+              !chord.alt &&
+              (!isKeyboard || matchesParsedChord(resolvedEvent, chord, isMac))
+            ) {
+              return false;
+            }
           }
         }
       }
@@ -539,8 +587,10 @@ export class ShortcutManager {
     const defaultSuppressWhenBlocked = chords.some((chord) => isModifiedChord(chord));
 
     const token = Symbol("shortcut");
-    this.registrations.set(token, {
+    this.nextRegistrationOrder += 1;
+    const reg: InternalShortcutRegistration = {
       token,
+      order: this.nextRegistrationOrder,
       id: input.id,
       scopeId: input.scopeId,
       chords,
@@ -552,14 +602,38 @@ export class ShortcutManager {
       suppressWhenBlocked: input.suppressWhenBlocked ?? defaultSuppressWhenBlocked,
       onTrigger: input.onTrigger,
       onTriggered: input.onTriggered,
-    });
+    };
+    this.registrations.set(token, reg);
+
+    if (reg.enabled) {
+      for (const chord of chords) {
+        let bucket = this.registrationsByKey.get(chord.key);
+        if (!bucket) {
+          bucket = new Set();
+          this.registrationsByKey.set(chord.key, bucket);
+        }
+        bucket.add(reg);
+      }
+    }
 
     const unregisterActiveId =
       input.id && input.enabled ? this.registerActiveShortcut(input.id) : undefined;
     this.syncWindowListeners();
 
+    let unregistered = false;
     return () => {
+      if (unregistered) return;
+      unregistered = true;
       this.registrations.delete(token);
+      if (reg.enabled) {
+        for (const chord of chords) {
+          const bucket = this.registrationsByKey.get(chord.key);
+          if (bucket) {
+            bucket.delete(reg);
+            if (bucket.size === 0) this.registrationsByKey.delete(chord.key);
+          }
+        }
+      }
       unregisterActiveId?.();
       this.syncWindowListeners();
     };
@@ -605,6 +679,8 @@ export class ShortcutManager {
     this.activeShortcutsSnapshot = new Set();
     this.activeScopes.clear();
     this.registrations.clear();
+    this.registrationsByKey.clear();
+    this.nextRegistrationOrder = 0;
     this.syncWindowListeners();
 
     if (hadActiveShortcuts) {
@@ -613,51 +689,127 @@ export class ShortcutManager {
     if (hadActiveScopes) this.notifyScopeListeners();
   }
 
+  private trackActiveEscapeEvent(event: KeyboardEvent): void {
+    if (event.key !== "Escape" || this.activeScopes.size === 0) return;
+    if (this.activeEscapeEvent === event) return;
+    this.activeEscapeEvent = event;
+    clearTimeout(this.clearEscapeTimer);
+    this.clearEscapeTimer = setTimeout(() => {
+      if (this.activeEscapeEvent === event) this.activeEscapeEvent = undefined;
+    }, 0);
+  }
+
   private ensureEventState(event: Event): EventDispatchState {
     const existing = this.eventStates.get(event);
     if (existing) return existing;
     const created: EventDispatchState = {
-      topScopeId: this.getTopScopeId(),
-      hasExternalModal: hasExternalOpenModalDialog(),
       claimed: false,
     };
     this.eventStates.set(event, created);
-    if (event instanceof KeyboardEvent && event.key === "Escape") {
-      this.activeEscapeEvent = event;
-      clearTimeout(this.clearEscapeTimer);
-      this.clearEscapeTimer = setTimeout(() => {
-        if (this.activeEscapeEvent === event) this.activeEscapeEvent = undefined;
-      }, 0);
+    if (event instanceof KeyboardEvent) {
+      this.trackActiveEscapeEvent(event);
     }
     return created;
   }
 
-  private dispatchKeyDown(event: KeyboardEvent, phase: "capture" | "bubble"): void {
-    const state = this.ensureEventState(event);
-    if (
-      isComposingKeyboardEvent(event) ||
-      event.defaultPrevented ||
-      state.claimed ||
-      state.hasExternalModal
-    ) {
-      return;
+  private getEventTopScopeId(state: EventDispatchState): string {
+    if (state.topScopeId === undefined) {
+      state.topScopeId = this.getTopScopeId();
     }
+    return state.topScopeId;
+  }
+
+  private getEventHasExternalModal(state: EventDispatchState): boolean {
+    if (state.hasExternalModal === undefined) {
+      state.hasExternalModal = hasExternalOpenModalDialog();
+    }
+    return state.hasExternalModal;
+  }
+
+  private dispatchKeyDown(event: KeyboardEvent, phase: "capture" | "bubble"): void {
+    this.trackActiveEscapeEvent(event);
+    if (isComposingKeyboardEvent(event) || event.defaultPrevented) return;
+
+    const existingState = this.eventStates.get(event);
+    if (existingState?.claimed || existingState?.hasExternalModal) return;
+
+    if (typeof event.key !== "string" || this.registrationsByKey.size === 0) return;
+
+    const primaryKey = event.key.toLowerCase();
+    const primaryBucket = this.registrationsByKey.get(primaryKey);
+    const codeKey = getCodeFallbackKey(event.code);
+    const codeBucket =
+      codeKey && codeKey !== primaryKey ? this.registrationsByKey.get(codeKey) : undefined;
+    if (!primaryBucket && !codeBucket) return;
 
     const isMac = isMacPlatform();
-    const editableTarget = isEditableElement(deepestEventTarget(event));
+    let editableTarget: boolean | undefined;
+    const getEditableTarget = (): boolean => {
+      if (editableTarget === undefined) {
+        editableTarget = isEditableElement(deepestEventTarget(event));
+      }
+      return editableTarget;
+    };
 
+    let state = existingState;
+    let topScopeId: string | undefined;
     const matchingRegistrations: InternalShortcutRegistration[] = [];
-    for (const reg of this.registrations.values()) {
-      if (
-        resolveScopeSource(reg.scopeId) === state.topScopeId &&
-        reg.phase === phase &&
-        this.canRegistrationMatchEvent(event, reg, isMac, editableTarget)
-      ) {
-        matchingRegistrations.push(reg);
+    let hasTopScopeBubbleMatch = false;
+    let firstSuppressCandidate: InternalShortcutRegistration | undefined;
+
+    const evaluateCandidate = (reg: InternalShortcutRegistration): boolean => {
+      if (phase === "bubble" && reg.phase !== "bubble") return true;
+      if (!this.canRegistrationMatchEvent(event, reg, isMac, getEditableTarget)) return true;
+
+      if (!state) state = this.ensureEventState(event);
+      if (this.getEventHasExternalModal(state)) return false;
+      if (topScopeId === undefined) topScopeId = this.getEventTopScopeId(state);
+
+      if (reg.phase === phase) {
+        const regScopeId = resolveScopeSource(reg.scopeId);
+        if (regScopeId === topScopeId) {
+          matchingRegistrations.push(reg);
+        } else if (
+          phase === "capture" &&
+          topScopeId !== ROOT_SCOPE_ID &&
+          reg.suppressWhenBlocked &&
+          (regScopeId === ROOT_SCOPE_ID || this.activeScopes.has(regScopeId)) &&
+          (!firstSuppressCandidate || reg.order < firstSuppressCandidate.order)
+        ) {
+          firstSuppressCandidate = reg;
+        }
+      } else if (phase === "capture" && topScopeId !== ROOT_SCOPE_ID) {
+        const regScopeId = resolveScopeSource(reg.scopeId);
+        if (reg.phase === "bubble" && regScopeId === topScopeId) {
+          hasTopScopeBubbleMatch = true;
+        } else if (
+          reg.suppressWhenBlocked &&
+          regScopeId !== topScopeId &&
+          (regScopeId === ROOT_SCOPE_ID || this.activeScopes.has(regScopeId)) &&
+          (!firstSuppressCandidate || reg.order < firstSuppressCandidate.order)
+        ) {
+          firstSuppressCandidate = reg;
+        }
+      }
+      return true;
+    };
+
+    if (primaryBucket) {
+      for (const reg of primaryBucket) {
+        if (!evaluateCandidate(reg)) return;
       }
     }
+    if (codeBucket) {
+      for (const reg of codeBucket) {
+        if (primaryBucket?.has(reg)) continue;
+        if (!evaluateCandidate(reg)) return;
+      }
+    }
+
+    if (!state || topScopeId === undefined) return;
+
     if (matchingRegistrations.length > 1) {
-      matchingRegistrations.sort((a, b) => b.priority - a.priority);
+      matchingRegistrations.sort((a, b) => b.priority - a.priority || a.order - b.order);
     }
 
     for (const reg of matchingRegistrations) {
@@ -680,31 +832,13 @@ export class ShortcutManager {
       return;
     }
 
-    if (phase === "capture" && !state.claimed && state.topScopeId !== ROOT_SCOPE_ID) {
-      for (const reg of this.registrations.values()) {
-        if (
-          resolveScopeSource(reg.scopeId) === state.topScopeId &&
-          reg.phase === "bubble" &&
-          this.canRegistrationMatchEvent(event, reg, isMac, editableTarget)
-        ) {
-          return;
-        }
-      }
-
-      for (const reg of this.registrations.values()) {
-        const regScopeId = resolveScopeSource(reg.scopeId);
-        if (
-          !reg.suppressWhenBlocked ||
-          regScopeId === state.topScopeId ||
-          (regScopeId !== ROOT_SCOPE_ID && !this.activeScopes.has(regScopeId)) ||
-          !this.canRegistrationMatchEvent(event, reg, isMac, editableTarget)
-        ) {
-          continue;
-        }
+    if (phase === "capture" && !state.claimed && topScopeId !== ROOT_SCOPE_ID) {
+      if (hasTopScopeBubbleMatch) return;
+      if (firstSuppressCandidate) {
         event.preventDefault();
         event.stopPropagation();
         state.claimed = true;
-        state.claimedBy = reg.token;
+        state.claimedBy = firstSuppressCandidate.token;
         return;
       }
     }
@@ -714,13 +848,19 @@ export class ShortcutManager {
     event: KeyboardEvent,
     reg: InternalShortcutRegistration,
     isMac: boolean,
-    editableTarget: boolean,
+    getEditableTarget: () => boolean,
   ): boolean {
-    if (!reg.enabled || (!reg.allowInInput && editableTarget)) return false;
+    if (!reg.enabled) return false;
+    let chordMatched = false;
     for (const chord of reg.chords) {
-      if (matchesParsedChord(event, chord, isMac)) return true;
+      if (matchesParsedChord(event, chord, isMac)) {
+        chordMatched = true;
+        break;
+      }
     }
-    return false;
+    if (!chordMatched) return false;
+    if (!reg.allowInInput && getEditableTarget()) return false;
+    return true;
   }
 
   private rebuildActiveShortcutsSnapshot(): void {

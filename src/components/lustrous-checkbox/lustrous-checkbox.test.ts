@@ -38,4 +38,59 @@ describe("lustrous-checkbox", () => {
     expect(rules).toContain(".row:has(input:focus-visible):not(:hover)");
     expect(rules).toContain("border-color: highlight");
   });
+
+  it("keeps supporting-text and error outside label name calculation, supports error alert, and skips validity when disabled", async () => {
+    const form = await fixture<HTMLFormElement>(`
+      <form>
+        <fieldset>
+          <lustrous-checkbox
+            name="policy"
+            required
+            supporting-text="Required for account creation"
+            error="You must accept the policy"
+          >Accept policy</lustrous-checkbox>
+        </fieldset>
+      </form>
+    `);
+    const cb = form.querySelector<LustrousCheckbox>("lustrous-checkbox")!;
+    const fieldset = form.querySelector("fieldset")!;
+    await cb.updateComplete;
+
+    const input = cb.shadowRoot!.querySelector<HTMLInputElement>("input[type=checkbox]")!;
+    const supporting = cb.shadowRoot!.querySelector<HTMLElement>(".supporting")!;
+    const errorEl = cb.shadowRoot!.querySelector<HTMLElement>(".error-text")!;
+
+    // Supporting text and error text must NOT be descendants of any <label>
+    expect(supporting.closest("label")).toBeNull();
+    expect(errorEl.closest("label")).toBeNull();
+    expect(errorEl.getAttribute("role")).toBe("alert");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(input.getAttribute("aria-describedby")).toBe(`${errorEl.id} ${supporting.id}`);
+
+    // Label text remains only the slotted label
+    const labelTexts = [...cb.shadowRoot!.querySelectorAll("label")]
+      .map((l) => l.textContent?.trim() ?? "")
+      .join(" ")
+      .trim();
+    expect(labelTexts).not.toContain("Required for account creation");
+    expect(labelTexts).not.toContain("You must accept the policy");
+
+    // Disabled and fieldset disabled skip setValidity
+    expect(form.checkValidity()).toBe(false);
+    expect(cb.validity?.valueMissing).toBe(true);
+
+    cb.disabled = true;
+    await cb.updateComplete;
+    expect(cb.validity?.valid).toBe(true);
+    expect(form.checkValidity()).toBe(true);
+
+    cb.disabled = false;
+    await cb.updateComplete;
+    expect(cb.validity?.valueMissing).toBe(true);
+
+    fieldset.disabled = true;
+    await cb.updateComplete;
+    expect(cb.validity?.valid).toBe(true);
+    expect(form.checkValidity()).toBe(true);
+  });
 });
