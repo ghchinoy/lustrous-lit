@@ -1,6 +1,7 @@
 import { css, html, isServer, nothing, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { DocumentListenersController } from "../../internal/document-listeners.js";
 import {
   autoPosition,
   composedContains,
@@ -966,6 +967,10 @@ export class LustrousMenu extends LustrousElement {
   @state() private itemTipAnchor: Element | null = null;
   private readonly mobileViewport = new LustrousMediaController(this, "mobile");
   private readonly shortcutScope = new LustrousShortcutScopeController(this, { active: false });
+  private readonly documentListeners = new DocumentListenersController(this, {
+    active: false,
+    listeners: [{ type: "keydown", listener: (e) => this.onDocumentKeydown(e) }],
+  });
   private keyboardModality = false;
   private closedByItem = false;
   private closedByHide = false;
@@ -1017,7 +1022,6 @@ export class LustrousMenu extends LustrousElement {
   override connectedCallback(): void {
     super.connectedCallback();
     if (!isServer) {
-      document.addEventListener("keydown", this.onDocumentKeydown);
       if (this.hasUpdated) this.syncTriggerFromSlot();
       if (!this.arrivedWithShadowRoot) this.syncInheritedContext();
       if (this.open && this.root?.matches(":popover-open")) {
@@ -1025,6 +1029,7 @@ export class LustrousMenu extends LustrousElement {
         this.startScopeObserver();
       }
     }
+    this.documentListeners.setActive(this.open);
     this.shortcutScope.setActive(this.open);
   }
 
@@ -1038,7 +1043,6 @@ export class LustrousMenu extends LustrousElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     if (!isServer) {
-      document.removeEventListener("keydown", this.onDocumentKeydown);
       this.stopOpenListeners();
       this.syncCompanionKeydownListener(false);
     }
@@ -1068,6 +1072,7 @@ export class LustrousMenu extends LustrousElement {
     }
     this.wasMobileOpen = isMobileOpen;
     if (changed.has("open")) {
+      this.documentListeners.setActive(this.open);
       this.shortcutScope.setActive(this.open);
       this.mobileSubPath = null;
       if (this.open) {

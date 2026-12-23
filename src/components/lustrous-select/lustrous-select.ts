@@ -2,6 +2,7 @@ import { css, html, nothing, unsafeCSS, type PropertyValues, type TemplateResult
 import { customElement, property, query, state } from "lit/decorators.js";
 import { live } from "lit/directives/live.js";
 import { VISUALLY_HIDDEN } from "../../internal/a11y.js";
+import { DocumentListenersController } from "../../internal/document-listeners.js";
 import { autoPosition, floatingResetCss } from "../../internal/floating.js";
 import { FORM_ARIA_OBSERVED_ATTRIBUTES, FormAriaController, formAriaStyles } from "../../internal/form-aria.js";
 import { expandInCss } from "../../internal/motion.js";
@@ -437,6 +438,10 @@ export class LustrousSelect extends LustrousElement {
   private readonly internals: ElementInternals | undefined =
     typeof this.attachInternals === "function" ? this.attachInternals() : undefined;
   private readonly shortcutScope = new LustrousShortcutScopeController(this, { active: false });
+  private readonly documentListeners = new DocumentListenersController(this, {
+    active: false,
+    listeners: [{ type: "keydown", listener: (e) => this.onDocumentKeydown(e) }],
+  });
   protected readonly uid = `lustrous-sel-${++uid}`;
   private readonly formAria = new FormAriaController(this, `${this.uid}-host-desc`);
   private readonly listboxId = `${this.uid}-listbox`;
@@ -478,13 +483,12 @@ export class LustrousSelect extends LustrousElement {
     super.connectedCallback();
     this.hasCaptionSlot = !!this.querySelector(":scope > [slot=caption]");
     this.parseLightDomOptions();
-    document.addEventListener("keydown", this.onDocumentKeydown);
+    this.documentListeners.setActive(this.open);
     this.shortcutScope.setActive(this.open);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    document.removeEventListener("keydown", this.onDocumentKeydown);
     this.cleanupPosition?.();
     this.cleanupPosition = undefined;
     clearTimeout(this.typeaheadTimer);
@@ -496,6 +500,7 @@ export class LustrousSelect extends LustrousElement {
       if (this.open && this.isDisabled) {
         this.open = false;
       }
+      this.documentListeners.setActive(this.open);
       this.shortcutScope.setActive(this.open);
       if (this.open) {
         const current = this.effectiveOptions[this.activeIndex];

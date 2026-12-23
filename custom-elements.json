@@ -3617,6 +3617,17 @@
             },
             {
               "kind": "field",
+              "name": "documentListeners",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new DocumentListenersController(this, { active: false, listeners: [ { type: \"keydown\", listener: (e) => this.onDocumentKeydownCapture(e), options: true }, { type: \"keyup\", listener: (e) => this.onDocumentKeyupCapture(e), options: true }, { type: \"keydown\", listener: (e) => this.onDocumentEscapeKeydown(e) }, ], onDeactivate: () => this.clearLastEscapeEvent(), })",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "returnTo",
               "type": {
                 "text": "HTMLElement | null"
@@ -19225,6 +19236,17 @@
             },
             {
               "kind": "field",
+              "name": "documentListeners",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new DocumentListenersController(this, { active: false, listeners: [ { type: \"keydown\", listener: (e) => this.onDocumentKeydownCapture(e), options: true }, { type: \"keyup\", listener: (e) => this.onDocumentKeyupCapture(e), options: true }, { type: \"keydown\", listener: (e) => this.onDocumentEscapeKeydown(e) }, ], onDeactivate: () => this.clearLastEscapeEvent(), })",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "returnTo",
               "type": {
                 "text": "HTMLElement | null"
@@ -23146,6 +23168,13 @@
             },
             {
               "kind": "field",
+              "name": "documentListeners",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new DocumentListenersController(this, { active: false, listeners: [{ type: \"keydown\", listener: (e) => this.onDocumentKeydown(e) }], })"
+            },
+            {
+              "kind": "field",
               "name": "keyboardModality",
               "type": {
                 "text": "boolean"
@@ -24988,6 +25017,13 @@
             },
             {
               "kind": "field",
+              "name": "documentListeners",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new DocumentListenersController(this, { active: false, listeners: [ { type: \"keydown\", listener: (e) => this.onDocumentKeydownCapture(e), options: true }, { type: \"keyup\", listener: (e) => this.onDocumentKeyupCapture(e), options: true }, { type: \"keydown\", listener: (e) => this.onDocumentEscapeKeydown(e) }, ], onDeactivate: () => this.clearLastEscapeEvent(), })"
+            },
+            {
+              "kind": "field",
               "name": "returnTo",
               "type": {
                 "text": "HTMLElement | null"
@@ -26257,6 +26293,17 @@
               "privacy": "protected",
               "readonly": true,
               "default": "new LustrousShortcutScopeController(this, { active: false, ignoreScopeRegistrations: !(this.constructor as typeof LustrousModal).managesShortcutScope, })",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "documentListeners",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new DocumentListenersController(this, { active: false, listeners: [ { type: \"keydown\", listener: (e) => this.onDocumentKeydownCapture(e), options: true }, { type: \"keyup\", listener: (e) => this.onDocumentKeyupCapture(e), options: true }, { type: \"keydown\", listener: (e) => this.onDocumentEscapeKeydown(e) }, ], onDeactivate: () => this.clearLastEscapeEvent(), })",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -39852,6 +39899,13 @@
             },
             {
               "kind": "field",
+              "name": "documentListeners",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new DocumentListenersController(this, { active: false, listeners: [{ type: \"keydown\", listener: (e) => this.onDocumentKeydown(e) }], })"
+            },
+            {
+              "kind": "field",
               "name": "uid",
               "privacy": "protected",
               "readonly": true,
@@ -40739,6 +40793,13 @@
               "privacy": "private",
               "readonly": true,
               "default": "new LustrousShortcutScopeController(this, { active: false })"
+            },
+            {
+              "kind": "field",
+              "name": "documentListeners",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new DocumentListenersController(this, { active: false, listeners: [ { type: \"keydown\", listener: (e) => this.onEscapeCapture(e), options: true }, { type: \"keydown\", listener: (e) => this.onDocumentKeydown(e) }, ], onDeactivate: () => { this.escapeOwnedByModal = false; }, })"
             },
             {
               "kind": "method",
@@ -45805,6 +45866,17 @@
               "privacy": "protected",
               "readonly": true,
               "default": "new LustrousShortcutScopeController(this, { active: false, ignoreScopeRegistrations: !(this.constructor as typeof LustrousModal).managesShortcutScope, })",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "documentListeners",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new DocumentListenersController(this, { active: false, listeners: [ { type: \"keydown\", listener: (e) => this.onDocumentKeydownCapture(e), options: true }, { type: \"keyup\", listener: (e) => this.onDocumentKeyupCapture(e), options: true }, { type: \"keydown\", listener: (e) => this.onDocumentEscapeKeydown(e) }, ], onDeactivate: () => this.clearLastEscapeEvent(), })",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -55486,6 +55558,13 @@
             },
             {
               "kind": "field",
+              "name": "documentListeners",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new DocumentListenersController(this, { active: false, listeners: [{ type: \"keydown\", listener: (e) => this.onKeydown(e), options: true }], })"
+            },
+            {
+              "kind": "field",
               "name": "hoverIntent",
               "privacy": "private",
               "readonly": true,
@@ -56541,6 +56620,17 @@
               "privacy": "protected",
               "readonly": true,
               "default": "new LustrousShortcutScopeController(this, { active: false, ignoreScopeRegistrations: !(this.constructor as typeof LustrousModal).managesShortcutScope, })",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "documentListeners",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new DocumentListenersController(this, { active: false, listeners: [ { type: \"keydown\", listener: (e) => this.onDocumentKeydownCapture(e), options: true }, { type: \"keyup\", listener: (e) => this.onDocumentKeyupCapture(e), options: true }, { type: \"keydown\", listener: (e) => this.onDocumentEscapeKeydown(e) }, ], onDeactivate: () => this.clearLastEscapeEvent(), })",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
