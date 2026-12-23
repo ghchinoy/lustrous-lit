@@ -1,5 +1,7 @@
 import { css, html, isServer, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
+import { LustrousScrollFocusController, scrollFocusRingCss } from "../../internal/scroll-focus.js";
+import { toCss } from "../../internal/style-gen.js";
 import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { LustrousMediaController } from "../../theme/media.js";
@@ -188,6 +190,7 @@ export class LustrousDialog extends LustrousElement {
         }
       }
     `,
+    toCss(scrollFocusRingCss(".scroller", ".body")),
   ];
 
   /** Optional dialog heading (also used as the accessible name when set). */
@@ -241,7 +244,15 @@ export class LustrousDialog extends LustrousElement {
   }
 
   @query("h2") private headingEl?: HTMLHeadingElement;
+  @query(".scroller") private scrollerEl?: HTMLDivElement;
+  @query(".body") private bodyEl?: HTMLDivElement;
   private readonly mobile = new LustrousMediaController(this, breakpoints.mobile);
+  private readonly scrollFocus = new LustrousScrollFocusController(this, {
+    targets: {
+      scroller: () => this.scrollerEl,
+      body: () => this.bodyEl,
+    },
+  });
   private readonly arrivedWithShadowRoot = Boolean(this.shadowRoot);
   @state() private hasCustomActions = false;
   @state() private hasHeaderBanner = false;
@@ -291,18 +302,21 @@ export class LustrousDialog extends LustrousElement {
     const slot = e.currentTarget as HTMLSlotElement | null;
     if (!this.isConnected || !slot?.isConnected || slot.getRootNode() !== this.renderRoot) return;
     this.syncHeaderBannerSlot(slot);
+    this.scrollFocus.measure();
   };
 
   private onHeadingSlotChange = (e: Event): void => {
     const slot = e.currentTarget as HTMLSlotElement | null;
     if (!this.isConnected || !slot?.isConnected || slot.getRootNode() !== this.renderRoot) return;
     this.syncHeadingSlot(slot);
+    this.scrollFocus.measure();
   };
 
   private onDefaultSlotChange = (e: Event): void => {
     const slot = e.currentTarget as HTMLSlotElement | null;
     if (!this.isConnected || !slot?.isConnected || slot.getRootNode() !== this.renderRoot) return;
     reconnectProseScopes(slot.assignedElements({ flatten: true }));
+    this.scrollFocus.measure();
   };
 
   override connectedCallback(): void {
@@ -382,6 +396,9 @@ export class LustrousDialog extends LustrousElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    if (changed.has("open") && this.open) {
+      this.scrollFocus.scheduleMeasure();
+    }
     if (this.modal && changed.has("open") && changed.get("open") !== undefined) {
       this.dispatchEvent(
         new CustomEvent("lustrous-toggle", { detail: { open: this.open }, bubbles: true, composed: true }),
@@ -435,12 +452,13 @@ export class LustrousDialog extends LustrousElement {
         : html`<slot name="header-banner" hidden @slotchange=${this.onHeaderBannerSlotChange}></slot>${hasTitleRow
             ? this.renderHeadingRow(hasTitle, showClose, headingFocusable)
             : html`<slot name="heading" hidden @slotchange=${this.onHeadingSlotChange}></slot>`}`}
-      <div part="body" class="body"><slot @slotchange=${this.onDefaultSlotChange}></slot></div>
+      <div part="body" class="body" tabindex=${this.scrollFocus.tabIndex("body")}><slot @slotchange=${this.onDefaultSlotChange}></slot></div>
       <div part="actions" class="actions" ?hidden=${!hasActions}>
         <slot
           name="actions"
           @slotchange=${(e: Event) => {
             this.hasCustomActions = ((e.currentTarget as HTMLSlotElement | null)?.assignedElements().length ?? 0) > 0;
+            this.scrollFocus.measure();
           }}
         >
           ${this.secondaryAction
@@ -478,7 +496,7 @@ export class LustrousDialog extends LustrousElement {
       aria-labelledby=${this.modal || !hasTitle ? nothing : "heading"}
       aria-label=${this.modal || hasTitle || !fallbackLabel ? nothing : fallbackLabel}
     >
-      <div part="scroller" class="scroller">${this.renderDialogInner()}</div>
+      <div part="scroller" class="scroller" tabindex=${this.scrollFocus.tabIndex("scroller")}>${this.renderDialogInner()}</div>
     </div>`;
   }
 

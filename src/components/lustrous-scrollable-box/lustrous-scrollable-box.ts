@@ -1,5 +1,6 @@
 import { css, html, nothing, unsafeCSS, type PropertyValues } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
+import { LustrousScrollFocusController } from "../../internal/scroll-focus.js";
 import { keywordRules, spacingRules, toCss } from "../../internal/style-gen.js";
 import { breakpoints } from "../../theme/tokens.js";
 import { LustrousBox, lustrousBoxStyles } from "../lustrous-box/lustrous-box.js";
@@ -226,23 +227,40 @@ export class LustrousScrollableBox extends LustrousBox {
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
-    if (name === "dir" && old !== value) this.measure();
+    if (name === "dir" && old !== value) this.scrollFocus.measure();
   }
 
   @query(".viewport") private viewport!: HTMLDivElement;
-  @state() private canScrollX = false;
-  @state() private canScrollY = false;
+  @query(".content") private contentEl?: HTMLDivElement;
   @state() private stickyStartActive = false;
   private readonly internals: ElementInternals | undefined =
     typeof this.attachInternals === "function" ? this.attachInternals() : undefined;
   private readonly stickySources = new Set<Element>();
   private hasSlottedStickyStart = false;
-  private ro?: ResizeObserver;
   private scrollRaf = 0;
   private lastYs = Number.NaN;
   private lastYe = Number.NaN;
   private lastXs = Number.NaN;
   private lastXe = Number.NaN;
+  private readonly scrollFocus = new LustrousScrollFocusController(this, {
+    targets: {
+      viewport: {
+        getElement: () => this.viewport,
+        getContentElements: () => [this.contentEl],
+      },
+    },
+    threshold: () => this.edgeThreshold,
+    onMeasure: (states) => {
+      if (this.scrollRaf) {
+        cancelAnimationFrame(this.scrollRaf);
+        this.scrollRaf = 0;
+      }
+      const v = this.viewport;
+      if (!v?.style) return;
+      this.syncStickyStartState();
+      this.updateScrimOffsets(v, this.edgeThreshold, states.viewport.maxY, states.viewport.maxX);
+    },
+  });
 
   private setViewportFocusVisible(active: boolean): void {
     const states = this.internals?.states;
@@ -299,6 +317,7 @@ export class LustrousScrollableBox extends LustrousBox {
 
   private onSlotChange = (e: Event) => {
     this.scanSlottedStickyStart(e.currentTarget as HTMLSlotElement | null);
+    this.scrollFocus.measure();
   };
 
   private syncScrimVars(): void {
@@ -326,7 +345,6 @@ export class LustrousScrollableBox extends LustrousBox {
     super.disconnectedCallback();
     this.removeEventListener(LUSTROUS_STICKY_START_EVENT, this.onStickyStartChange);
     this.setViewportFocusVisible(false);
-    this.ro?.disconnect();
     if (this.scrollRaf) {
       cancelAnimationFrame(this.scrollRaf);
       this.scrollRaf = 0;
@@ -336,11 +354,7 @@ export class LustrousScrollableBox extends LustrousBox {
   protected override firstUpdated(changed: PropertyValues): void {
     super.firstUpdated(changed);
     this.syncScrimVars();
-    this.ro = new ResizeObserver(() => this.measure());
-    this.ro.observe(this.viewport);
-    this.ro.observe(this.renderRoot.querySelector(".content")!);
     this.scanSlottedStickyStart(this.renderRoot.querySelector<HTMLSlotElement>("slot:not([name])"));
-    this.measure();
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -353,17 +367,6 @@ export class LustrousScrollableBox extends LustrousBox {
     }
     if (changed.has("scrollPaddingBottom") && this.viewport?.style) {
       this.viewport.style.setProperty("--_scroll-pad-bottom", formatScrollPadding(this.scrollPaddingBottom));
-    }
-    if (
-      changed.has("overflow") ||
-      changed.has("overflowX") ||
-      changed.has("overflowY") ||
-      changed.has("overflowEdgeThreshold") ||
-      changed.has("scrim") ||
-      changed.has("scrimSize") ||
-      changed.has("mobileScrimSize")
-    ) {
-      this.measure();
     }
   }
 
@@ -389,25 +392,6 @@ export class LustrousScrollableBox extends LustrousBox {
       });
     }
     this.dispatchEvent(new Event("scroll"));
-  }
-
-  private measure() {
-    if (this.scrollRaf) {
-      cancelAnimationFrame(this.scrollRaf);
-      this.scrollRaf = 0;
-    }
-    const v = this.viewport;
-    if (!v?.style) return;
-    this.syncStickyStartState();
-    const style = getComputedStyle(v);
-    const scrollsY = style.overflowY === "auto" || style.overflowY === "scroll";
-    const scrollsX = style.overflowX === "auto" || style.overflowX === "scroll";
-    const threshold = this.edgeThreshold;
-    const maxY = v.scrollHeight - v.clientHeight;
-    const maxX = v.scrollWidth - v.clientWidth;
-    this.canScrollY = scrollsY && maxY > threshold;
-    this.canScrollX = scrollsX && maxX > threshold;
-    this.updateScrimOffsets(v, threshold, maxY, maxX);
   }
 
   private updateScrimOffsets(v = this.viewport, threshold = this.edgeThreshold, maxY?: number, maxX?: number): void {
@@ -448,17 +432,19 @@ export class LustrousScrollableBox extends LustrousBox {
 
   protected override render() {
     const mode = this.scrimMode;
-    const axes = `${this.canScrollX ? "x" : ""}${this.canScrollY ? "y" : ""}`;
+    const canScrollX = this.scrollFocus.canScrollX("viewport");
+    const canScrollY = this.scrollFocus.canScrollY("viewport");
+    const axes = `${canScrollX ? "x" : ""}${canScrollY ? "y" : ""}`;
     const scrimClass = mode !== "none" && axes ? `scrim-${axes}-${mode}` : "";
     const responsiveScrim = this.mobileScrimSize !== undefined && Number.isFinite(this.mobileScrimSize) ? "scrim-responsive" : "";
     const stickyClass = this.suppressStartScrim || this.stickyStartActive ? "sticky-start" : "";
     const named = !!this.label;
     return html`<div
       part="viewport"
-      class="viewport ${scrimClass} ${responsiveScrim} ${stickyClass} ${this.canScrollX ? "scroll-x" : ""}"
+      class="viewport ${scrimClass} ${responsiveScrim} ${stickyClass} ${canScrollX ? "scroll-x" : ""}"
       role=${named ? "region" : nothing}
       aria-label=${named ? this.label : nothing}
-      tabindex=${this.canScrollX || this.canScrollY ? "0" : nothing}
+      tabindex=${this.scrollFocus.tabIndex("viewport")}
       @scroll=${this.onScroll}
       @focus=${this.syncViewportFocusVisible}
       @blur=${this.onViewportBlur}
