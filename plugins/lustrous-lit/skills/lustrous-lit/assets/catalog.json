@@ -3962,6 +3962,11 @@
           "reflects": true
         },
         {
+          "name": "autocomplete",
+          "attribute": "autocomplete",
+          "type": "string | undefined"
+        },
+        {
           "name": "required",
           "attribute": "required",
           "type": "boolean",

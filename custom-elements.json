@@ -27334,6 +27334,31 @@
             },
             {
               "kind": "method",
+              "name": "collectModalLockExemptions",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "{\n    exemptTargets: Set<HTMLElement>;\n    exemptAncestors: Set<HTMLElement>;\n    exemptShadowRoots: Set<ShadowRoot>;\n  }"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "doc",
+                  "type": {
+                    "text": "Document"
+                  }
+                },
+                {
+                  "name": "visitedShadowRoots",
+                  "type": {
+                    "text": "readonly ShadowRoot[]"
+                  }
+                }
+              ],
+              "description": "Builds `exemptTargets`, `exemptAncestors`, and `exemptShadowRoots` once per\nmodal open by walking upward from registered snackbars, light-DOM matches,\nand matches inside any ShadowRoot along `this.panel`'s ancestor chain."
+            },
+            {
+              "kind": "method",
               "name": "lockSubtreeExceptSnackbar",
               "privacy": "private",
               "return": {
@@ -27346,6 +27371,24 @@
                   "name": "el",
                   "type": {
                     "text": "HTMLElement"
+                  }
+                },
+                {
+                  "name": "exemptTargets",
+                  "type": {
+                    "text": "ReadonlySet<HTMLElement>"
+                  }
+                },
+                {
+                  "name": "exemptAncestors",
+                  "type": {
+                    "text": "ReadonlySet<HTMLElement>"
+                  }
+                },
+                {
+                  "name": "exemptShadowRoots",
+                  "type": {
+                    "text": "ReadonlySet<ShadowRoot>"
                   }
                 }
               ],
@@ -29790,11 +29833,21 @@
             },
             {
               "kind": "field",
-              "name": "parentUnregister",
+              "name": "parentContributedRtl",
               "type": {
-                "text": "() => void | undefined"
+                "text": "number"
               },
-              "privacy": "private"
+              "privacy": "private",
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "parentContributedLtr",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "0"
             },
             {
               "kind": "field",
@@ -29898,7 +29951,7 @@
             },
             {
               "kind": "method",
-              "name": "connectParentScope",
+              "name": "detachFromParentScope",
               "privacy": "private",
               "return": {
                 "type": {
@@ -29908,13 +29961,37 @@
             },
             {
               "kind": "method",
-              "name": "syncParentRegistration",
+              "name": "connectParentScope",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "applyDelta",
               "privacy": "private",
               "return": {
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "parameters": [
+                {
+                  "name": "deltaRtl",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "deltaLtr",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -30203,6 +30280,22 @@
             },
             {
               "kind": "field",
+              "name": "cachedWordCountsText",
+              "type": {
+                "text": "string | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "cachedWordCounts",
+              "type": {
+                "text": "ProseWordCounts | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
               "name": "observer",
               "type": {
                 "text": "MutationObserver | undefined"
@@ -30225,7 +30318,17 @@
               "privacy": "private",
               "return": {
                 "type": {
-                  "text": "void"
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "getCachedWordCounts",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "ProseWordCounts"
                 }
               }
             },
@@ -39329,6 +39432,14 @@
             },
             {
               "kind": "field",
+              "name": "autocomplete",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "autocomplete"
+            },
+            {
+              "kind": "field",
               "name": "required",
               "type": {
                 "text": "boolean"
@@ -39513,15 +39624,6 @@
               "kind": "field",
               "name": "dismissedAt",
               "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "focusWasInside",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "false"
             },
             {
               "kind": "field",
@@ -39768,14 +39870,9 @@
               ]
             },
             {
-              "kind": "method",
-              "name": "isFocusInListbox",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              }
+              "kind": "field",
+              "name": "onAutofillChange",
+              "privacy": "private"
             },
             {
               "kind": "field",
@@ -40047,6 +40144,13 @@
                 "text": "string | undefined"
               },
               "fieldName": "name"
+            },
+            {
+              "name": "autocomplete",
+              "type": {
+                "text": "string | undefined"
+              },
+              "fieldName": "autocomplete"
             },
             {
               "name": "required",

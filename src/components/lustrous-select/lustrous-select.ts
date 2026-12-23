@@ -1,5 +1,7 @@
 import { css, html, nothing, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
+import { live } from "lit/directives/live.js";
+import { VISUALLY_HIDDEN } from "../../internal/a11y.js";
 import { DocumentListenersController } from "../../internal/document-listeners.js";
 import { autoPosition, floatingResetCss } from "../../internal/floating.js";
 import { expandInCss } from "../../internal/motion.js";
@@ -290,16 +292,14 @@ export class LustrousSelect extends LustrousElement {
         pointer-events: none;
         transition: opacity 120ms ease;
       }
-      .option:hover:not([aria-disabled="true"])::after,
-      .option.active:not([aria-disabled="true"])::after,
-      .option:focus-visible:not([aria-disabled="true"])::after {
+      .option.active:not([aria-disabled="true"])::after {
         opacity: 1;
       }
       .option:active:not([aria-disabled="true"])::after {
         background-color: var(--lustrous-color-state-pressed);
         opacity: 1;
       }
-      .option:focus-visible {
+      .option.active:not([aria-disabled="true"]) {
         outline: 2px solid var(--lustrous-color-primary);
         outline-offset: -2px;
       }
@@ -353,6 +353,11 @@ export class LustrousSelect extends LustrousElement {
         color: var(--lustrous-color-on-accent-container);
       }
 
+      .autofill-select {
+        ${unsafeCSS(VISUALLY_HIDDEN)}
+        pointer-events: none;
+      }
+
       @media (forced-colors: active) {
         .field {
           border-color: ButtonBorder;
@@ -380,8 +385,7 @@ export class LustrousSelect extends LustrousElement {
           background-color: Canvas;
           color: CanvasText;
         }
-        .option:focus-visible,
-        .option.active {
+        .option.active:not([aria-disabled="true"]) {
           outline: 2px solid Highlight;
           outline-offset: -2px;
         }
@@ -410,6 +414,7 @@ export class LustrousSelect extends LustrousElement {
   @property() placeholder = "Select…";
   @property() value = "";
   @property({ reflect: true }) name?: string;
+  @property() autocomplete?: string;
   @property({ type: Boolean, reflect: true }) required = false;
   @property({ type: Boolean, reflect: true }) disabled = false;
   @property() error: string | null = null;
@@ -440,7 +445,6 @@ export class LustrousSelect extends LustrousElement {
 
   private cleanupPosition?: () => void;
   private dismissedAt = Number.NEGATIVE_INFINITY;
-  private focusWasInside = false;
   private shouldRestoreFocus = false;
   private initialOptionValue?: string;
   private typeaheadBuffer = "";
@@ -489,8 +493,17 @@ export class LustrousSelect extends LustrousElement {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (changed.has("open")) {
+      if (this.open && this.isDisabled) {
+        this.open = false;
+      }
       this.documentListeners.setActive(this.open);
       this.shortcutScope.setActive(this.open);
+      if (this.open) {
+        const current = this.effectiveOptions[this.activeIndex];
+        if (this.activeIndex < 0 || !current || current.disabled) {
+          this.activeIndex = this.resolveInitialActiveIndex("selected-or-first");
+        }
+      }
     }
   }
 
@@ -567,10 +580,7 @@ export class LustrousSelect extends LustrousElement {
     if (idx < 0) return;
     this.activeIndex = idx;
     const optEl = this.renderRoot.querySelector<HTMLElement>(`#${this.uid}-opt-${idx}`);
-    if (optEl) {
-      optEl.focus({ preventScroll: true });
-      optEl.scrollIntoView?.({ block: "nearest" });
-    }
+    optEl?.scrollIntoView?.({ block: "nearest" });
   }
 
   private openWithHighlight(prefer: "selected-or-first" | "selected-or-last" | "first" | "last"): void {
@@ -649,10 +659,22 @@ export class LustrousSelect extends LustrousElement {
     this.open = false;
   }
 
-  private isFocusInListbox(): boolean {
-    const inner = this.shadowRoot?.activeElement;
-    return !!inner && !!this.listbox && this.listbox.contains(inner);
-  }
+  private onAutofillChange = (e: Event) => {
+    e.stopPropagation();
+    const nextValue = (e.target as HTMLSelectElement).value;
+    if (nextValue === this.value) return;
+    this.value = nextValue;
+    this.syncFormValueAndValidity();
+    this.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+    this.dispatchEvent(new Event("change", { bubbles: true }));
+    this.dispatchEvent(
+      new CustomEvent("lustrous-change", {
+        detail: { value: this.value },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  };
 
   private onComboboxClick = () => {
     if (this.isDisabled) return;
@@ -660,6 +682,7 @@ export class LustrousSelect extends LustrousElement {
     if (this.open) {
       this.closeDropdown(true);
     } else {
+      this.combobox?.focus({ preventScroll: true });
       this.openWithHighlight("selected-or-first");
     }
   };
@@ -776,7 +799,6 @@ export class LustrousSelect extends LustrousElement {
 
   private onBeforeToggle(e: ToggleEvent): void {
     if (e.newState === "closed" && this.open) {
-      this.focusWasInside = this.isFocusInListbox();
       this.dismissedAt = performance.now();
       this.open = false;
     }
@@ -816,9 +838,6 @@ export class LustrousSelect extends LustrousElement {
         return;
       }
       if (this.open && this.listbox && this.combobox) {
-        if (this.activeIndex < 0 || this.effectiveOptions[this.activeIndex]?.disabled) {
-          this.activeIndex = this.resolveInitialActiveIndex("selected-or-first");
-        }
         const triggerWidth = Math.round(this.combobox.getBoundingClientRect().width);
         setHostVar(this, "--_lustrous-select-min-width", `${triggerWidth}px`);
         if (!this.listbox.matches(":popover-open")) {
@@ -834,14 +853,15 @@ export class LustrousSelect extends LustrousElement {
           },
         );
         this.updateComplete.then(() => {
-          if (this.open) this.focusOptionAtIndex(this.activeIndex);
+          if (this.open && this.activeIndex >= 0) {
+            this.focusOptionAtIndex(this.activeIndex);
+          }
         });
       } else if (!this.open) {
         this.cleanupPosition?.();
         this.cleanupPosition = undefined;
-        const restore = this.shouldRestoreFocus || this.focusWasInside || this.isFocusInListbox();
+        const restore = this.shouldRestoreFocus;
         this.shouldRestoreFocus = false;
-        this.focusWasInside = false;
         if (this.listbox?.matches(":popover-open")) {
           this.listbox.hidePopover?.();
         }
@@ -892,9 +912,12 @@ export class LustrousSelect extends LustrousElement {
       id="${this.uid}-opt-${idx}"
       class="option ${isActive ? "active" : ""}"
       role="option"
-      tabindex=${isActive && !opt.disabled ? "0" : "-1"}
+      tabindex="-1"
       aria-selected=${isSelected ? "true" : "false"}
       aria-disabled=${opt.disabled ? "true" : nothing}
+      @mousedown=${(e: MouseEvent) => {
+        e.preventDefault();
+      }}
       @pointerenter=${() => {
         if (!opt.disabled) {
           this.activeIndex = idx;
@@ -960,7 +983,20 @@ export class LustrousSelect extends LustrousElement {
     const msg = this.errorMessage || this.supportingText;
     const hasCaption = !!this.caption || this.hasCaptionSlot;
     const labelId = `${this.uid}-label`;
-    const fallbackAriaLabel = !this.label ? this.getAttribute("aria-label") || this.placeholder || "Select" : undefined;
+    const valueId = `${this.uid}-value`;
+    const hostAriaLabel = this.getAttribute("aria-label")?.trim() || "";
+    const comboboxAriaLabelledBy = this.label ? `${labelId} ${valueId}` : undefined;
+    const comboboxAriaLabel =
+      !this.label && hostAriaLabel
+        ? selectedOption
+          ? `${hostAriaLabel}, ${selectedOption.label}`
+          : hostAriaLabel
+        : undefined;
+    const listboxAriaLabel = !this.label ? hostAriaLabel || this.placeholder || "Select" : undefined;
+    const activeOpt = this.activeIndex >= 0 ? opts[this.activeIndex] : undefined;
+    const activeDescendantId =
+      this.open && activeOpt && !activeOpt.disabled ? `${this.uid}-opt-${this.activeIndex}` : undefined;
+    const hasEmptyOption = opts.some((o) => o.value === "");
 
     const rootClasses = [
       "root",
@@ -996,8 +1032,9 @@ export class LustrousSelect extends LustrousElement {
         aria-haspopup="listbox"
         aria-expanded=${this.open ? "true" : "false"}
         aria-controls=${this.listboxId}
-        aria-labelledby=${this.label ? labelId : nothing}
-        aria-label=${fallbackAriaLabel ?? nothing}
+        aria-activedescendant=${activeDescendantId ?? nothing}
+        aria-labelledby=${comboboxAriaLabelledBy ?? nothing}
+        aria-label=${comboboxAriaLabel ?? nothing}
         aria-required=${this.required ? "true" : nothing}
         aria-invalid=${this.isError ? "true" : nothing}
         aria-busy=${this.validationState === "validating" ? "true" : nothing}
@@ -1009,7 +1046,7 @@ export class LustrousSelect extends LustrousElement {
         ${selectedOption?.icon
           ? html`<span class="lead-icon" aria-hidden="true">${renderIcon(selectedOption.icon, iconSize)}</span>`
           : nothing}
-        <span part="value" class="value ${selectedOption ? "" : "placeholder"}">
+        <span part="value" id=${valueId} class="value ${selectedOption ? "" : "placeholder"}">
           ${selectedOption ? selectedOption.label : this.placeholder}
         </span>
         <span class="trail" aria-hidden="true">
@@ -1021,6 +1058,26 @@ export class LustrousSelect extends LustrousElement {
           ${renderChevron(this.open, iconSize, "down")}
         </span>
       </button>
+      ${this.autocomplete
+        ? html`<select
+            class="autofill-select"
+            tabindex="-1"
+            aria-hidden="true"
+            autocomplete=${this.autocomplete}
+            name=${this.name ?? nothing}
+            ?disabled=${this.isDisabled}
+            .value=${live(this.value)}
+            @change=${this.onAutofillChange}
+          >
+            ${hasEmptyOption ? nothing : html`<option value="" ?selected=${this.value === ""}></option>`}
+            ${opts.map(
+              (opt) =>
+                html`<option value=${opt.value} ?disabled=${!!opt.disabled} ?selected=${opt.value === this.value}>
+                  ${opt.label}
+                </option>`,
+            )}
+          </select>`
+        : nothing}
       <div
         part="listbox"
         id=${this.listboxId}
@@ -1030,7 +1087,7 @@ export class LustrousSelect extends LustrousElement {
         tabindex="-1"
         data-lustrous-shortcut-scope=""
         aria-labelledby=${this.label ? labelId : nothing}
-        aria-label=${fallbackAriaLabel ?? nothing}
+        aria-label=${listboxAriaLabel ?? nothing}
         @beforetoggle=${this.onBeforeToggle}
         @toggle=${this.onToggle}
         @keydown=${this.onOpenKeydown}
