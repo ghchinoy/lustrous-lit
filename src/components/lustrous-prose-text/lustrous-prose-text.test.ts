@@ -146,6 +146,29 @@ describe("technical-token BiDi isolation", () => {
       expect(elapsedMs).toBeLessThan(100);
     }
   });
+
+  it("bounds recursion depth on deeply nested parenthetical RTL text without throwing RangeError", () => {
+    const depth = 4500;
+    const payloads = [
+      "\u05d0 ".repeat(depth) + "a (".repeat(depth) + "a" + ")".repeat(depth),
+      "\u05d0 ".repeat(depth) + "a [".repeat(depth) + "a" + "]".repeat(depth),
+      "\u05d0 ".repeat(depth) + "a (a [".repeat(depth / 2) + "a" + "])".repeat(depth / 2),
+    ];
+
+    for (const payload of payloads) {
+      expect(estimateProseDirection(payload)).toBe("rtl");
+      const start = performance.now();
+      expect(findTechnicalLtrRanges(payload)).toEqual([]);
+      expect(renderIsolatedTechnicalTokens(payload, "rtl")).toBe(payload);
+      const elapsedMs = performance.now() - start;
+      expect(elapsedMs).toBeLessThan(100);
+    }
+
+    // Shallow nested parentheticals still isolate inner technical tokens.
+    expect(extractRangeTexts("בדוק את Wrapper (Clang [C++]) עכשיו.")).toEqual([
+      "Wrapper (Clang [C++])",
+    ]);
+  });
 });
 
 describe("lustrous-prose-text and lustrous-prose-direction-scope", () => {
