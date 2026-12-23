@@ -6098,11 +6098,38 @@
           "description": "BCP-47 language code for `captions-src`."
         },
         {
+          "name": "descriptionsSrc",
+          "attribute": "descriptions-src",
+          "type": "string | undefined",
+          "description": "Optional WebVTT audio descriptions URL (`<track kind=\"descriptions\">`)."
+        },
+        {
+          "name": "descriptionsLabel",
+          "attribute": "descriptions-label",
+          "type": "string",
+          "default": "\"Audio descriptions\"",
+          "description": "Accessible track label when `descriptions-src` is provided."
+        },
+        {
+          "name": "descriptionsSrclang",
+          "attribute": "descriptions-srclang",
+          "type": "string",
+          "default": "\"en\"",
+          "description": "BCP-47 language code for `descriptions-src`."
+        },
+        {
           "name": "autoplay",
           "attribute": "autoplay",
           "type": "boolean",
-          "default": "true",
-          "description": "Starts playback automatically when opened (`autoplay=\"false\"` disables)."
+          "default": "false",
+          "description": "Opts into automatic playback when opened unless `prefers-reduced-motion: reduce` is active (`autoplay=\"false\"` disables)."
+        },
+        {
+          "name": "muted",
+          "attribute": "muted",
+          "type": "boolean",
+          "default": "false",
+          "description": "Mutes audio output on the inner `<video>` element."
         },
         {
           "name": "videoElement",

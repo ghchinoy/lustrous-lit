@@ -54782,7 +54782,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "`<lustrous-video-lightbox>` — Full-screen immersive video player lightbox built on `LustrousLightboxBase`.\n\nRenders a native `<video controls playsinline>` over a dark immersive backdrop with optional `poster`,\nWebVTT `captions-src` track, WAAPI FLIP `originRect` motion, `autoplay` when opened, and automatic\n`pause()` on close.",
+          "description": "`<lustrous-video-lightbox>` — Full-screen immersive video player lightbox built on `LustrousLightboxBase`.\n\nRenders a native `<video controls playsinline>` over a dark immersive backdrop with optional `poster`,\nWebVTT `captions-src` and `descriptions-src` tracks, WAAPI FLIP `originRect` motion, opt-in `autoplay`\n(respecting `prefers-reduced-motion: reduce`), `muted` playback, and automatic `pause()` on close.",
           "name": "LustrousVideoLightbox",
           "cssParts": [
             {
@@ -54883,13 +54883,52 @@
             },
             {
               "kind": "field",
+              "name": "descriptionsSrc",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional WebVTT audio descriptions URL (`<track kind=\"descriptions\">`).",
+              "attribute": "descriptions-src"
+            },
+            {
+              "kind": "field",
+              "name": "descriptionsLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Audio descriptions\"",
+              "description": "Accessible track label when `descriptions-src` is provided.",
+              "attribute": "descriptions-label"
+            },
+            {
+              "kind": "field",
+              "name": "descriptionsSrclang",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"en\"",
+              "description": "BCP-47 language code for `descriptions-src`.",
+              "attribute": "descriptions-srclang"
+            },
+            {
+              "kind": "field",
               "name": "autoplay",
               "type": {
                 "text": "boolean"
               },
-              "default": "true",
-              "description": "Starts playback automatically when opened (`autoplay=\"false\"` disables).",
+              "default": "false",
+              "description": "Opts into automatic playback when opened unless `prefers-reduced-motion: reduce` is active (`autoplay=\"false\"` disables).",
               "attribute": "autoplay"
+            },
+            {
+              "kind": "field",
+              "name": "muted",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Mutes audio output on the inner `<video>` element.",
+              "attribute": "muted"
             },
             {
               "kind": "field",
@@ -54921,6 +54960,15 @@
                 "name": "LustrousLightboxBase",
                 "module": "src/components/lustrous-lightbox/lightbox-base.ts"
               }
+            },
+            {
+              "kind": "field",
+              "name": "willAutoplay",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "readonly": true
             },
             {
               "kind": "field",
@@ -55991,7 +56039,7 @@
               "type": {
                 "text": "Event"
               },
-              "description": "Fired once the first video frame is ready (`loadeddata`).",
+              "description": "Fired once video metadata or the first frame is ready (`loadedmetadata` / `loadeddata`).",
               "inheritedFrom": {
                 "name": "LustrousLightboxBase",
                 "module": "src/components/lustrous-lightbox/lightbox-base.ts"
@@ -56073,13 +56121,48 @@
               "fieldName": "captionsSrclang"
             },
             {
+              "name": "descriptions-src",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional WebVTT audio descriptions URL (`<track kind=\"descriptions\">`).",
+              "fieldName": "descriptionsSrc"
+            },
+            {
+              "name": "descriptions-label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Audio descriptions\"",
+              "description": "Accessible track label when `descriptions-src` is provided.",
+              "fieldName": "descriptionsLabel"
+            },
+            {
+              "name": "descriptions-srclang",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"en\"",
+              "description": "BCP-47 language code for `descriptions-src`.",
+              "fieldName": "descriptionsSrclang"
+            },
+            {
               "name": "autoplay",
               "type": {
                 "text": "boolean"
               },
-              "default": "true",
-              "description": "Starts playback automatically when opened (`autoplay=\"false\"` disables).",
+              "default": "false",
+              "description": "Opts into automatic playback when opened unless `prefers-reduced-motion: reduce` is active (`autoplay=\"false\"` disables).",
               "fieldName": "autoplay"
+            },
+            {
+              "name": "muted",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Mutes audio output on the inner `<video>` element.",
+              "fieldName": "muted"
             },
             {
               "name": "heading",

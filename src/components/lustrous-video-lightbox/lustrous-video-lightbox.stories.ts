@@ -11,6 +11,10 @@ const CAPTIONS = `data:text/vtt;charset=utf-8,${encodeURIComponent(
   "WEBVTT\n\n00:00.000 --> 00:02.000\nArchitecture walkthrough\n",
 )}`;
 
+const DESCRIPTIONS = `data:text/vtt;charset=utf-8,${encodeURIComponent(
+  "WEBVTT\n\n00:00.000 --> 00:02.000\nA blue architecture diagram fades into view.\n",
+)}`;
+
 async function clip(): Promise<string> {
   if (typeof MediaRecorder === "undefined") return "";
   const c = Object.assign(document.createElement("canvas"), { width: 320, height: 180 });
@@ -39,6 +43,23 @@ const meta: Meta = {
   title: "Overlays/VideoLightbox",
   component: "lustrous-video-lightbox",
   parameters: { layout: "fullscreen" },
+  argTypes: {
+    autoplay: {
+      control: "boolean",
+      description: "Opt into automatic playback on open (suppressed under prefers-reduced-motion: reduce).",
+      table: { defaultValue: { summary: "false" } },
+    },
+    muted: {
+      control: "boolean",
+      description: "Mute audio output on the inner video element.",
+      table: { defaultValue: { summary: "false" } },
+    },
+    descriptionsSrc: {
+      control: "text",
+      name: "descriptions-src",
+      description: 'Optional WebVTT audio descriptions track URL (`<track kind="descriptions">`).',
+    },
+  },
 };
 export default meta;
 type Story = StoryObj;
@@ -50,10 +71,10 @@ export const PosterFrame: Story = {
     <lustrous-box height="640">
       <lustrous-video-lightbox
         open
-        autoplay="false"
         heading="Architecture walkthrough"
         poster=${POSTER}
         captions-src=${CAPTIONS}
+        descriptions-src=${DESCRIPTIONS}
         src=${loaded.src as string}
       ></lustrous-video-lightbox>
     </lustrous-box>
