@@ -368,4 +368,73 @@ describe("lustrous-photo-lightbox", () => {
     await el.updateComplete;
     await expect.poll(() => dlg(el).open).toBe(false);
   });
+
+  it("renders close button first in DOM/Tab order and moves focus on disabled navigation boundaries", async () => {
+    const { el, wrap } = await make(`src="${SVG}" heading="Gallery item"`);
+    const items = ["Photo 1", "Photo 2"];
+    let index = 1;
+    const syncNav = () => {
+      el.navigation = {
+        previousLabel: "Previous photo",
+        nextLabel: "Next photo",
+        onPrevious:
+          index > 0
+            ? () => {
+                index -= 1;
+                syncNav();
+              }
+            : undefined,
+        onNext:
+          index < items.length - 1
+            ? () => {
+                index += 1;
+                syncNav();
+              }
+            : undefined,
+      };
+    };
+    syncNav();
+    el.open = true;
+    await el.updateComplete;
+
+    const popup = el.shadowRoot!.querySelector<HTMLElement>(".popup")!;
+    const back = el.shadowRoot!.querySelector<HTMLElement>("lustrous-icon-button.back")!;
+    const prevBtn = el.shadowRoot!.querySelector<HTMLElement & { disabled: boolean }>("[part=previous-button]")!;
+    const nextBtn = el.shadowRoot!.querySelector<HTMLElement & { disabled: boolean }>("[part=next-button]")!;
+
+    // Close button renders first inside .popup before .viewport and .nav controls.
+    expect(popup.firstElementChild).toBe(back);
+
+    // Tab from the opened dialog visits the close button first, then slotted actions, then enabled nav button.
+    await userEvent.tab();
+    expect(el.shadowRoot!.activeElement).toBe(back);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(wrap.querySelector("#share"));
+    await userEvent.tab();
+    expect(el.shadowRoot!.activeElement).toBe(prevBtn);
+
+    // Clicking Previous at index 1 -> 0 disables Previous and enables Next (2-item gallery); focus moves to Next.
+    prevBtn.shadowRoot!.querySelector("button")!.click();
+    await el.updateComplete;
+    await expect.poll(() => el.shadowRoot!.activeElement).toBe(nextBtn);
+    expect(prevBtn.disabled).toBe(true);
+    expect(nextBtn.disabled).toBe(false);
+
+    // Clicking Next at index 0 -> 1 disables Next and enables Previous; focus moves to Previous.
+    nextBtn.shadowRoot!.querySelector("button")!.click();
+    await el.updateComplete;
+    await expect.poll(() => el.shadowRoot!.activeElement).toBe(prevBtn);
+    expect(nextBtn.disabled).toBe(true);
+    expect(prevBtn.disabled).toBe(false);
+
+    // Disabling both navigation buttons while Previous is focused moves focus to the close button.
+    el.navigation = { previousLabel: "Previous photo", nextLabel: "Next photo" };
+    await el.updateComplete;
+    await expect.poll(() => el.shadowRoot!.activeElement).toBe(back);
+    expect(document.activeElement).not.toBe(document.body);
+
+    el.open = false;
+    await el.updateComplete;
+    await expect.poll(() => dlg(el).open).toBe(false);
+  });
 });

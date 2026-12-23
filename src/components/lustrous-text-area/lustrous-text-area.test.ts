@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { css, fixture } from "../../test/fixture.js";
 import type { LustrousTextArea } from "./lustrous-text-area.js";
@@ -125,5 +125,83 @@ describe("lustrous-text-area", () => {
     expect(css(field, "outline-offset")).toBe("-2px");
     expect(css(field, "outline-color")).toBe(expectedOutline);
     expect(css(field, "background-color")).toBe(expectedBg);
+  });
+
+  it("runs adjustHeight() once and updateOverflow() once per keystroke", async () => {
+    const el = await fixture<LustrousTextArea>(`<lustrous-text-area label="Message"></lustrous-text-area>`);
+    el.focus();
+    await el.updateComplete;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))));
+
+    const adjustHeightSpy = vi.spyOn(el as unknown as { adjustHeight: () => void }, "adjustHeight");
+    const updateOverflowSpy = vi.spyOn(el as unknown as { updateOverflow: () => void }, "updateOverflow");
+
+    await userEvent.keyboard("a");
+    await el.updateComplete;
+
+    expect(el.value).toBe("a");
+    expect(adjustHeightSpy).toHaveBeenCalledTimes(1);
+    expect(updateOverflowSpy).toHaveBeenCalledTimes(1);
+
+    // Toggling autoGrow from true to false clears inline height and refreshes overflow once
+    adjustHeightSpy.mockClear();
+    updateOverflowSpy.mockClear();
+    el.autoGrow = false;
+    await el.updateComplete;
+
+    expect(ta(el).style.height).toBe("");
+    expect(ta(el).style.overflowY).toBe("");
+    expect(adjustHeightSpy).toHaveBeenCalledTimes(1);
+    expect(updateOverflowSpy).toHaveBeenCalledTimes(1);
+
+    // Typing when autoGrow is false skips adjustHeight() and runs updateOverflow() once
+    adjustHeightSpy.mockClear();
+    updateOverflowSpy.mockClear();
+    await userEvent.keyboard("b");
+    await el.updateComplete;
+
+    expect(el.value).toBe("ab");
+    expect(adjustHeightSpy).toHaveBeenCalledTimes(0);
+    expect(updateOverflowSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("reuses describedBy ordering for affixes, caption, supporting/error, counter, and host description with live status updates", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div>
+        <lustrous-text-area
+          label="Notes"
+          leading-text="Prefix"
+          trailing-text="Suffix"
+          caption="Optional"
+          supporting-text="Markdown supported"
+          character-count
+          maxlength="10"
+          value="hi"
+          aria-describedby="ext-notes"
+        ></lustrous-text-area>
+        <p id="ext-notes">Shared with team</p>
+      </div>
+    `);
+    const el = wrap.querySelector<LustrousTextArea>("lustrous-text-area")!;
+    await el.updateComplete;
+    await el.updateComplete;
+
+    const leadingId = $(el, ".affix.leading-text").id;
+    const trailingId = $(el, ".affix.trailing-text").id;
+    const captionId = $(el, "[part=caption]").id;
+    const msgId = $(el, ".message").id;
+    const counterId = $(el, "[part=counter]").id;
+    const ids = (ta(el).getAttribute("aria-describedby") ?? "").split(/\s+/);
+    expect(ids.slice(0, 5)).toEqual([leadingId, trailingId, captionId, msgId, counterId]);
+    expect(ids.length).toBe(6);
+    expect(el.shadowRoot!.getElementById(ids[5]!)?.textContent).toBe("Shared with team");
+
+    const status = el.shadowRoot!.querySelector<HTMLElement>('[role="status"]')!;
+    expect(status.getAttribute("aria-live")).toBe("polite");
+
+    // Debounced announcement on non-threshold edit
+    el.value = "hello";
+    await el.updateComplete;
+    await expect.poll(() => status.textContent, { timeout: 1500 }).toBe("5 of 10 characters, 5 remaining");
   });
 });

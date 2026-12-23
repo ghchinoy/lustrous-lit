@@ -22,8 +22,8 @@ Persistent complementary panel supporting desktop `split` card framing and mobil
 | `presentation` | `"split" \| "takeover"` | `"split"` | Framed side card (`split`) or edge-to-edge surface (`takeover`). |
 | `side` | `"inline-end" \| "inline-start"` | `"inline-end"` | Logical edge used for lateral entrance animation. |
 | `label` | `string` | `""` | Accessible name of `<aside>` (or roled `div`) and default polite announcement. |
-| `announcement` | `string` | `undefined` | Polite live-region text announced when opened without `focus-on-open`. |
-| `focus-on-open` | `boolean` | `false` | Moves focus to the panel root when opened. |
+| `announcement` | `string` | `undefined` | Polite live-region text announced when opened without focus transfer. |
+| `focus-on-open` | `boolean` | `false` (`split`), `true` (`takeover`) | Moves focus to the panel root when opened. Defaults to `true` in `takeover` mode (`focus-on-open="false"` to opt out). |
 | `close-on-escape` | `boolean` | `true` | Whether pressing Escape fires `lustrous-close-request` (`close-on-escape="false"` to disable). |
 | `border` | `boolean` | `true` | Draws a `1px` card border in `split` mode (`border="false"` to disable). |
 | `shadow` | `"" \| "1" \| "2"` | `undefined` | Optional card elevation in `split` mode. |

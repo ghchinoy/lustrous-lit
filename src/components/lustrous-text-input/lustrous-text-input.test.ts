@@ -51,7 +51,7 @@ describe("lustrous-text-input", () => {
       `<lustrous-text-input label="Bio" supporting-text="Public profile" character-count maxlength="12" value="hello"></lustrous-text-input>`,
     );
     expect($(el, ".message").textContent).toBe("Public profile");
-    expect(input(el).getAttribute("aria-describedby")).toBe($(el, ".message").id);
+    expect(input(el).getAttribute("aria-describedby")).toBe(`${$(el, ".message").id} ${$(el, "[part=counter]").id}`);
     expect($(el, "[part=counter]").textContent).toBe("5/12");
 
     el.validationState = "validating";
@@ -188,5 +188,78 @@ describe("lustrous-text-input", () => {
     );
     expect(forcedReadonlyFocus).toBeTruthy();
     expect(forcedReadonlyFocus!.style.outlineColor.toLowerCase()).toBe("highlight");
+  });
+
+  it("runs updateOverflow() once per keystroke", async () => {
+    const el = await fixture<LustrousTextInput>(`<lustrous-text-input label="Title"></lustrous-text-input>`);
+    el.focus();
+    await el.updateComplete;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))));
+
+    const updateOverflowSpy = vi.spyOn(el as unknown as { updateOverflow: () => void }, "updateOverflow");
+    await userEvent.keyboard("a");
+    await el.updateComplete;
+
+    expect(el.value).toBe("a");
+    expect(updateOverflowSpy).toHaveBeenCalledTimes(1);
+
+    updateOverflowSpy.mockClear();
+    await userEvent.keyboard("b");
+    await el.updateComplete;
+
+    expect(el.value).toBe("ab");
+    expect(updateOverflowSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("binds leading-text, trailing-text, caption, message, counter, and mirrored host description in order and announces counter updates", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div>
+        <lustrous-text-input
+          label="Budget"
+          leading-text="$"
+          trailing-text="USD"
+          caption="Monthly cap"
+          supporting-text="Rounded to whole dollars"
+          character-count
+          maxlength="10"
+          value="1234"
+          aria-describedby="ext-budget"
+        ></lustrous-text-input>
+        <span id="ext-budget">Applies next billing cycle</span>
+      </div>
+    `);
+    const el = wrap.querySelector<LustrousTextInput>("lustrous-text-input")!;
+    await el.updateComplete;
+    await el.updateComplete;
+
+    const leadingId = $(el, ".affix.leading-text").id;
+    const trailingId = $(el, ".affix.trailing-text").id;
+    const captionId = $(el, "[part=caption]").id;
+    const msgId = $(el, ".message").id;
+    const counterId = $(el, "[part=counter]").id;
+    const ids = (input(el).getAttribute("aria-describedby") ?? "").split(/\s+/);
+    expect(ids.slice(0, 5)).toEqual([leadingId, trailingId, captionId, msgId, counterId]);
+    expect(ids.length).toBe(6);
+    expect(el.shadowRoot!.getElementById(ids[5]!)?.textContent).toBe("Applies next billing cycle");
+
+    const status = el.shadowRoot!.querySelector<HTMLElement>('[role="status"]')!;
+    expect(status).toBeTruthy();
+    expect(status.getAttribute("aria-live")).toBe("polite");
+    expect(status.textContent).toBe("");
+
+    // Crossing 80% threshold announces immediately without waiting for debounce
+    el.value = "12345678";
+    await el.updateComplete;
+    expect(status.textContent).toBe("8 of 10 characters, 2 remaining");
+
+    // Reaching 100% announces limit reached immediately
+    el.value = "1234567890";
+    await el.updateComplete;
+    expect(status.textContent).toBe("10 of 10 characters, limit reached");
+
+    // Exceeding limit announces over limit immediately
+    el.value = "12345678901";
+    await el.updateComplete;
+    expect(status.textContent).toBe("11 of 10 characters, 1 over limit");
   });
 });

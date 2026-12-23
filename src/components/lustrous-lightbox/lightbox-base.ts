@@ -1,5 +1,6 @@
 import { css, html, nothing, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
 import { property, query, state } from "lit/decorators.js";
+import { composedContains } from "../../internal/floating.js";
 import { prefersReducedMotion } from "../../internal/motion.js";
 import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousShortcutController } from "../../theme/shortcuts.js";
@@ -181,6 +182,7 @@ export class LustrousLightboxBase extends LustrousModal {
       }
       .back {
         position: absolute;
+        z-index: 1;
         top: var(--lustrous-space-m);
         inset-inline-start: var(--lustrous-space-3xl);
         pointer-events: auto;
@@ -299,6 +301,9 @@ export class LustrousLightboxBase extends LustrousModal {
   @property({ reflect: true, attribute: "ambient-cross-origin" }) ambientCrossOrigin?: LustrousLightboxCrossOrigin;
 
   @query(".stage") private stageEl?: HTMLElement;
+  @query(".back") private backButtonEl?: HTMLElement & { updateComplete?: Promise<unknown> };
+  @query(".nav-prev") private prevButtonEl?: HTMLElement & { disabled?: boolean; updateComplete?: Promise<unknown> };
+  @query(".nav-next") private nextButtonEl?: HTMLElement & { disabled?: boolean; updateComplete?: Promise<unknown> };
   @state() protected loaded = false;
   @state() protected failed = false;
   @state() private enteredWithOrigin = false;
@@ -306,6 +311,7 @@ export class LustrousLightboxBase extends LustrousModal {
   private hasPlayedEnter = false;
   private activeEnterAnim: Animation | null = null;
   private activeExitAnim: Animation | null = null;
+  private pendingNavFocusFallback: "prev" | "next" | null = null;
 
   private readonly prevShortcut = new LustrousShortcutController(this, {
     keys: "ArrowLeft",
@@ -350,6 +356,7 @@ export class LustrousLightboxBase extends LustrousModal {
       this.mediaMounted = false;
       this.loaded = false;
     }
+    this.pendingNavFocusFallback = null;
     super.disconnectedCallback();
   }
 
@@ -399,11 +406,59 @@ export class LustrousLightboxBase extends LustrousModal {
       this.prevShortcut.setEnabled(hasNav);
       this.nextShortcut.setEnabled(hasNav);
     }
+    if (changed.has("navigation") && this.open && typeof document !== "undefined") {
+      const active = LustrousModal.deepActive();
+      if (this.prevButtonEl && composedContains(this.prevButtonEl, active) && !this.navigation?.onPrevious) {
+        this.pendingNavFocusFallback = "prev";
+      } else if (this.nextButtonEl && composedContains(this.nextButtonEl, active) && !this.navigation?.onNext) {
+        this.pendingNavFocusFallback = "next";
+      } else {
+        this.pendingNavFocusFallback = null;
+      }
+    } else if (changed.has("open") && !this.open) {
+      this.pendingNavFocusFallback = null;
+    }
+  }
+
+  private applyNavFocusFallback(from: "prev" | "next"): void {
+    if (!this.open || this.exiting || !this.isConnected) return;
+    const fromEl = from === "prev" ? this.prevButtonEl : this.nextButtonEl;
+    const oppositeEl =
+      from === "prev"
+        ? this.navigation?.onNext
+          ? this.nextButtonEl
+          : undefined
+        : this.navigation?.onPrevious
+          ? this.prevButtonEl
+          : undefined;
+    const target = oppositeEl ?? this.backButtonEl;
+    if (!target || !target.isConnected) return;
+
+    const innerButton = target.shadowRoot?.querySelector<HTMLButtonElement>("button");
+    if (innerButton?.disabled && target.updateComplete) {
+      void target.updateComplete.then(() => {
+        if (!this.open || this.exiting || !this.isConnected || !target.isConnected) return;
+        const current = LustrousModal.deepActive();
+        const needsFallback =
+          !current ||
+          current === document.body ||
+          current === document.documentElement ||
+          current === this.dialog ||
+          Boolean(fromEl && composedContains(fromEl, current));
+        if (needsFallback) {
+          target.focus({ preventScroll: true });
+        }
+      });
+      return;
+    }
+    target.focus({ preventScroll: true });
   }
 
   protected override updated(changed: PropertyValues): void {
     const opening = changed.has("open") && this.open;
     const closing = changed.has("open") && !this.open && changed.get("open") === true;
+    const navFallback = this.pendingNavFocusFallback;
+    this.pendingNavFocusFallback = null;
     if (opening) {
       this.cancelStageAnimations();
       this.hasPlayedEnter = false;
@@ -418,6 +473,9 @@ export class LustrousLightboxBase extends LustrousModal {
       this.hasPlayedEnter = false;
     }
     super.updated(changed);
+    if (navFallback) {
+      this.applyNavFocusFallback(navFallback);
+    }
     if (this.open && !this.isLoading && !this.hasPlayedEnter && !this.activeEnterAnim && this.dialog?.open) {
       this.hasPlayedEnter = true;
       const anim = playLightboxEnterTransform(this.stageEl ?? null, this.originRect ?? null);
@@ -517,6 +575,14 @@ export class LustrousLightboxBase extends LustrousModal {
             </div>`
           : nothing}
         <div class="popup" ?inert=${!this.open}>
+          <lustrous-icon-button
+            class="back"
+            size="s"
+            variant="tonal"
+            icon="arrowBack"
+            aria-label=${this.closeLabel || getLustrousLabels().close}
+            @click=${() => this.requestClose("dismiss")}
+          ></lustrous-icon-button>
           <div part="viewport" class="viewport">
             <div part="stage" class=${stageCls}>
               ${showMedia
@@ -551,14 +617,6 @@ export class LustrousLightboxBase extends LustrousModal {
                   @click=${() => this.navigation?.onNext?.()}
                 ></lustrous-icon-button>`
             : nothing}
-          <lustrous-icon-button
-            class="back"
-            size="s"
-            variant="tonal"
-            icon="arrowBack"
-            aria-label=${this.closeLabel || getLustrousLabels().close}
-            @click=${() => this.requestClose("dismiss")}
-          ></lustrous-icon-button>
         </div>
       </dialog>`;
   }

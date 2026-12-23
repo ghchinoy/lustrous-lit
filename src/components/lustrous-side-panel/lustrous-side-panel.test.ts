@@ -192,4 +192,36 @@ describe("lustrous-side-panel", () => {
     await auto.el.updateComplete;
     expect(status(auto.el).textContent).toBe("Inspector");
   });
+
+  it("defaults focus-on-open to enabled in takeover mode, suppresses duplicate speech, and supports focus-on-open='false' opt-out", async () => {
+    // Takeover without focus-on-open moves focus to .panel and suppresses live status speech.
+    const takeover = await layout(`presentation="takeover" announcement="Inspector ready"`);
+    takeover.opener.focus();
+    takeover.el.open = true;
+    await takeover.el.updateComplete;
+    expect(takeover.el.shadowRoot!.activeElement).toBe(aside(takeover.el));
+    expect(status(takeover.el).textContent).toBe("");
+
+    await userEvent.keyboard("{Escape}");
+    await takeover.el.updateComplete;
+    expect(takeover.el.open).toBe(false);
+    expect(document.activeElement).toBe(takeover.opener);
+
+    // Explicit focus-on-open="false" opts out in takeover mode and preserves polite announcement.
+    const optOut = await layout(`presentation="takeover" focus-on-open="false" announcement="Inspector ready"`);
+    expect(optOut.el.focusOnOpen).toBe(false);
+    optOut.composer.focus();
+    optOut.el.open = true;
+    await optOut.el.updateComplete;
+    expect(document.activeElement).toBe(optOut.composer);
+    expect(status(optOut.el).textContent).toBe("Inspector ready");
+
+    // Split mode continues defaulting to unfocused with polite live announcement.
+    const split = await layout(`presentation="split" announcement="Split inspector ready"`);
+    split.composer.focus();
+    split.el.open = true;
+    await split.el.updateComplete;
+    expect(document.activeElement).toBe(split.composer);
+    expect(status(split.el).textContent).toBe("Split inspector ready");
+  });
 });

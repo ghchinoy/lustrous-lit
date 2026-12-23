@@ -1,7 +1,8 @@
-import { css, html, nothing, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
+import { css, html, isServer, nothing, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
+import { FORM_ARIA_OBSERVED_ATTRIBUTES, FormAriaController, formAriaStyles } from "../../internal/form-aria.js";
 import { attrRules } from "../../internal/style-gen.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
@@ -77,6 +78,7 @@ export class LustrousTextInput extends LustrousElement {
 
   static override styles = [
     lustrousBase,
+    formAriaStyles,
     css`
       :host {
         display: block;
@@ -371,21 +373,26 @@ export class LustrousTextInput extends LustrousElement {
   @state() private hasCaptionSlot = false;
   @state() private formDisabled = false;
   @state() private scrim: "" | "start" | "end" | "both" = "";
+  @state() private counterAnnouncement = "";
 
   @query(".control") protected input!: HTMLInputElement | HTMLTextAreaElement;
 
   private readonly internals: ElementInternals | undefined =
     typeof this.attachInternals === "function" ? this.attachInternals() : undefined;
   protected readonly uid = `lustrous-ti-${++uid}`;
+  protected readonly formAria = new FormAriaController(this, `${this.uid}-host-desc`);
   private scrimObserver?: ResizeObserver;
+  private counterTimer?: ReturnType<typeof setTimeout>;
+  private lastCounterThreshold = -1;
 
   static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, "aria-label", "dir"];
+    return [...super.observedAttributes, "aria-label", "dir", ...FORM_ARIA_OBSERVED_ATTRIBUTES];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
     if (name === "aria-label" || name === "dir") this.requestUpdate();
+    this.formAria.handleAttributeChange(name);
   }
 
   protected get isDisabled(): boolean {
@@ -415,6 +422,8 @@ export class LustrousTextInput extends LustrousElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.scrimObserver?.disconnect();
+    clearTimeout(this.counterTimer);
+    this.counterTimer = undefined;
   }
 
   protected override firstUpdated(changed: PropertyValues): void {
@@ -443,7 +452,6 @@ export class LustrousTextInput extends LustrousElement {
 
   protected onInput(): void {
     this.value = this.input.value;
-    this.updateOverflow();
   }
 
   protected onChange(): void {
@@ -482,10 +490,73 @@ export class LustrousTextInput extends LustrousElement {
     else this.internals.setValidity(v, this.input.validationMessage || "Invalid value.", this.input);
   }
 
+  protected syncLayout(_changed: PropertyValues): boolean {
+    return false;
+  }
+
+  private getCounterThreshold(count: number): number {
+    if (this.maxlength === undefined || this.maxlength <= 0) return 0;
+    if (count > this.maxlength) return 3;
+    if (count === this.maxlength) return 2;
+    if (count / this.maxlength >= 0.8) return 1;
+    return 0;
+  }
+
+  private formatCounterAnnouncement(count: number): string {
+    if (this.maxlength !== undefined) {
+      if (count > this.maxlength) {
+        return `${count} of ${this.maxlength} characters, ${count - this.maxlength} over limit`;
+      }
+      if (count === this.maxlength) {
+        return `${count} of ${this.maxlength} characters, limit reached`;
+      }
+      return `${count} of ${this.maxlength} characters, ${this.maxlength - count} remaining`;
+    }
+    return `${count} ${count === 1 ? "character" : "characters"}`;
+  }
+
+  private scheduleCounterAnnouncement(): void {
+    const count = this.value.length;
+    const threshold = this.getCounterThreshold(count);
+    clearTimeout(this.counterTimer);
+    this.counterTimer = undefined;
+
+    if (threshold !== this.lastCounterThreshold && threshold > 0) {
+      this.lastCounterThreshold = threshold;
+      this.counterAnnouncement = this.formatCounterAnnouncement(count);
+      return;
+    }
+
+    this.lastCounterThreshold = threshold;
+    if (!isServer) {
+      this.counterTimer = setTimeout(() => {
+        this.counterTimer = undefined;
+        this.counterAnnouncement = this.formatCounterAnnouncement(this.value.length);
+      }, 500);
+    }
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (!this.characterCount) {
+      clearTimeout(this.counterTimer);
+      this.counterTimer = undefined;
+      this.lastCounterThreshold = -1;
+      if (this.counterAnnouncement) this.counterAnnouncement = "";
+    } else if (this.lastCounterThreshold === -1) {
+      this.lastCounterThreshold = this.getCounterThreshold(this.value.length);
+    } else if (changed.has("value") || changed.has("maxlength")) {
+      this.scheduleCounterAnnouncement();
+    }
+  }
+
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.syncValidity();
-    if (changed.has("value") || changed.has("placeholder") || changed.has("size")) this.updateOverflow();
+    const layoutSynced = this.syncLayout(changed);
+    if (layoutSynced || changed.has("value") || changed.has("placeholder") || changed.has("size")) {
+      this.updateOverflow();
+    }
   }
 
   formResetCallback(): void {
@@ -533,6 +604,20 @@ export class LustrousTextInput extends LustrousElement {
     return this.getAttribute("dir") || (this.value ? "auto" : undefined);
   }
 
+  protected get hasCaption(): boolean {
+    return !!this.caption || this.hasCaptionSlot;
+  }
+
+  protected describedBy(msg = this.errorMessage || this.supportingText): string | undefined {
+    return this.formAria.resolveAriaDescribedBy([
+      this.leadingText ? `${this.uid}-leading-text` : undefined,
+      this.trailingText ? `${this.uid}-trailing-text` : undefined,
+      this.hasCaption ? `${this.uid}-caption` : undefined,
+      msg ? `${this.uid}-msg` : undefined,
+      this.characterCount ? `${this.uid}-counter` : undefined,
+    ]);
+  }
+
   protected renderControl(msg: string): TemplateResult {
     return html`<span class="control-wrap"
       ><input
@@ -552,9 +637,9 @@ export class LustrousTextInput extends LustrousElement {
         autocomplete=${ifDefined(this.autocomplete as AutoFill | undefined)}
         inputmode=${ifDefined(this.inputmode)}
         aria-label=${this.controlAriaLabel ?? nothing}
-        aria-invalid=${this.isError ? "true" : nothing}
+        aria-invalid=${this.formAria.resolveAriaInvalid(this.isError) ?? nothing}
         aria-busy=${this.validationState === "validating" ? "true" : nothing}
-        aria-describedby=${msg ? `${this.uid}-msg` : nothing}
+        aria-describedby=${this.describedBy(msg) ?? nothing}
         @input=${this.onInput}
         @change=${this.onChange}
         @scroll=${this.updateOverflow}
@@ -587,7 +672,7 @@ export class LustrousTextInput extends LustrousElement {
     const msg = this.errorMessage || this.supportingText;
     const count = this.characterCount ? this.value.length : undefined;
     const over = count !== undefined && this.maxlength !== undefined && count > this.maxlength;
-    const hasCaption = !!this.caption || this.hasCaptionSlot;
+    const hasCaption = this.hasCaption;
     const trailingStatus = this.hasTrailingSlot ? nothing : this.renderTrailing(iconSize);
     const hasLeadingIcon = this.hasLeadingSlot || !!this.leadingIcon;
     const hasTrailing = this.hasTrailingSlot || trailingStatus !== nothing;
@@ -613,7 +698,7 @@ export class LustrousTextInput extends LustrousElement {
               >${this.label}${this.required ? html`<span class="required" aria-hidden="true">*</span>` : nothing}</label
             >`
           : html`<span></span>`}
-        <span part="caption" class="caption" ?hidden=${!hasCaption}
+        <span part="caption" id="${this.uid}-caption" class="caption" ?hidden=${!hasCaption}
           ><slot
             name="caption"
             @slotchange=${(e: Event) => (this.hasCaptionSlot = (e.target as HTMLSlotElement).assignedElements().length > 0)}
@@ -633,9 +718,9 @@ export class LustrousTextInput extends LustrousElement {
             >${this.leadingIcon ? renderIcon(this.leadingIcon, iconSize) : nothing}</slot
           ></span
         >
-        ${this.leadingText ? html`<span class="affix leading-text">${this.leadingText}</span>` : nothing}
+        ${this.leadingText ? html`<span id="${this.uid}-leading-text" class="affix leading-text">${this.leadingText}</span>` : nothing}
         ${this.renderControl(msg)}
-        ${this.trailingText ? html`<span class="affix trailing-text">${this.trailingText}</span>` : nothing}
+        ${this.trailingText ? html`<span id="${this.uid}-trailing-text" class="affix trailing-text">${this.trailingText}</span>` : nothing}
         ${trailingStatus}
         <span class="slot trailing action" ?hidden=${!this.hasTrailingSlot}
           ><slot
@@ -655,12 +740,16 @@ export class LustrousTextInput extends LustrousElement {
                 >`
               : html`<span></span>`}
             ${count !== undefined
-              ? html`<span part="counter" class="counter ${over ? "over" : ""}"
+              ? html`<span part="counter" id="${this.uid}-counter" class="counter ${over ? "over" : ""}"
                   >${this.maxlength !== undefined ? `${count}/${this.maxlength}` : count}</span
                 >`
               : nothing}
           </div>`
         : nothing}
+      ${this.characterCount
+        ? html`<span class="sr-only" role="status" aria-live="polite" aria-atomic="true">${this.counterAnnouncement}</span>`
+        : nothing}
+      ${this.formAria.renderMirroredDescription()}
     </div>`;
   }
 }
