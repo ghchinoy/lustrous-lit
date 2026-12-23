@@ -52,10 +52,10 @@ describe("lustrous-video-lightbox", () => {
   });
 
   it.skipIf(typeof MediaRecorder === "undefined")(
-    "loads media, fires load, autoplays when opened, and pauses on close",
+    "loads media, fires load, autoplays when opted in, and pauses on close",
     async () => {
       const src = await makeVideo();
-      const el = await fixture<LustrousVideoLightbox>(`<lustrous-video-lightbox></lustrous-video-lightbox>`);
+      const el = await fixture<LustrousVideoLightbox>(`<lustrous-video-lightbox autoplay></lustrous-video-lightbox>`);
       const loaded = new Promise((r) => el.addEventListener("load", r, { once: true }));
       el.src = src;
       await el.updateComplete;
@@ -80,6 +80,156 @@ describe("lustrous-video-lightbox", () => {
       await expect.poll(() => dlg(el).open).toBe(false);
     },
   );
+
+  it("defaults autoplay to false, keeps video controls visible without a poster, and supports autoplay attribute values", async () => {
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    try {
+      const el = await fixture<LustrousVideoLightbox>(
+        `<lustrous-video-lightbox open src="about:blank#manual"></lustrous-video-lightbox>`,
+      );
+      expect(el.autoplay).toBe(false);
+      expect(playSpy).not.toHaveBeenCalled();
+      expect(el.shadowRoot!.querySelector(".loading")).toBeNull();
+      const v = video(el)!;
+      expect(v.controls).toBe(true);
+      expect(v.classList.contains("hidden")).toBe(false);
+      expect(css(v, "display")).toBe("block");
+
+      el.setAttribute("autoplay", "false");
+      expect(el.autoplay).toBe(false);
+      el.setAttribute("autoplay", "");
+      expect(el.autoplay).toBe(true);
+      el.setAttribute("autoplay", "true");
+      expect(el.autoplay).toBe(true);
+      el.removeAttribute("autoplay");
+      expect(el.autoplay).toBe(false);
+
+      el.open = false;
+      await el.updateComplete;
+      await expect.poll(() => dlg(el).open).toBe(false);
+    } finally {
+      playSpy.mockRestore();
+    }
+  });
+
+  it("binds muted attribute and live muted property on the video element", async () => {
+    const el = await fixture<LustrousVideoLightbox>(
+      `<lustrous-video-lightbox open muted src="about:blank#muted"></lustrous-video-lightbox>`,
+    );
+    const v = video(el)!;
+    expect(el.muted).toBe(true);
+    expect(v.hasAttribute("muted")).toBe(true);
+    expect(v.muted).toBe(true);
+
+    el.muted = false;
+    await el.updateComplete;
+    expect(v.hasAttribute("muted")).toBe(false);
+    expect(v.muted).toBe(false);
+
+    el.muted = true;
+    await el.updateComplete;
+    expect(v.hasAttribute("muted")).toBe(true);
+    expect(v.muted).toBe(true);
+
+    el.open = false;
+    await el.updateComplete;
+    await expect.poll(() => dlg(el).open).toBe(false);
+  });
+
+  it("blocks autoplay and keeps controls visible under prefers-reduced-motion: reduce", async () => {
+    const origMatchMedia = window.matchMedia.bind(window);
+    const matchMediaSpy = vi.spyOn(window, "matchMedia").mockImplementation((query: string) => {
+      if (query === "(prefers-reduced-motion: reduce)") {
+        return {
+          matches: true,
+          media: query,
+          onchange: null,
+          addListener: () => {},
+          removeListener: () => {},
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          dispatchEvent: () => false,
+        } as MediaQueryList;
+      }
+      return origMatchMedia(query);
+    });
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    try {
+      const el = await fixture<LustrousVideoLightbox>(
+        `<lustrous-video-lightbox open autoplay src="about:blank#reduced"></lustrous-video-lightbox>`,
+      );
+      expect(el.autoplay).toBe(true);
+      expect(playSpy).not.toHaveBeenCalled();
+      expect(el.shadowRoot!.querySelector(".loading")).toBeNull();
+      const v = video(el)!;
+      expect(v.classList.contains("hidden")).toBe(false);
+      expect(css(v, "display")).toBe("block");
+
+      el.src = "about:blank#reduced-2";
+      await el.updateComplete;
+      expect(playSpy).not.toHaveBeenCalled();
+
+      el.open = false;
+      await el.updateComplete;
+      await expect.poll(() => dlg(el).open).toBe(false);
+    } finally {
+      playSpy.mockRestore();
+      matchMediaSpy.mockRestore();
+    }
+  });
+
+  it("clears loading state and fires load once when loadedmetadata fires", async () => {
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    try {
+      const el = await fixture<LustrousVideoLightbox>(
+        `<lustrous-video-lightbox open autoplay src="about:blank#meta"></lustrous-video-lightbox>`,
+      );
+      expect(el.shadowRoot!.querySelector(".loading")).toBeTruthy();
+      expect(video(el)!.classList.contains("hidden")).toBe(true);
+
+      let loadCount = 0;
+      el.addEventListener("load", () => {
+        loadCount += 1;
+      });
+      video(el)!.dispatchEvent(new Event("loadedmetadata"));
+      await el.updateComplete;
+      expect(loadCount).toBe(1);
+      expect(el.shadowRoot!.querySelector(".loading")).toBeNull();
+      expect(video(el)!.classList.contains("hidden")).toBe(false);
+      expect(css(video(el)!, "display")).toBe("block");
+
+      video(el)!.dispatchEvent(new Event("loadeddata"));
+      await el.updateComplete;
+      expect(loadCount).toBe(1);
+
+      el.open = false;
+      await el.updateComplete;
+      await expect.poll(() => dlg(el).open).toBe(false);
+    } finally {
+      playSpy.mockRestore();
+    }
+  });
+
+  it("renders optional descriptions track without default attribute", async () => {
+    const el = await fixture<LustrousVideoLightbox>(
+      `<lustrous-video-lightbox open src="about:blank#desc" descriptions-src="data:text/vtt,WEBVTT" descriptions-label="Scene descriptions" descriptions-srclang="fr"></lustrous-video-lightbox>`,
+    );
+    const v = video(el)!;
+    const descTrack = v.querySelector('track[kind="descriptions"]');
+    expect(descTrack).toBeTruthy();
+    expect(descTrack!.getAttribute("src")).toBe("data:text/vtt,WEBVTT");
+    expect(descTrack!.getAttribute("label")).toBe("Scene descriptions");
+    expect(descTrack!.getAttribute("srclang")).toBe("fr");
+    expect(descTrack!.hasAttribute("default")).toBe(false);
+
+    el.descriptionsSrc = undefined;
+    await el.updateComplete;
+    expect(v.querySelector('track[kind="descriptions"]')).toBeNull();
+
+    el.open = false;
+    await el.updateComplete;
+    await expect.poll(() => dlg(el).open).toBe(false);
+  });
 
   it("shows missing-media placeholder when video fails", async () => {
     const el = await fixture<LustrousVideoLightbox>(
@@ -130,7 +280,7 @@ describe("lustrous-video-lightbox", () => {
     const playSpy = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
     try {
       const autoEl = await fixture<LustrousVideoLightbox>(
-        `<lustrous-video-lightbox open poster="${POSTER}" src="about:blank#one"></lustrous-video-lightbox>`,
+        `<lustrous-video-lightbox open autoplay poster="${POSTER}" src="about:blank#one"></lustrous-video-lightbox>`,
       );
       await autoEl.updateComplete;
       const callsBefore = playSpy.mock.calls.length;
