@@ -9,6 +9,7 @@ import "@ghchinoy/lustrous-lit/components/lustrous-dialog";
 import "@ghchinoy/lustrous-lit/components/lustrous-flex";
 import "@ghchinoy/lustrous-lit/components/lustrous-icon-button";
 import "@ghchinoy/lustrous-lit/components/lustrous-image";
+import "@ghchinoy/lustrous-lit/components/lustrous-live-region";
 import "@ghchinoy/lustrous-lit/components/lustrous-photo-lightbox";
 import "@ghchinoy/lustrous-lit/components/lustrous-popover";
 import "@ghchinoy/lustrous-lit/components/lustrous-pressable";
@@ -242,6 +243,60 @@ export class MeridianServicesPage extends LustrousElement {
   @state() private selectedServiceId: string | null = "edge-gateway";
   @state() private shareServiceId: string | null = null;
   @state() private restartServiceId: string | null = null;
+  @state() private filterAnnouncement = "";
+  @state() private filterAnnouncementKey = 0;
+
+  private panelReturnFocus: HTMLElement | null = null;
+  private searchAnnounceTimer?: ReturnType<typeof setTimeout>;
+
+  override disconnectedCallback(): void {
+    this.clearSearchAnnounceTimer();
+    super.disconnectedCallback();
+  }
+
+  private clearSearchAnnounceTimer(): void {
+    if (this.searchAnnounceTimer !== undefined) {
+      clearTimeout(this.searchAnnounceTimer);
+      this.searchAnnounceTimer = undefined;
+    }
+  }
+
+  private formatFilterAnnouncement(count: number): string {
+    if (count === 0) return "No matching services";
+    return count === 1 ? "1 matching service" : `${count} matching services`;
+  }
+
+  private announceFilterResults(): void {
+    this.clearSearchAnnounceTimer();
+    this.filterAnnouncement = this.formatFilterAnnouncement(this.filteredServices.length);
+    this.filterAnnouncementKey += 1;
+  }
+
+  private scheduleSearchAnnouncement(): void {
+    this.clearSearchAnnounceTimer();
+    this.searchAnnounceTimer = setTimeout(() => {
+      this.searchAnnounceTimer = undefined;
+      this.announceFilterResults();
+    }, 300);
+  }
+
+  private findServiceCardButton(serviceId: string | null): HTMLElement | null {
+    if (!serviceId) return null;
+    const cards = this.renderRoot.querySelectorAll<HTMLElement & { service?: ServiceRecord }>("app-service-card");
+    for (const card of cards) {
+      if (card.service?.id === serviceId) {
+        return card.shadowRoot?.querySelector<HTMLElement>("button.primary") ?? null;
+      }
+    }
+    return null;
+  }
+
+  private closeSidePanel(): void {
+    if (!this.panelReturnFocus?.isConnected) {
+      this.panelReturnFocus = this.findServiceCardButton(this.selectedServiceId);
+    }
+    this.selectedServiceId = null;
+  }
 
   private get statusOptions(): LustrousSegmentOption[] {
     const healthyCount = this.services.filter((s) => s.status === "healthy").length;
@@ -285,6 +340,11 @@ export class MeridianServicesPage extends LustrousElement {
   }
 
   private handleSelectService(e: CustomEvent<{ serviceId: string }>): void {
+    const card = e
+      .composedPath()
+      .find((node): node is HTMLElement => node instanceof HTMLElement && node.tagName === "APP-SERVICE-CARD");
+    this.panelReturnFocus =
+      card?.shadowRoot?.querySelector<HTMLElement>("button.primary") ?? this.findServiceCardButton(e.detail.serviceId);
     this.selectedServiceId = e.detail.serviceId;
   }
 
@@ -329,13 +389,15 @@ export class MeridianServicesPage extends LustrousElement {
     return html`
       <lustrous-side-panel
         class="inspector-pane ${isTakeover ? "takeover" : ""}"
+        root-tag="div"
         presentation=${isTakeover ? "takeover" : "split"}
         shadow="1"
         .open=${Boolean(selected)}
+        .returnFocus=${this.panelReturnFocus}
         label=${selected ? `${selected.name} inspector` : "Service inspector"}
         @lustrous-close-request=${(e: CustomEvent) => {
           if (e.target === e.currentTarget) {
-            this.selectedServiceId = null;
+            this.closeSidePanel();
           }
         }}
       >
@@ -355,7 +417,7 @@ export class MeridianServicesPage extends LustrousElement {
                     variant="on-surface"
                     aria-label="Close service details"
                     @click=${() => {
-                      this.selectedServiceId = null;
+                      this.closeSidePanel();
                     }}
                   ></lustrous-icon-button>
                 </lustrous-flex>
@@ -529,9 +591,11 @@ export class MeridianServicesPage extends LustrousElement {
                     .value=${this.query}
                     @input=${(e: Event) => {
                       this.query = (e.currentTarget as HTMLElement & { value: string }).value;
+                      this.scheduleSearchAnnouncement();
                     }}
                     @lustrous-clear=${() => {
                       this.query = "";
+                      this.announceFilterResults();
                     }}
                   ></lustrous-search-bar>
                 </div>
@@ -542,7 +606,10 @@ export class MeridianServicesPage extends LustrousElement {
                   .options=${this.statusOptions}
                   .value=${this.statusFilter}
                   @lustrous-change=${(e: LustrousChangeEvent) => {
-                    if (e.detail.value) this.statusFilter = e.detail.value as StatusFilter;
+                    if (e.detail.value && e.detail.value !== this.statusFilter) {
+                      this.statusFilter = e.detail.value as StatusFilter;
+                      this.announceFilterResults();
+                    }
                   }}
                 ></lustrous-segmented-control>
 
@@ -571,6 +638,7 @@ export class MeridianServicesPage extends LustrousElement {
                           @click=${() => {
                             this.query = "";
                             this.statusFilter = "all";
+                            this.announceFilterResults();
                           }}
                         >
                           Reset Filters
@@ -596,6 +664,12 @@ export class MeridianServicesPage extends LustrousElement {
 
         ${this.renderSidePanel(selected, isTakeover)}
       </div>
+
+      <lustrous-live-region
+        region-role="status"
+        .message=${this.filterAnnouncement}
+        announcement-key=${String(this.filterAnnouncementKey)}
+      ></lustrous-live-region>
 
       <lustrous-bottom-sheet
         .open=${Boolean(shareTarget)}

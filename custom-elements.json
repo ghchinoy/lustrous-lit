@@ -18600,6 +18600,30 @@
             },
             {
               "kind": "field",
+              "name": "backButtonEl",
+              "type": {
+                "text": "HTMLElement & { updateComplete?: Promise<unknown> } | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "prevButtonEl",
+              "type": {
+                "text": "HTMLElement & { disabled?: boolean; updateComplete?: Promise<unknown> } | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "nextButtonEl",
+              "type": {
+                "text": "HTMLElement & { disabled?: boolean; updateComplete?: Promise<unknown> } | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
               "name": "loaded",
               "type": {
                 "text": "boolean"
@@ -18648,6 +18672,15 @@
               "name": "activeExitAnim",
               "type": {
                 "text": "Animation | null"
+              },
+              "privacy": "private",
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "pendingNavFocusFallback",
+              "type": {
+                "text": "\"prev\" | \"next\" | null"
               },
               "privacy": "private",
               "default": "null"
@@ -18744,6 +18777,24 @@
                   "text": "void"
                 }
               }
+            },
+            {
+              "kind": "method",
+              "name": "applyNavFocusFallback",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "from",
+                  "type": {
+                    "text": "\"prev\" | \"next\""
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -25572,6 +25623,42 @@
             },
             {
               "kind": "field",
+              "name": "backButtonEl",
+              "type": {
+                "text": "HTMLElement & { updateComplete?: Promise<unknown> } | undefined"
+              },
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "LustrousLightboxBase",
+                "module": "src/components/lustrous-lightbox/lightbox-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "prevButtonEl",
+              "type": {
+                "text": "HTMLElement & { disabled?: boolean; updateComplete?: Promise<unknown> } | undefined"
+              },
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "LustrousLightboxBase",
+                "module": "src/components/lustrous-lightbox/lightbox-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "nextButtonEl",
+              "type": {
+                "text": "HTMLElement & { disabled?: boolean; updateComplete?: Promise<unknown> } | undefined"
+              },
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "LustrousLightboxBase",
+                "module": "src/components/lustrous-lightbox/lightbox-base.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "loaded",
               "type": {
                 "text": "boolean"
@@ -25640,6 +25727,19 @@
               "name": "activeExitAnim",
               "type": {
                 "text": "Animation | null"
+              },
+              "privacy": "private",
+              "default": "null",
+              "inheritedFrom": {
+                "name": "LustrousLightboxBase",
+                "module": "src/components/lustrous-lightbox/lightbox-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "pendingNavFocusFallback",
+              "type": {
+                "text": "\"prev\" | \"next\" | null"
               },
               "privacy": "private",
               "default": "null",
@@ -25752,6 +25852,28 @@
                   "text": "void"
                 }
               },
+              "inheritedFrom": {
+                "name": "LustrousLightboxBase",
+                "module": "src/components/lustrous-lightbox/lightbox-base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "applyNavFocusFallback",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "from",
+                  "type": {
+                    "text": "\"prev\" | \"next\""
+                  }
+                }
+              ],
               "inheritedFrom": {
                 "name": "LustrousLightboxBase",
                 "module": "src/components/lustrous-lightbox/lightbox-base.ts"
@@ -40171,9 +40293,9 @@
               "kind": "field",
               "name": "focusOnOpen",
               "type": {
-                "text": "boolean"
+                "text": "boolean | undefined"
               },
-              "default": "false",
+              "description": "Whether opening the panel moves focus to `.panel` (and suppresses the polite open announcement).\nDefaults to `true` when `presentation=\"takeover\"` and `false` when `presentation=\"split\"`.\nSet `focus-on-open=\"false\"` to opt out in `takeover` mode, or `focus-on-open` to opt in for `split`.",
               "attribute": "focus-on-open"
             },
             {
@@ -40402,6 +40524,15 @@
             },
             {
               "kind": "field",
+              "name": "shouldFocusOnOpen",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
               "name": "hasHeader",
               "type": {
                 "text": "boolean"
@@ -40462,9 +40593,9 @@
             {
               "name": "focus-on-open",
               "type": {
-                "text": "boolean"
+                "text": "boolean | undefined"
               },
-              "default": "false",
+              "description": "Whether opening the panel moves focus to `.panel` (and suppresses the polite open announcement).\nDefaults to `true` when `presentation=\"takeover\"` and `false` when `presentation=\"split\"`.\nSet `focus-on-open=\"false\"` to opt out in `takeover` mode, or `focus-on-open` to opt in for `split`.",
               "fieldName": "focusOnOpen"
             },
             {
@@ -55257,6 +55388,42 @@
             },
             {
               "kind": "field",
+              "name": "backButtonEl",
+              "type": {
+                "text": "HTMLElement & { updateComplete?: Promise<unknown> } | undefined"
+              },
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "LustrousLightboxBase",
+                "module": "src/components/lustrous-lightbox/lightbox-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "prevButtonEl",
+              "type": {
+                "text": "HTMLElement & { disabled?: boolean; updateComplete?: Promise<unknown> } | undefined"
+              },
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "LustrousLightboxBase",
+                "module": "src/components/lustrous-lightbox/lightbox-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "nextButtonEl",
+              "type": {
+                "text": "HTMLElement & { disabled?: boolean; updateComplete?: Promise<unknown> } | undefined"
+              },
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "LustrousLightboxBase",
+                "module": "src/components/lustrous-lightbox/lightbox-base.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "loaded",
               "type": {
                 "text": "boolean"
@@ -55325,6 +55492,19 @@
               "name": "activeExitAnim",
               "type": {
                 "text": "Animation | null"
+              },
+              "privacy": "private",
+              "default": "null",
+              "inheritedFrom": {
+                "name": "LustrousLightboxBase",
+                "module": "src/components/lustrous-lightbox/lightbox-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "pendingNavFocusFallback",
+              "type": {
+                "text": "\"prev\" | \"next\" | null"
               },
               "privacy": "private",
               "default": "null",
@@ -55437,6 +55617,28 @@
                   "text": "void"
                 }
               },
+              "inheritedFrom": {
+                "name": "LustrousLightboxBase",
+                "module": "src/components/lustrous-lightbox/lightbox-base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "applyNavFocusFallback",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "from",
+                  "type": {
+                    "text": "\"prev\" | \"next\""
+                  }
+                }
+              ],
               "inheritedFrom": {
                 "name": "LustrousLightboxBase",
                 "module": "src/components/lustrous-lightbox/lightbox-base.ts"
