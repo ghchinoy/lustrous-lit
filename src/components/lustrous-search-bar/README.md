@@ -1,6 +1,6 @@
 # `<lustrous-search-bar>`
 
-Form-associated toolbar and page search input with a decorative leading `search` icon, automatic clear button (`<lustrous-icon-button icon="close" size="s">`), `Enter` search submission (`lustrous-search` `{ value }`), and `Escape` clear-or-blur behavior.
+Form-associated toolbar and page search input with a decorative leading `search` icon, automatic clear button (`<lustrous-icon-button icon="close" size="s">`), `Enter` search submission (`lustrous-search` `{ value }`), and `Escape` clear behavior (propagating when empty).
 
 ## Usage
 
