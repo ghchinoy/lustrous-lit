@@ -436,6 +436,20 @@
           "default": "\"both\"",
           "reflects": true,
           "description": "Edge scrim fade applied to `<lustrous-scrollable-box>` when `scrollable` is true."
+        },
+        {
+          "name": "expandLabel",
+          "attribute": "expand-label",
+          "type": "string",
+          "default": "\"\"",
+          "description": "Accessible label for the handle toggle button when collapsed (defaults to `getLustrousLabels().expandSheet`)."
+        },
+        {
+          "name": "collapseLabel",
+          "attribute": "collapse-label",
+          "type": "string",
+          "default": "\"\"",
+          "description": "Accessible label for the handle toggle button when expanded (defaults to `getLustrousLabels().collapseSheet`)."
         }
       ],
       "events": [],
@@ -456,7 +470,7 @@
         },
         {
           "name": "handle",
-          "description": "The drag handle area."
+          "description": "The accessible drag/toggle handle button."
         },
         {
           "name": "header",

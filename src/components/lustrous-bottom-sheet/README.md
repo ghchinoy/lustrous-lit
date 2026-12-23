@@ -21,6 +21,8 @@ Mobile-first modal bottom sheet extending `<lustrous-modal>`. Supports `0.5` pee
 | `body-scrim` | `"both" \| "start" \| "end" \| "none"` | `"both"` | Edge scrim fade applied to the scrollable body container. |
 | `dialog-role` | `"dialog" \| "alertdialog"` | `"dialog"` | ARIA role applied to the inner native `<dialog>`. |
 | `label` | `string` | `"Bottom sheet"` | Accessible name applied to the modal `<dialog>`. |
+| `expand-label` | `string` | `getLustrousLabels().expandSheet` | Accessible name of the handle toggle button when collapsed. |
+| `collapse-label` | `string` | `getLustrousLabels().collapseSheet` | Accessible name of the handle toggle button when expanded. |
 | `returnFocus` / `finalFocus` | `LustrousModalFinalFocus` | `undefined` | Element, boolean, `null`, or lazy resolver focused when the sheet closes (property only). |
 | `initialFocus` | `HTMLElement \| (() => HTMLElement \| null \| undefined) \| null` | `undefined` | Element or resolver focused when the sheet opens (property only). |
 

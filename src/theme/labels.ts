@@ -1,10 +1,11 @@
 /**
  * Global default UI and accessibility labels for built-in Lustrous controls.
  *
- * Components (`lustrous-dialog`, `lustrous-banner`, `lustrous-photo-lightbox`,
- * `lustrous-video-lightbox`, `lustrous-snackbar`) read these defaults when their
- * per-element label attributes are unset. Call `setLustrousLabels()` at startup
- * or on locale changes to localize default labels globally.
+ * Components (`lustrous-dialog`, `lustrous-bottom-sheet`, `lustrous-banner`,
+ * `lustrous-photo-lightbox`, `lustrous-video-lightbox`, `lustrous-snackbar`) read
+ * these defaults when their per-element label attributes are unset. Call
+ * `setLustrousLabels()` at startup or on locale changes to localize default labels
+ * globally.
  */
 export interface LustrousLabels {
   /** Default accessible label for close buttons (`lustrous-dialog`, lightboxes, `lustrous-snackbar`). @default "Close" */
@@ -19,6 +20,10 @@ export interface LustrousLabels {
   readonly backToMainMenu: string;
   /** Default fallback accessible label for `<lustrous-elicitation>` single-action buttons when both `button-text` and `heading` are empty. @default "Continue" */
   readonly continue: string;
+  /** Default accessible label for the `<lustrous-bottom-sheet>` handle button when collapsed. @default "Expand sheet" */
+  readonly expandSheet: string;
+  /** Default accessible label for the `<lustrous-bottom-sheet>` handle button when expanded. @default "Collapse sheet" */
+  readonly collapseSheet: string;
 }
 
 export const DEFAULT_LUSTROUS_LABELS: LustrousLabels = {
@@ -28,6 +33,8 @@ export const DEFAULT_LUSTROUS_LABELS: LustrousLabels = {
   notifications: "Notifications",
   backToMainMenu: "Back to main menu",
   continue: "Continue",
+  expandSheet: "Expand sheet",
+  collapseSheet: "Collapse sheet",
 };
 
 let currentLabels: LustrousLabels = DEFAULT_LUSTROUS_LABELS;

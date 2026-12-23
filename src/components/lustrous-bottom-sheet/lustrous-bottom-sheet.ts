@@ -4,6 +4,7 @@ import { prefersReducedMotion } from "../../internal/motion.js";
 import { LustrousScrollFocusController, scrollFocusRingCss } from "../../internal/scroll-focus.js";
 import { toCss } from "../../internal/style-gen.js";
 import "../../theme/events.js";
+import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousModal } from "../lustrous-modal/lustrous-modal.js";
 import { reconnectProseScopes } from "../lustrous-prose-text/lustrous-prose-text.js";
 import "../lustrous-scrollable-box/lustrous-scrollable-box.js";
@@ -13,6 +14,8 @@ import type { LustrousScrollableBoxScrim } from "../lustrous-scrollable-box/lust
 const PEEK_FRACTION = 0.5;
 /** Drag distance in pixels past which a vertical drag snaps or dismisses the sheet. */
 const SWIPE_THRESHOLD = 80;
+/** Vertical pointer movement in pixels past which a handle press is treated as a drag rather than a click. */
+const DRAG_CLICK_THRESHOLD = 4;
 
 /**
  * `<lustrous-bottom-sheet>` — Mobile-first modal sheet rising from the bottom edge.
@@ -32,7 +35,7 @@ const SWIPE_THRESHOLD = 80;
  * @csspart dialog - The native `<dialog>`.
  * @csspart viewport - The bottom-aligned viewport wrapper.
  * @csspart sheet - The sheet surface.
- * @csspart handle - The drag handle area.
+ * @csspart handle - The accessible drag/toggle handle button.
  * @csspart header - Optional fixed header slot wrapper.
  * @csspart body - The scrollable content container (`<lustrous-scrollable-box>` when `scrollable`, otherwise `<div>`).
  * @csspart footer - Optional fixed footer slot wrapper.
@@ -42,6 +45,9 @@ export class LustrousBottomSheet extends LustrousModal {
   static override styles = [
     ...[LustrousModal.styles].flat(),
     css`
+      dialog {
+        overflow: clip;
+      }
       .viewport {
         align-items: flex-end;
         padding: 0;
@@ -100,12 +106,26 @@ export class LustrousBottomSheet extends LustrousModal {
         overscroll-behavior-y: contain;
       }
       .handle {
+        appearance: none;
+        margin: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        width: 100%;
         display: flex;
         flex-shrink: 0;
         justify-content: center;
+        align-items: center;
         padding: var(--lustrous-space-m) 0 var(--lustrous-space-xs);
+        border-radius: var(--lustrous-radius-2xl) var(--lustrous-radius-2xl) 0 0;
         touch-action: none;
         cursor: grab;
+        outline: none;
+      }
+      .handle:focus-visible {
+        outline: var(--lustrous-focus-ring-width) solid var(--lustrous-focus-ring-color);
+        outline-offset: var(--lustrous-focus-ring-inset-offset);
       }
       .handle span {
         width: 36px;
@@ -178,6 +198,9 @@ export class LustrousBottomSheet extends LustrousModal {
           border: 1px solid CanvasText;
           border-bottom: 0;
         }
+        .handle:focus-visible {
+          outline-color: Highlight;
+        }
         .handle span {
           background-color: ButtonText;
         }
@@ -207,6 +230,12 @@ export class LustrousBottomSheet extends LustrousModal {
   @property({ reflect: true, attribute: "body-scrim" }) bodyScrim: LustrousScrollableBoxScrim | "true" | "false" =
     "both";
 
+  /** Accessible label for the handle toggle button when collapsed (defaults to `getLustrousLabels().expandSheet`). */
+  @property({ attribute: "expand-label" }) expandLabel = "";
+
+  /** Accessible label for the handle toggle button when expanded (defaults to `getLustrousLabels().collapseSheet`). */
+  @property({ attribute: "collapse-label" }) collapseLabel = "";
+
   @query(".sheet") private sheet!: HTMLElement;
   @query(".sheet-scroll") private sheetScrollEl?: HTMLDivElement;
   @state() private entering = false;
@@ -216,6 +245,9 @@ export class LustrousBottomSheet extends LustrousModal {
   private dragStartY = 0;
   private dragBaseY = 0;
   private dragDy = 0;
+  private didDrag = false;
+  private suppressNextClick = false;
+  private suppressClickTimer?: ReturnType<typeof setTimeout>;
   private ro?: ResizeObserver;
   private enterTimer?: ReturnType<typeof setTimeout>;
   private readonly scrollFocus = new LustrousScrollFocusController(this, {
@@ -251,6 +283,13 @@ export class LustrousBottomSheet extends LustrousModal {
     }
   }
 
+  private clearSuppressClickTimer(): void {
+    if (this.suppressClickTimer !== undefined) {
+      clearTimeout(this.suppressClickTimer);
+      this.suppressClickTimer = undefined;
+    }
+  }
+
   private onHeaderSlotChange = (e: Event): void => {
     const slot = e.currentTarget as HTMLSlotElement | null;
     if (!this.isConnected || !slot?.isConnected || slot.getRootNode() !== this.renderRoot) return;
@@ -282,8 +321,11 @@ export class LustrousBottomSheet extends LustrousModal {
 
   override disconnectedCallback(): void {
     this.clearEnterTimer();
+    this.clearSuppressClickTimer();
     this.entering = false;
     this.dragging = false;
+    this.didDrag = false;
+    this.suppressNextClick = false;
     if (!this.open && this.exiting) {
       this.expanded = this.defaultSnapPoint === 1;
     }
@@ -314,6 +356,9 @@ export class LustrousBottomSheet extends LustrousModal {
     if (changed.has("open") && !this.open && changed.get("open")) {
       this.entering = false;
       this.dragging = false;
+      this.didDrag = false;
+      this.suppressNextClick = false;
+      this.clearSuppressClickTimer();
     }
   }
 
@@ -342,12 +387,25 @@ export class LustrousBottomSheet extends LustrousModal {
     }
   }
 
+  private onClickHandle(): void {
+    if (this.suppressNextClick) {
+      this.suppressNextClick = false;
+      this.clearSuppressClickTimer();
+      return;
+    }
+    if (!this.open || this.exiting) return;
+    this.expanded = !this.expanded;
+  }
+
   private onPointerDownHandle(e: PointerEvent): void {
     if (e.button !== 0 || !this.open || this.exiting) return;
     this.dragging = true;
     this.dragStartY = e.clientY;
     this.dragBaseY = this.restingY();
     this.dragDy = 0;
+    this.didDrag = false;
+    this.suppressNextClick = false;
+    this.clearSuppressClickTimer();
     try {
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     } catch {
@@ -358,12 +416,25 @@ export class LustrousBottomSheet extends LustrousModal {
   private onPointerMoveHandle(e: PointerEvent): void {
     if (!this.dragging) return;
     this.dragDy = e.clientY - this.dragStartY;
+    if (Math.abs(this.dragDy) >= DRAG_CLICK_THRESHOLD) {
+      this.didDrag = true;
+    }
     this.applyY(this.dragBaseY + this.dragDy);
   }
 
-  private onPointerUpHandle(): void {
+  private onPointerUpHandle(e: PointerEvent): void {
     if (!this.dragging) return;
     this.dragging = false;
+    const dragged = this.didDrag;
+    this.didDrag = false;
+    if (e.type === "pointerup" && dragged) {
+      this.suppressNextClick = true;
+      this.clearSuppressClickTimer();
+      this.suppressClickTimer = setTimeout(() => {
+        this.suppressClickTimer = undefined;
+        this.suppressNextClick = false;
+      }, 0);
+    }
     const dy = this.dragDy;
     if (dy < -SWIPE_THRESHOLD / 2) {
       this.expanded = true;
@@ -400,6 +471,10 @@ export class LustrousBottomSheet extends LustrousModal {
       .filter(Boolean)
       .join(" ");
     const shortScroll = this.scrollable && this.expanded ? "short-scroll" : "";
+    const labels = getLustrousLabels();
+    const handleLabel = this.expanded
+      ? this.collapseLabel || labels.collapseSheet
+      : this.expandLabel || labels.expandSheet;
     return html`<slot name="trigger" @slotchange=${this.onTriggerSlotChange}></slot>
       <dialog
         part="dialog"
@@ -416,17 +491,20 @@ export class LustrousBottomSheet extends LustrousModal {
       >
         <div part="viewport" class="viewport">
           <div part="sheet" class=${cls}>
-            <div
+            <button
+              type="button"
               part="handle"
               class="handle"
-              aria-hidden="true"
+              aria-expanded=${String(this.expanded)}
+              aria-label=${handleLabel}
+              @click=${this.onClickHandle}
               @pointerdown=${this.onPointerDownHandle}
               @pointermove=${this.onPointerMoveHandle}
               @pointerup=${this.onPointerUpHandle}
               @pointercancel=${this.onPointerUpHandle}
             >
-              <span></span>
-            </div>
+              <span aria-hidden="true"></span>
+            </button>
             <div class="sheet-scroll ${shortScroll}" tabindex=${this.scrollFocus.tabIndex("sheetScroll")}>
               <div part="header" class="header" ?hidden=${!this.hasHeader}>
                 <slot name="header" @slotchange=${this.onHeaderSlotChange}></slot>
@@ -437,7 +515,7 @@ export class LustrousBottomSheet extends LustrousModal {
                       part="body"
                       class="body ${shortScroll}"
                       scrim=${this.bodyScrim}
-                      overflow-y=${this.expanded ? "auto" : "hidden"}
+                      overflow-y="auto"
                       overflow-x="hidden"
                       padding-inline="l"
                       padding-bottom=${this.hasFooter ? "none" : "l"}

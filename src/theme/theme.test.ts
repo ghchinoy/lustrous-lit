@@ -151,8 +151,12 @@ describe("Lustrous theme & tokens", () => {
 
   it("merges and resets localized default labels via setLustrousLabels()", () => {
     expect(getLustrousLabels()).toEqual(DEFAULT_LUSTROUS_LABELS);
-    setLustrousLabels({ close: "Fermer" });
+    expect(DEFAULT_LUSTROUS_LABELS.expandSheet).toBe("Expand sheet");
+    expect(DEFAULT_LUSTROUS_LABELS.collapseSheet).toBe("Collapse sheet");
+    setLustrousLabels({ close: "Fermer", expandSheet: "Développer la feuille" });
     expect(getLustrousLabels().close).toBe("Fermer");
+    expect(getLustrousLabels().expandSheet).toBe("Développer la feuille");
+    expect(getLustrousLabels().collapseSheet).toBe("Collapse sheet");
     expect(getLustrousLabels().dismiss).toBe("Dismiss");
     setLustrousLabels();
     expect(getLustrousLabels()).toEqual(DEFAULT_LUSTROUS_LABELS);

@@ -2982,7 +2982,7 @@
               "name": "sheet"
             },
             {
-              "description": "The drag handle area.",
+              "description": "The accessible drag/toggle handle button.",
               "name": "handle"
             },
             {
@@ -3071,6 +3071,26 @@
             },
             {
               "kind": "field",
+              "name": "expandLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "Accessible label for the handle toggle button when collapsed (defaults to `getLustrousLabels().expandSheet`).",
+              "attribute": "expand-label"
+            },
+            {
+              "kind": "field",
+              "name": "collapseLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "Accessible label for the handle toggle button when expanded (defaults to `getLustrousLabels().collapseSheet`).",
+              "attribute": "collapse-label"
+            },
+            {
+              "kind": "field",
               "name": "sheet",
               "type": {
                 "text": "HTMLElement"
@@ -3147,6 +3167,32 @@
               },
               "privacy": "private",
               "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "didDrag",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "suppressNextClick",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "suppressClickTimer",
+              "type": {
+                "text": "ReturnType<typeof setTimeout> | undefined"
+              },
+              "privacy": "private"
             },
             {
               "kind": "field",
@@ -3227,6 +3273,16 @@
               }
             },
             {
+              "kind": "method",
+              "name": "clearSuppressClickTimer",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
               "kind": "field",
               "name": "onHeaderSlotChange",
               "privacy": "private"
@@ -3281,6 +3337,16 @@
             },
             {
               "kind": "method",
+              "name": "onClickHandle",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
               "name": "onPointerDownHandle",
               "privacy": "private",
               "return": {
@@ -3323,7 +3389,15 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "PointerEvent"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -4111,6 +4185,24 @@
               "default": "\"both\"",
               "description": "Edge scrim fade applied to `<lustrous-scrollable-box>` when `scrollable` is true.",
               "fieldName": "bodyScrim"
+            },
+            {
+              "name": "expand-label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "Accessible label for the handle toggle button when collapsed (defaults to `getLustrousLabels().expandSheet`).",
+              "fieldName": "expandLabel"
+            },
+            {
+              "name": "collapse-label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "Accessible label for the handle toggle button when expanded (defaults to `getLustrousLabels().collapseSheet`).",
+              "fieldName": "collapseLabel"
             },
             {
               "name": "open",
