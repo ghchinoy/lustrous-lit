@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-22
+
+### Added
+
+- **`<lustrous-elicitation>` `heading-level` & `button-aria-label`:** Added configurable `heading-level` (`2`–`6`, default `3`, rendering semantic `<h2>`–`<h6>`) to prevent skipped heading levels when placed directly under `<h1>`, explicit `button-aria-label` for the `single` action button, and a localized `continue` default (`"Continue"`) in `LustrousLabels` (`src/theme/labels.ts`).
+- **`lustrous-reviewer` static auditor (`audit-lustrous.mjs`):** Added `A11Y-01` warnings flagging `<lustrous-elicitation>` tags that bind `.items` without an explicit `variant`, combine `variant="single"` with `.items`, or omit `button-text` / `button-aria-label` on `variant="single"`.
+
+### Fixed
+
+- **`<lustrous-elicitation>` default-variant inference & WCAG 2.2 SC 4.1.2 button naming:** When `variant` is omitted and `.items` is non-empty, `<lustrous-elicitation>` now automatically infers `"binary"` (2 items) or `"multiple"` (1 or 3+ items) instead of silently hiding `.items` and rendering an unlabeled icon-only button; when `single` mode has empty `button-text`, the action button now receives an accessible name from `button-aria-label`, `heading`, or `getLustrousLabels().continue`, with one-time client-side `console.warn` diagnostics on explicit `variant="single"` misuse.
+
 ## [0.4.0] - 2026-12-20
 
 _Subpath component imports (`@ghchinoy/lustrous-lit/components/*`) now register only each component's built-in internal icons; register app-level icons via `@ghchinoy/lustrous-lit/icons` or `@ghchinoy/lustrous-lit/icons/all` (root `@ghchinoy/lustrous-lit` continues to register all 303 core icons automatically)._
@@ -143,7 +154,8 @@ _Initial release._
 - **Icons & Scoped Keyboard Shortcuts:** `<lustrous-icon>`, `<lustrous-chevron-icon>`, `renderIcon()`, `registerLustrousIcons()` with 137 core 24×24 stroke icons, plus `<lustrous-kbd>`, `<lustrous-keyboard-shortcuts-modal>`, `ShortcutManager`, and shortcut reactive controllers.
 - **Reference App, Agent Skill & Verification Suite:** **Meridian Studio** (`examples/app`), `.agents/skills/lustrous-lit/SKILL.md`, `custom-elements.json`, Storybook 10 docs, `@lit-labs/ssr` render + hydration checks, Vitest cross-browser unit suites (`chromium`, `firefox`, `webkit`), Playwright visual baselines (`light`, `dark`, `forced-colors`), and `axe-core` WCAG 2.1 AA audits.
 
-[Unreleased]: https://github.com/ghchinoy/lustrous-lit/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/ghchinoy/lustrous-lit/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.3.0...v0.3.1
 [#2]: https://github.com/ghchinoy/lustrous-lit/pull/2
