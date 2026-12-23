@@ -1,5 +1,6 @@
 import type { PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
+import { FORM_ARIA_OBSERVED_ATTRIBUTES, FormAriaController } from "../../internal/form-aria.js";
 import "../../theme/events.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 
@@ -18,6 +19,7 @@ export class LustrousCheckBase extends LustrousElement {
   @property({ reflect: true }) name?: string;
   @property({ reflect: true }) value = "on";
   @property({ attribute: "supporting-text" }) supportingText = "";
+  @property() error: string | null = null;
 
   @state() protected formDisabled = false;
   @state() protected hasLabel = false;
@@ -26,18 +28,28 @@ export class LustrousCheckBase extends LustrousElement {
     return this.disabled || this.formDisabled;
   }
 
+  protected get errorMessage(): string {
+    return this.error && this.error !== "true" && this.error !== "false" ? this.error : "";
+  }
+
+  protected get isError(): boolean {
+    return this.error !== null && this.error !== "false";
+  }
+
   protected readonly internals: ElementInternals | undefined =
     typeof this.attachInternals === "function" ? this.attachInternals() : undefined;
   protected readonly uid = `lustrous-chk-${++uid}`;
+  protected readonly formAria = new FormAriaController(this, `${this.uid}-host-desc`);
   private defaultChecked: boolean | undefined;
 
   static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, "aria-label"];
+    return [...super.observedAttributes, "aria-label", ...FORM_ARIA_OBSERVED_ATTRIBUTES];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
     if (name === "aria-label") this.requestUpdate();
+    this.formAria.handleAttributeChange(name);
   }
 
   override connectedCallback(): void {
@@ -82,15 +94,29 @@ export class LustrousCheckBase extends LustrousElement {
     return undefined;
   }
 
+  protected get requiredValidationMessage(): string {
+    return "Please check this box if you want to proceed.";
+  }
+
+  protected syncValidity(): void {
+    this.internals?.setFormValue(this.isDisabled ? null : this.checked ? this.value : null);
+    if (this.required && !this.checked && !this.isDisabled) {
+      this.internals?.setValidity({ valueMissing: true }, this.requiredValidationMessage, this.validationAnchor);
+    } else {
+      this.internals?.setValidity({});
+    }
+  }
+
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    if (changed.has("checked") || changed.has("value") || changed.has("required") || changed.has("disabled")) {
-      this.internals?.setFormValue(this.checked ? this.value : null);
-      if (this.required && !this.checked) {
-        this.internals?.setValidity({ valueMissing: true }, "Please check this box if you want to proceed.", this.validationAnchor);
-      } else {
-        this.internals?.setValidity({});
-      }
+    if (
+      changed.has("checked") ||
+      changed.has("value") ||
+      changed.has("required") ||
+      changed.has("disabled") ||
+      changed.has("formDisabled")
+    ) {
+      this.syncValidity();
     }
   }
 
