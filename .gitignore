@@ -8,6 +8,8 @@ test-results/
 .vitest/
 .serena/
 .antigravitycli/
+stitch.json
+.stitch.json
 src/**/screenshots/*.png
 *.tgz
 .DS_Store
