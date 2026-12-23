@@ -33419,7 +33419,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "`<lustrous-search-bar>` — Form-associated toolbar and page search input.\n\n- Leading `search` icon (decorative `aria-hidden=\"true\"` so screen readers do not repeat \"Search\").\n- Shows a clear `<lustrous-icon-button icon=\"close\" size=\"s\">` when `value` is non-empty.\n- Pressing `Enter` dispatches `lustrous-search` (`{ value }`).\n- Pressing `Escape` clears a non-empty query (keeping focus) or blurs an empty input.",
+          "description": "`<lustrous-search-bar>` — Form-associated toolbar and page search input.\n\n- Leading `search` icon (decorative `aria-hidden=\"true\"` so screen readers do not repeat \"Search\").\n- Shows a clear `<lustrous-icon-button icon=\"close\" size=\"s\">` when `value` is non-empty.\n- Pressing `Enter` dispatches `lustrous-search` (`{ value }`).\n- Pressing `Escape` clears a non-empty query (keeping focus) and propagates when empty.",
           "name": "LustrousSearchBar",
           "cssParts": [
             {
