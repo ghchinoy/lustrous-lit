@@ -1,6 +1,7 @@
 import { css, html, nothing } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { live } from "lit/directives/live.js";
+import { FORM_ARIA_OBSERVED_ATTRIBUTES, FormAriaController, formAriaStyles } from "../../internal/form-aria.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import { close } from "../../icons/close.js";
@@ -15,6 +16,8 @@ export type LustrousSearchBarSize = "m" | "s";
 
 /** Detail of the `lustrous-search` event. */
 export type LustrousSearchEvent = CustomEvent<{ value: string }>;
+
+let uid = 0;
 
 /**
  * `<lustrous-search-bar>` — Form-associated toolbar and page search input.
@@ -39,6 +42,7 @@ export class LustrousSearchBar extends LustrousElement {
 
   static override styles = [
     lustrousBase,
+    formAriaStyles,
     css`
       :host {
         display: block;
@@ -178,14 +182,17 @@ export class LustrousSearchBar extends LustrousElement {
   @query("input") private input!: HTMLInputElement;
   private readonly internals: ElementInternals | undefined =
     typeof this.attachInternals === "function" ? this.attachInternals() : undefined;
+  private readonly uid = `lustrous-sb-${++uid}`;
+  private readonly formAria = new FormAriaController(this, `${this.uid}-host-desc`);
 
   static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, "aria-label"];
+    return [...super.observedAttributes, "aria-label", ...FORM_ARIA_OBSERVED_ATTRIBUTES];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
     if (name === "aria-label") this.requestUpdate();
+    this.formAria.handleAttributeChange(name);
   }
 
   private get isDisabled(): boolean {
@@ -278,6 +285,8 @@ export class LustrousSearchBar extends LustrousElement {
         .value=${live(this.value)}
         placeholder=${this.placeholder}
         aria-label=${ariaLabel}
+        aria-invalid=${this.formAria.resolveAriaInvalid(false) ?? nothing}
+        aria-describedby=${this.formAria.resolveAriaDescribedBy([]) ?? nothing}
         ?disabled=${this.isDisabled}
         @input=${this.onInput}
         @keydown=${this.onKeydown}
@@ -300,6 +309,7 @@ export class LustrousSearchBar extends LustrousElement {
           : nothing}
         <slot name="trailing"></slot>
       </span>
+      ${this.formAria.renderMirroredDescription()}
     </div>`;
   }
 }

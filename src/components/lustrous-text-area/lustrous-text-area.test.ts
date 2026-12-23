@@ -126,4 +126,44 @@ describe("lustrous-text-area", () => {
     expect(css(field, "outline-color")).toBe(expectedOutline);
     expect(css(field, "background-color")).toBe(expectedBg);
   });
+
+  it("reuses describedBy ordering for affixes, caption, supporting/error, counter, and host description with live status updates", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div>
+        <lustrous-text-area
+          label="Notes"
+          leading-text="Prefix"
+          trailing-text="Suffix"
+          caption="Optional"
+          supporting-text="Markdown supported"
+          character-count
+          maxlength="10"
+          value="hi"
+          aria-describedby="ext-notes"
+        ></lustrous-text-area>
+        <p id="ext-notes">Shared with team</p>
+      </div>
+    `);
+    const el = wrap.querySelector<LustrousTextArea>("lustrous-text-area")!;
+    await el.updateComplete;
+    await el.updateComplete;
+
+    const leadingId = $(el, ".affix.leading-text").id;
+    const trailingId = $(el, ".affix.trailing-text").id;
+    const captionId = $(el, "[part=caption]").id;
+    const msgId = $(el, ".message").id;
+    const counterId = $(el, "[part=counter]").id;
+    const ids = (ta(el).getAttribute("aria-describedby") ?? "").split(/\s+/);
+    expect(ids.slice(0, 5)).toEqual([leadingId, trailingId, captionId, msgId, counterId]);
+    expect(ids.length).toBe(6);
+    expect(el.shadowRoot!.getElementById(ids[5]!)?.textContent).toBe("Shared with team");
+
+    const status = el.shadowRoot!.querySelector<HTMLElement>('[role="status"]')!;
+    expect(status.getAttribute("aria-live")).toBe("polite");
+
+    // Debounced announcement on non-threshold edit
+    el.value = "hello";
+    await el.updateComplete;
+    await expect.poll(() => status.textContent, { timeout: 1500 }).toBe("5 of 10 characters, 5 remaining");
+  });
 });
