@@ -47,8 +47,8 @@ Canonical rule definitions enforced by `scripts/audit-lustrous.mjs` and manual r
 
 ## 4. Accessibility (`A11Y-*`)
 
-### `A11Y-01` — Icon Button Missing Accessible Name (**FAIL**)
-- **Why:** `<lustrous-icon-button>` and `<lustrous-togglable-icon-button>` render no visible text label; omitting `aria-label` or `aria-labelledby` fails WCAG 2.1 SC 4.1.2 (Name, Role, Value).
+### `A11Y-01` — Icon Button & Elicitation Accessible Name (**FAIL** / **WARN**)
+- **Why:** `<lustrous-icon-button>` and `<lustrous-togglable-icon-button>` render no visible text label; omitting `aria-label` or `aria-labelledby` fails WCAG 2.2 SC 4.1.2 (Name, Role, Value). Similarly, `<lustrous-elicitation variant="single">` should set `button-text` or `button-aria-label`, and `<lustrous-elicitation>` binding `.items` should set `variant="binary"` or `variant="multiple"` (and `heading-level` when placed directly under `<h1>`).
 - **Good:** `<lustrous-icon-button icon="close" aria-label="Close inspector"></lustrous-icon-button>`
 
 ### `A11Y-02` — Interactive Control Inside Non-Static `<lustrous-list-item>` (**WARN**)

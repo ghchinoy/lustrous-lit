@@ -8802,7 +8802,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "`<lustrous-elicitation>` — Suggestion prompts and choice cards with an\noptional `headline-small` heading:\n\n- `single`: one tonal action button, end-aligned (fires `lustrous-action`).\n- `binary`: two choice cards side by side.\n- `multiple`: three cards per row (a single column on mobile, with icons\n  inline).\n\nCards are `surface-dim` buttons (radius `xl`, padding `l`, `body-medium`)\nwith a trailing 20px icon, and fire `lustrous-select` with the chosen card's\nindex and item.\n\n```ts\nhtml`<lustrous-elicitation variant=\"binary\" heading=\"Which tone fits best?\"\n  .items=${[{ label: \"Formal\" }, { label: \"Friendly\" }]}",
+          "description": "`<lustrous-elicitation>` — Suggestion prompts and choice cards with an\noptional `headline-small` heading:\n\n- `single`: one tonal action button, end-aligned (fires `lustrous-action`).\n- `binary`: two choice cards side by side.\n- `multiple`: three cards per row (a single column on mobile, with icons\n  inline).\n\nWhen `variant` is omitted and `.items` is non-empty, the effective layout is\nautomatically inferred (`\"binary\"` for 2 items, `\"multiple\"` otherwise);\nwhen `.items` is empty, it defaults to `\"single\"`.\n\nCards are `surface-dim` buttons (radius `xl`, padding `l`, `body-medium`)\nwith a trailing 20px icon, and fire `lustrous-select` with the chosen card's\nindex and item.\n\n```ts\nhtml`<lustrous-elicitation variant=\"binary\" heading=\"Which tone fits best?\"\n  .items=${[{ label: \"Formal\" }, { label: \"Friendly\" }]}",
           "name": "LustrousElicitation",
           "cssParts": [
             {
@@ -8815,9 +8815,9 @@
               "kind": "field",
               "name": "variant",
               "type": {
-                "text": "LustrousElicitationVariant"
+                "text": "LustrousElicitationVariant | undefined"
               },
-              "default": "\"single\"",
+              "description": "Layout mode: `\"single\"`, `\"binary\"`, or `\"multiple\"`.\nWhen omitted, infers `\"binary\"` (2 items) or `\"multiple\"` (1 or 3+ items) if `.items` is populated,\nand falls back to `\"single\"` when `.items` is empty.",
               "attribute": "variant",
               "reflects": true
             },
@@ -8828,8 +8828,18 @@
                 "text": "string"
               },
               "default": "\"\"",
-              "description": "Prompt question or statement (rendered as an `<h3>`).",
+              "description": "Prompt question or statement (rendered as `<h2>`–`<h6>` controlled by `heading-level`).",
               "attribute": "heading"
+            },
+            {
+              "kind": "field",
+              "name": "headingLevel",
+              "type": {
+                "text": "LustrousElicitationHeadingLevel"
+              },
+              "default": "3",
+              "description": "Semantic heading level (`2`–`6`) for `heading`.",
+              "attribute": "heading-level"
             },
             {
               "kind": "field",
@@ -8847,8 +8857,18 @@
                 "text": "string"
               },
               "default": "\"\"",
-              "description": "`single` button label.",
+              "description": "`single` button visible label.",
               "attribute": "button-text"
+            },
+            {
+              "kind": "field",
+              "name": "buttonAriaLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "Explicit accessible `aria-label` for the `single` button (especially when `button-text` is empty).",
+              "attribute": "button-aria-label"
             },
             {
               "kind": "field",
@@ -8869,6 +8889,42 @@
               "default": "\"arrowForward\"",
               "description": "Default card icon.",
               "attribute": "item-icon"
+            },
+            {
+              "kind": "field",
+              "name": "warnedSingleWithItems",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "warnedUnlabeledSingleButton",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "effectiveVariant",
+              "type": {
+                "text": "LustrousElicitationVariant"
+              },
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "resolvedSingleButtonAriaLabel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "privacy": "private",
+              "readonly": true
             },
             {
               "kind": "method",
@@ -8897,6 +8953,16 @@
                   "text": "void"
                 }
               }
+            },
+            {
+              "kind": "method",
+              "name": "renderHeading",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "TemplateResult | typeof nothing"
+                }
+              }
             }
           ],
           "events": [
@@ -8919,9 +8985,9 @@
             {
               "name": "variant",
               "type": {
-                "text": "LustrousElicitationVariant"
+                "text": "LustrousElicitationVariant | undefined"
               },
-              "default": "\"single\"",
+              "description": "Layout mode: `\"single\"`, `\"binary\"`, or `\"multiple\"`.\nWhen omitted, infers `\"binary\"` (2 items) or `\"multiple\"` (1 or 3+ items) if `.items` is populated,\nand falls back to `\"single\"` when `.items` is empty.",
               "fieldName": "variant"
             },
             {
@@ -8930,8 +8996,17 @@
                 "text": "string"
               },
               "default": "\"\"",
-              "description": "Prompt question or statement (rendered as an `<h3>`).",
+              "description": "Prompt question or statement (rendered as `<h2>`–`<h6>` controlled by `heading-level`).",
               "fieldName": "heading"
+            },
+            {
+              "name": "heading-level",
+              "type": {
+                "text": "LustrousElicitationHeadingLevel"
+              },
+              "default": "3",
+              "description": "Semantic heading level (`2`–`6`) for `heading`.",
+              "fieldName": "headingLevel"
             },
             {
               "name": "button-text",
@@ -8939,8 +9014,17 @@
                 "text": "string"
               },
               "default": "\"\"",
-              "description": "`single` button label.",
+              "description": "`single` button visible label.",
               "fieldName": "buttonText"
+            },
+            {
+              "name": "button-aria-label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "Explicit accessible `aria-label` for the `single` button (especially when `button-text` is empty).",
+              "fieldName": "buttonAriaLabel"
             },
             {
               "name": "button-icon",

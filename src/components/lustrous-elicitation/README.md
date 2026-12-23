@@ -19,10 +19,12 @@ html`<lustrous-elicitation
 
 | Name | Type | Default | Description |
 | :-- | :-- | :-- | :-- |
-| `variant` | `"single" \| "binary" \| "multiple"` | `"single"` | Layout mode: end-aligned tonal button (`single`), two-column cards (`binary`), or three-column cards (`multiple`; single-column row layout on mobile `<= 768px`). |
-| `heading` | `string` | `""` | Optional prompt question rendered as an `<h3>` (`headline-small`). |
+| `variant` | `"single" \| "binary" \| "multiple"` | `undefined` (auto) | Layout mode: end-aligned tonal button (`single`), two-column cards (`binary`), or three-column cards (`multiple`; single-column row layout on mobile `<= 768px`). When omitted, infers `"binary"` (2 items) or `"multiple"` (1 or 3+ items) if `.items` is populated, and falls back to `"single"` when `.items` is empty. |
+| `heading` | `string` | `""` | Optional prompt question rendered as an `<h2>`–`<h6>` (`headline-small`, controlled by `heading-level`). |
+| `heading-level` | `2 \| 3 \| 4 \| 5 \| 6` | `3` | Semantic heading tag level (`<h2>`–`<h6>`) used when `heading` is set so pages avoid skipped heading levels. |
 | `items` | `LustrousElicitationItem[]` | `[]` | `{ label: string; icon?: LustrousIconName }[]` for `binary` and `multiple` (property only). |
-| `button-text` | `string` | `""` | Label for the `single` tonal button. |
+| `button-text` | `string` | `""` | Visible label for the `single` tonal button. |
+| `button-aria-label` | `string` | `""` | Explicit accessible `aria-label` for the `single` tonal button (recommended when `button-text` is omitted; otherwise falls back to `heading` or `getLustrousLabels().continue`). |
 | `button-icon` | `LustrousIconName` | `"arrowForward"` | Leading icon for the `single` tonal button. |
 | `item-icon` | `LustrousIconName` | `"arrowForward"` | Default trailing 20px icon for choice cards when `item.icon` is omitted. |
 

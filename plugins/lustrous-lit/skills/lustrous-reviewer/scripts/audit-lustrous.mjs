@@ -238,6 +238,48 @@ function scanFile(fullPath) {
     }
   }
 
+  // Multi-line check A11Y-01 (elicitation): variant="single" with .items or without button-text/button-aria-label, or .items without explicit variant
+  for (const m of cleanContent.matchAll(/(?<!["'])<lustrous-elicitation\b([\s\S]*?)>/g)) {
+    const attrs = m[1];
+    const hasItems = /(?:\.|\b)items\s*=/.test(attrs);
+    const variantMatch = /\bvariant\s*=\s*["']([^"']+)["']/.exec(attrs);
+    const variant = variantMatch?.[1];
+    const hasDynamicVariant = /\bvariant\s*=\s*\$?\{/.test(attrs);
+    const hasSpread = /\.\.\./.test(attrs);
+    if (hasSpread) continue;
+
+    if (variant === "single" && hasItems) {
+      findings.push({
+        severity: "WARN",
+        rule: "A11Y-01",
+        file: rel,
+        line: lineAt(cleanContent, m.index),
+        message:
+          '<lustrous-elicitation variant="single"> ignores .items; set variant="binary" or "multiple" (or omit variant) to render choice cards.',
+      });
+    } else if (hasItems && !variant && !hasDynamicVariant) {
+      findings.push({
+        severity: "WARN",
+        rule: "A11Y-01",
+        file: rel,
+        line: lineAt(cleanContent, m.index),
+        message:
+          '<lustrous-elicitation> binds .items without an explicit variant attribute; set variant="binary" or "multiple" for explicit layout intent and pre-0.4.1 compatibility.',
+      });
+    }
+
+    if (variant === "single" && !/\bbutton-(?:text|aria-label)\s*=/.test(attrs)) {
+      findings.push({
+        severity: "WARN",
+        rule: "A11Y-01",
+        file: rel,
+        line: lineAt(cleanContent, m.index),
+        message:
+          '<lustrous-elicitation variant="single"> should set button-text or button-aria-label for a clear accessible button name (WCAG 2.2 SC 4.1.2).',
+      });
+    }
+  }
+
   // TOK-03: raw hex colors inside Lit css`...` blocks (excluding `--lustrous-*:` theme override declarations)
   if (!isTokensSource && (ext === ".ts" || ext === ".js")) {
     for (const block of cleanContent.matchAll(/\bcss`([\s\S]*?)`/g)) {

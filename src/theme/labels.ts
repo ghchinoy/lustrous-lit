@@ -17,6 +17,8 @@ export interface LustrousLabels {
   readonly notifications: string;
   /** Default accessible label for the mobile submenu drill-down back button in `lustrous-menu`. @default "Back to main menu" */
   readonly backToMainMenu: string;
+  /** Default fallback accessible label for `<lustrous-elicitation>` single-action buttons when both `button-text` and `heading` are empty. @default "Continue" */
+  readonly continue: string;
 }
 
 export const DEFAULT_LUSTROUS_LABELS: LustrousLabels = {
@@ -25,6 +27,7 @@ export const DEFAULT_LUSTROUS_LABELS: LustrousLabels = {
   notificationBanner: "Notification banner",
   notifications: "Notifications",
   backToMainMenu: "Back to main menu",
+  continue: "Continue",
 };
 
 let currentLabels: LustrousLabels = DEFAULT_LUSTROUS_LABELS;

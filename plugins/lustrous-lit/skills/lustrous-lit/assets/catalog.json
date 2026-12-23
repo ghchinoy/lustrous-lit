@@ -1503,16 +1503,23 @@
         {
           "name": "variant",
           "attribute": "variant",
-          "type": "LustrousElicitationVariant",
-          "default": "\"single\"",
-          "reflects": true
+          "type": "LustrousElicitationVariant | undefined",
+          "reflects": true,
+          "description": "Layout mode: `\"single\"`, `\"binary\"`, or `\"multiple\"`. When omitted, infers `\"binary\"` (2 items) or `\"multiple\"` (1 or 3+ items) if `.items` is populated, and falls back to `\"single\"` when `.items` is empty."
         },
         {
           "name": "heading",
           "attribute": "heading",
           "type": "string",
           "default": "\"\"",
-          "description": "Prompt question or statement (rendered as an `<h3>`)."
+          "description": "Prompt question or statement (rendered as `<h2>`–`<h6>` controlled by `heading-level`)."
+        },
+        {
+          "name": "headingLevel",
+          "attribute": "heading-level",
+          "type": "LustrousElicitationHeadingLevel",
+          "default": "3",
+          "description": "Semantic heading level (`2`–`6`) for `heading`."
         },
         {
           "name": "items",
@@ -1525,7 +1532,14 @@
           "attribute": "button-text",
           "type": "string",
           "default": "\"\"",
-          "description": "`single` button label."
+          "description": "`single` button visible label."
+        },
+        {
+          "name": "buttonAriaLabel",
+          "attribute": "button-aria-label",
+          "type": "string",
+          "default": "\"\"",
+          "description": "Explicit accessible `aria-label` for the `single` button (especially when `button-text` is empty)."
         },
         {
           "name": "buttonIcon",
