@@ -18627,6 +18627,15 @@
             },
             {
               "kind": "field",
+              "name": "mediaMounted",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
               "name": "hasPlayedEnter",
               "type": {
                 "text": "boolean"
@@ -25599,6 +25608,19 @@
             {
               "kind": "field",
               "name": "enteredWithOrigin",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false",
+              "inheritedFrom": {
+                "name": "LustrousLightboxBase",
+                "module": "src/components/lustrous-lightbox/lightbox-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "mediaMounted",
               "type": {
                 "text": "boolean"
               },
@@ -55284,6 +55306,19 @@
             {
               "kind": "field",
               "name": "enteredWithOrigin",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false",
+              "inheritedFrom": {
+                "name": "LustrousLightboxBase",
+                "module": "src/components/lustrous-lightbox/lightbox-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "mediaMounted",
               "type": {
                 "text": "boolean"
               },

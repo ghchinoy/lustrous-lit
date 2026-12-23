@@ -85,6 +85,9 @@ export class LustrousVideoLightbox extends LustrousLightboxBase {
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has("open") && !this.open && this.isConnected) {
+      this.video?.pause();
+    }
     super.willUpdate(changed);
     if (changed.has("src")) {
       this.loaded = false;
@@ -102,9 +105,7 @@ export class LustrousVideoLightbox extends LustrousLightboxBase {
     super.updated(changed);
     const v = this.video;
     if (!v) return;
-    if (changed.has("open") && !this.open) {
-      v.pause();
-    } else if ((changed.has("open") || changed.has("src")) && this.open && this.willAutoplay) {
+    if ((changed.has("open") || changed.has("src")) && this.open && this.willAutoplay) {
       void v.play().catch(() => {});
     }
   }

@@ -59,10 +59,13 @@ describe("lustrous-video-lightbox", () => {
       const loaded = new Promise((r) => el.addEventListener("load", r, { once: true }));
       el.src = src;
       await el.updateComplete;
-      expect(el.shadowRoot!.querySelector(".loading")).toBeTruthy();
+      expect(el.shadowRoot!.querySelector(".loading")).toBeNull();
+      expect(video(el)).toBeNull();
 
       const play = vi.spyOn(HTMLMediaElement.prototype, "play");
       el.open = true;
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelector(".loading")).toBeTruthy();
       await loaded;
       await el.updateComplete;
       expect(play).toHaveBeenCalled();
@@ -296,5 +299,102 @@ describe("lustrous-video-lightbox", () => {
     } finally {
       playSpy.mockRestore();
     }
+  });
+
+  it("mounts 0 video, track, or ambient elements and triggers 0 network requests across 20 closed lightboxes", async () => {
+    const runId = `video-closed-${Date.now()}`;
+    const markup = Array.from(
+      { length: 20 },
+      (_, i) =>
+        `<lustrous-video-lightbox heading="Clip ${i}" src="/media/${runId}-${i}.mp4" poster="/media/${runId}-poster-${i}.jpg" captions-src="/media/${runId}-captions-${i}.vtt" descriptions-src="/media/${runId}-desc-${i}.vtt"><button slot="trigger">Open ${i}</button></lustrous-video-lightbox>`,
+    ).join("");
+    const wrap = await fixture<HTMLElement>(`<div>${markup}</div>`);
+    const items = [...wrap.querySelectorAll<LustrousVideoLightbox>("lustrous-video-lightbox")];
+    await Promise.all(items.map((el) => el.updateComplete));
+
+    for (const el of items) {
+      expect(video(el)).toBeNull();
+      expect(el.videoElement).toBeUndefined();
+      expect(el.shadowRoot!.querySelector("track")).toBeNull();
+      expect(el.shadowRoot!.querySelector(".ambient-layer")).toBeNull();
+      expect(el.shadowRoot!.querySelector(".ambient")).toBeNull();
+      expect(el.shadowRoot!.querySelector(".loading")).toBeNull();
+      expect(el.shadowRoot!.querySelector(".missing")).toBeNull();
+    }
+
+    // Mutating src, poster, and captions-src while closed must not mount media or fire requests.
+    items[0].src = `/media/${runId}-updated.mp4`;
+    items[0].poster = `/media/${runId}-poster-updated.jpg`;
+    items[0].captionsSrc = `/media/${runId}-captions-updated.vtt`;
+    await items[0].updateComplete;
+    expect(video(items[0])).toBeNull();
+    expect(items[0].shadowRoot!.querySelector(".ambient")).toBeNull();
+
+    await new Promise((r) => setTimeout(r, 50));
+    const entries = performance
+      .getEntriesByType("resource")
+      .filter((entry) => entry.name.includes(`/media/${runId}-`));
+    expect(entries).toHaveLength(0);
+  });
+
+  it("keeps video mounted during exit transition, unmounts after close completes, and reloads cleanly on reopen", async () => {
+    const el = await fixture<LustrousVideoLightbox>(
+      `<lustrous-video-lightbox heading="Demo" poster="${POSTER}" captions-src="data:text/vtt,WEBVTT" src="about:blank#reopen" autoplay="false"></lustrous-video-lightbox>`,
+    );
+    expect(video(el)).toBeNull();
+    expect(el.shadowRoot!.querySelector(".ambient")).toBeNull();
+
+    el.open = true;
+    await el.updateComplete;
+    expect(video(el)).toBeTruthy();
+    expect(video(el)!.querySelector("track")).toBeTruthy();
+    expect(el.shadowRoot!.querySelector(".ambient")).toBeTruthy();
+
+    let loadCount = 0;
+    el.addEventListener("load", () => {
+      loadCount += 1;
+    });
+    video(el)!.dispatchEvent(new Event("loadedmetadata"));
+    await el.updateComplete;
+    expect(loadCount).toBe(1);
+
+    const closeDone = new Promise<void>((resolve) => {
+      el.addEventListener(
+        "lustrous-open-change-complete",
+        (e) => {
+          if (!e.detail.open) resolve();
+        },
+        { once: true },
+      );
+    });
+    el.open = false;
+    await el.updateComplete;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      expect(dlg(el).open).toBe(true);
+      expect(video(el)).toBeTruthy();
+      expect(el.shadowRoot!.querySelector(".ambient")).toBeTruthy();
+    }
+
+    await closeDone;
+    await el.updateComplete;
+    expect(dlg(el).open).toBe(false);
+    expect(video(el)).toBeNull();
+    expect(el.shadowRoot!.querySelector("track")).toBeNull();
+    expect(el.shadowRoot!.querySelector(".ambient-layer")).toBeNull();
+    expect(el.shadowRoot!.querySelector(".loading")).toBeNull();
+    expect(el.shadowRoot!.querySelector(".missing")).toBeNull();
+
+    // Reopening mounts fresh video and re-runs load lifecycle cleanly.
+    el.open = true;
+    await el.updateComplete;
+    expect(video(el)).toBeTruthy();
+    expect(el.shadowRoot!.querySelector(".ambient")).toBeTruthy();
+    video(el)!.dispatchEvent(new Event("loadedmetadata"));
+    await el.updateComplete;
+    expect(loadCount).toBe(2);
+
+    el.open = false;
+    await el.updateComplete;
+    await expect.poll(() => dlg(el).open).toBe(false);
   });
 });

@@ -302,6 +302,7 @@ export class LustrousLightboxBase extends LustrousModal {
   @state() protected loaded = false;
   @state() protected failed = false;
   @state() private enteredWithOrigin = false;
+  @state() private mediaMounted = false;
   private hasPlayedEnter = false;
   private activeEnterAnim: Animation | null = null;
   private activeExitAnim: Animation | null = null;
@@ -345,6 +346,10 @@ export class LustrousLightboxBase extends LustrousModal {
     this.cancelStageAnimations();
     this.hasPlayedEnter = false;
     this.enteredWithOrigin = false;
+    if (!this.open) {
+      this.mediaMounted = false;
+      this.loaded = false;
+    }
     super.disconnectedCallback();
   }
 
@@ -359,6 +364,10 @@ export class LustrousLightboxBase extends LustrousModal {
 
   protected override onCloseComplete(): void {
     this.cancelStageAnimations();
+    if (!this.open) {
+      this.mediaMounted = false;
+      this.loaded = false;
+    }
   }
 
   private cancelStageAnimations(): void {
@@ -374,8 +383,16 @@ export class LustrousLightboxBase extends LustrousModal {
       this.label = this.heading || this.defaultHeading();
     }
     if (changed.has("open")) {
-      if (this.open) this.enteredWithOrigin = Boolean(this.originRect);
-      else if (changed.get("open") === true) this.enteredWithOrigin = false;
+      if (this.open) {
+        this.mediaMounted = true;
+        this.enteredWithOrigin = Boolean(this.originRect);
+      } else if (changed.get("open") === true) {
+        this.enteredWithOrigin = false;
+        if (this.getExitDurationMs() <= 0 || !this.dialog?.open) {
+          this.mediaMounted = false;
+          this.loaded = false;
+        }
+      }
     }
     if (changed.has("open") || changed.has("navigation")) {
       const hasNav = this.open && Boolean(this.navigation?.onPrevious || this.navigation?.onNext);
@@ -432,6 +449,10 @@ export class LustrousLightboxBase extends LustrousModal {
         );
       }
     }
+    if (!this.open && !this.exiting && this.mediaMounted) {
+      this.mediaMounted = false;
+      this.loaded = false;
+    }
   }
 
   protected defaultHeading(): string {
@@ -462,9 +483,10 @@ export class LustrousLightboxBase extends LustrousModal {
   }
 
   protected override render() {
-    const media = this.renderMedia();
-    const ambient = this.ambientSrc;
-    const ambientCrossOrigin = this.resolvedAmbientCrossOrigin;
+    const showMedia = this.open || this.exiting || this.mediaMounted;
+    const media = showMedia ? this.renderMedia() : nothing;
+    const ambient = showMedia ? this.ambientSrc : undefined;
+    const ambientCrossOrigin = showMedia ? this.resolvedAmbientCrossOrigin : undefined;
     const fallbackEnter = this.open && !this.isLoading && !this.originRect && !this.enteredWithOrigin;
     const fallbackExit = !this.open && !this.originRect;
     const stageCls = `stage ${fallbackEnter ? "fallback-enter" : ""} ${fallbackExit ? "fallback-exit" : ""}`;
@@ -497,12 +519,13 @@ export class LustrousLightboxBase extends LustrousModal {
         <div class="popup" ?inert=${!this.open}>
           <div part="viewport" class="viewport">
             <div part="stage" class=${stageCls}>
-              ${this.isLoading
-                ? html`<div class="loading"><lustrous-skeleton shape="rect" border-radius="m"></lustrous-skeleton></div>`
+              ${showMedia
+                ? html`${this.isLoading
+                    ? html`<div class="loading"><lustrous-skeleton shape="rect" border-radius="m"></lustrous-skeleton></div>`
+                    : nothing}${media === nothing
+                    ? html`<div class="missing" role="img" aria-label="Media unavailable">${renderIcon("hideImage", "xl")}</div>`
+                    : media}`
                 : nothing}
-              ${media === nothing
-                ? html`<div class="missing" role="img" aria-label="Media unavailable">${renderIcon("hideImage", "xl")}</div>`
-                : media}
             </div>
             <div part="actions" class="actions"><slot name="actions"></slot></div>
           </div>
