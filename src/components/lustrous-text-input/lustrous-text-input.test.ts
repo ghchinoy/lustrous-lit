@@ -189,4 +189,25 @@ describe("lustrous-text-input", () => {
     expect(forcedReadonlyFocus).toBeTruthy();
     expect(forcedReadonlyFocus!.style.outlineColor.toLowerCase()).toBe("highlight");
   });
+
+  it("runs updateOverflow() once per keystroke", async () => {
+    const el = await fixture<LustrousTextInput>(`<lustrous-text-input label="Title"></lustrous-text-input>`);
+    el.focus();
+    await el.updateComplete;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))));
+
+    const updateOverflowSpy = vi.spyOn(el as unknown as { updateOverflow: () => void }, "updateOverflow");
+    await userEvent.keyboard("a");
+    await el.updateComplete;
+
+    expect(el.value).toBe("a");
+    expect(updateOverflowSpy).toHaveBeenCalledTimes(1);
+
+    updateOverflowSpy.mockClear();
+    await userEvent.keyboard("b");
+    await el.updateComplete;
+
+    expect(el.value).toBe("ab");
+    expect(updateOverflowSpy).toHaveBeenCalledTimes(1);
+  });
 });

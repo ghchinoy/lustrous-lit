@@ -48333,13 +48333,21 @@
             },
             {
               "kind": "method",
-              "name": "onInput",
+              "name": "syncLayout",
               "privacy": "protected",
               "return": {
                 "type": {
-                  "text": "void"
+                  "text": "boolean"
                 }
               },
+              "parameters": [
+                {
+                  "name": "changed",
+                  "type": {
+                    "text": "PropertyValues"
+                  }
+                }
+              ],
               "inheritedFrom": {
                 "name": "LustrousTextInput",
                 "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
@@ -48902,6 +48910,20 @@
               },
               "privacy": "protected",
               "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "onInput",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
               "inheritedFrom": {
                 "name": "LustrousTextInput",
                 "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
@@ -50129,6 +50151,24 @@
                   "text": "void"
                 }
               }
+            },
+            {
+              "kind": "method",
+              "name": "syncLayout",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "_changed",
+                  "type": {
+                    "text": "PropertyValues"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",

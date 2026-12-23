@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { css, fixture } from "../../test/fixture.js";
 import type { LustrousTextArea } from "./lustrous-text-area.js";
@@ -125,5 +125,43 @@ describe("lustrous-text-area", () => {
     expect(css(field, "outline-offset")).toBe("-2px");
     expect(css(field, "outline-color")).toBe(expectedOutline);
     expect(css(field, "background-color")).toBe(expectedBg);
+  });
+
+  it("runs adjustHeight() once and updateOverflow() once per keystroke", async () => {
+    const el = await fixture<LustrousTextArea>(`<lustrous-text-area label="Message"></lustrous-text-area>`);
+    el.focus();
+    await el.updateComplete;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))));
+
+    const adjustHeightSpy = vi.spyOn(el as unknown as { adjustHeight: () => void }, "adjustHeight");
+    const updateOverflowSpy = vi.spyOn(el as unknown as { updateOverflow: () => void }, "updateOverflow");
+
+    await userEvent.keyboard("a");
+    await el.updateComplete;
+
+    expect(el.value).toBe("a");
+    expect(adjustHeightSpy).toHaveBeenCalledTimes(1);
+    expect(updateOverflowSpy).toHaveBeenCalledTimes(1);
+
+    // Toggling autoGrow from true to false clears inline height and refreshes overflow once
+    adjustHeightSpy.mockClear();
+    updateOverflowSpy.mockClear();
+    el.autoGrow = false;
+    await el.updateComplete;
+
+    expect(ta(el).style.height).toBe("");
+    expect(ta(el).style.overflowY).toBe("");
+    expect(adjustHeightSpy).toHaveBeenCalledTimes(1);
+    expect(updateOverflowSpy).toHaveBeenCalledTimes(1);
+
+    // Typing when autoGrow is false skips adjustHeight() and runs updateOverflow() once
+    adjustHeightSpy.mockClear();
+    updateOverflowSpy.mockClear();
+    await userEvent.keyboard("b");
+    await el.updateComplete;
+
+    expect(el.value).toBe("ab");
+    expect(adjustHeightSpy).toHaveBeenCalledTimes(0);
+    expect(updateOverflowSpy).toHaveBeenCalledTimes(1);
   });
 });
