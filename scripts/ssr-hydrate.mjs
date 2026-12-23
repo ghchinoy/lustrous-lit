@@ -5,10 +5,11 @@ import "@lit-labs/ssr/lib/install-global-dom-shim.js";
 import { render } from "@lit-labs/ssr";
 import { collectResultSync } from "@lit-labs/ssr/lib/render-result.js";
 import { html } from "lit";
+import { once } from "node:events";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, extname, join } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
@@ -84,21 +85,52 @@ const page = `<!doctype html><html><head>
 </script></head><body>${body}</body></html>`;
 
 const types = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html" };
+const DIST_ROOT = resolve(ROOT, "dist");
+const RESOLVED_ROOTS = Object.fromEntries(Object.entries(roots).map(([p, d]) => [p, resolve(d)]));
+const SORTED_PKGS = Object.keys(RESOLVED_ROOTS).sort((a, b) => b.length - a.length);
+
+const resolveContained = (allowedRoot, relPath) => {
+  if (isAbsolute(relPath)) return null;
+  const candidate = resolve(allowedRoot, relPath);
+  const rel = relative(allowedRoot, candidate);
+  if (rel.startsWith("..") || isAbsolute(rel)) return null;
+  return candidate;
+};
+
+const isRegularFile = (file) => {
+  try {
+    return statSync(file).isFile();
+  } catch {
+    return false;
+  }
+};
+
 const server = createServer((q, r) => {
-  const url = decodeURIComponent(new URL(q.url, "http://x").pathname);
+  let url;
+  try {
+    url = decodeURIComponent(new URL(q.url ?? "/", "http://x").pathname);
+  } catch {
+    return r.writeHead(400).end();
+  }
+  if (url.includes("\0") || url.includes("\\")) return r.writeHead(400).end();
+
   let file;
   if (url === "/") return r.writeHead(200, { "content-type": "text/html" }).end(page);
-  if (url.startsWith("/dist/")) file = join(ROOT, url);
-  else if (url.startsWith("/nm/")) {
-    const pkg = Object.keys(roots)
-      .sort((a, b) => b.length - a.length)
-      .find((p) => url.startsWith(`/nm/${p}/`));
-    if (pkg) file = join(roots[pkg], url.slice(`/nm/${pkg}/`.length));
+  if (url.startsWith("/dist/")) {
+    file = resolveContained(DIST_ROOT, url.slice("/dist/".length));
+    if (!file) return r.writeHead(403).end();
+  } else if (url.startsWith("/nm/")) {
+    const pkg = SORTED_PKGS.find((p) => url.startsWith(`/nm/${p}/`));
+    if (pkg) {
+      file = resolveContained(RESOLVED_ROOTS[pkg], url.slice(`/nm/${pkg}/`.length));
+      if (!file) return r.writeHead(403).end();
+    }
   }
-  if (!file || !existsSync(file)) return r.writeHead(404).end();
+  if (!file || !isRegularFile(file)) return r.writeHead(404).end();
   r.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
-}).listen(0);
-const base = `http://localhost:${server.address().port}/`;
+}).listen(0, "127.0.0.1");
+await once(server, "listening");
+const base = `http://127.0.0.1:${server.address().port}/`;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const problems = [];

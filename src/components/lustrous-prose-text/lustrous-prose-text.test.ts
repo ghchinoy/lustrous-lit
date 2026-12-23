@@ -1,19 +1,22 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { css, fixture } from "../../test/fixture.js";
 import "../lustrous-box/lustrous-box.js";
 import "./lustrous-prose-text.js";
+import * as bidi from "../../internal/bidi.js";
 import {
   countProseWords,
   estimateProseDirection,
   findTechnicalLtrRanges,
   getDocumentDirection,
-  type LustrousProseDirectionScope,
+  LustrousProseDirectionScope,
   type LustrousProseText,
   reconnectProseScopes,
   renderIsolatedTechnicalTokens,
   resolveDirection,
   resolveLanguageDirection,
 } from "./lustrous-prose-text.js";
+
+vi.mock("../../internal/bidi.js", { spy: true });
 
 function extractRangeTexts(text: string): string[] {
   return findTechnicalLtrRanges(text).map((range) => text.slice(range.start, range.end));
@@ -431,5 +434,169 @@ describe("lustrous-prose-text and lustrous-prose-direction-scope", () => {
     scope.removeAttribute("defer-hydration");
     await scope.updateComplete;
     expect(scope.hasUpdated).toBe(true);
+  });
+
+  it("propagates nested scope word-count deltas in linear O(D) syncDirection calls with sibling content", async () => {
+    const depth = 8;
+    const host = await fixture<HTMLDivElement>(`<div></div>`);
+
+    let container: HTMLElement = host;
+    const scopes: LustrousProseDirectionScope[] = [];
+    for (let i = 0; i < depth; i += 1) {
+      const scope = document.createElement("lustrous-prose-direction-scope") as LustrousProseDirectionScope;
+      const box = document.createElement("div");
+      const sibling = document.createElement("lustrous-prose-text") as LustrousProseText;
+      sibling.textContent = "שלום עולם בעברית מלאה";
+      box.append(sibling);
+      scope.append(box);
+      container.append(scope);
+      scopes.push(scope);
+      container = box;
+    }
+
+    const syncSpy = vi.spyOn(
+      LustrousProseDirectionScope.prototype as unknown as { syncDirection: () => void },
+      "syncDirection",
+    );
+
+    try {
+      const leaves: LustrousProseText[] = [];
+      for (let i = 0; i < 50; i += 1) {
+        const leaf = document.createElement("lustrous-prose-text") as LustrousProseText;
+        leaf.textContent = "עוד הודעה בעברית לבדיקה";
+        container.append(leaf);
+        leaves.push(leaf);
+      }
+
+      // 50 mounts at depth 8 must trigger exactly 50 * 8 = 400 syncDirection() calls (linear O(D)).
+      expect(syncSpy.mock.calls.length).toBeLessThanOrEqual(50 * depth);
+      expect(syncSpy.mock.calls.length).toBe(50 * depth);
+
+      // Removing a single leaf also propagates in at most D syncDirection() calls.
+      syncSpy.mockClear();
+      leaves[0]!.remove();
+      expect(syncSpy.mock.calls.length).toBeLessThanOrEqual(depth);
+      expect(scopes[0]!.effectiveDir).toBe("rtl");
+    } finally {
+      syncSpy.mockRestore();
+    }
+  });
+
+  it("subtracts exact totals without double-counting when moving or disconnecting a child scope with nonzero totals", async () => {
+    const wrap = await fixture<HTMLDivElement>(`
+      <div>
+        <lustrous-prose-direction-scope id="parent-a">
+          <div id="box-a">
+            <lustrous-prose-text block>English baseline item</lustrous-prose-text>
+            <lustrous-prose-direction-scope id="child-scope">
+              <div id="child-box">
+                <lustrous-prose-text block>פריט בעברית מלאה עם הרבה מילים בעברית כדי להפוך כיוון</lustrous-prose-text>
+              </div>
+            </lustrous-prose-direction-scope>
+          </div>
+        </lustrous-prose-direction-scope>
+        <lustrous-prose-direction-scope id="parent-b">
+          <div id="box-b">
+            <lustrous-prose-text block>Another English item</lustrous-prose-text>
+          </div>
+        </lustrous-prose-direction-scope>
+      </div>
+    `);
+
+    const boxA = wrap.querySelector<HTMLElement>("#box-a")!;
+    const boxB = wrap.querySelector<HTMLElement>("#box-b")!;
+    const childScope = wrap.querySelector<LustrousProseDirectionScope>("#child-scope")!;
+
+    expect(boxA.getAttribute("dir")).toBe("rtl");
+    expect(boxB.getAttribute("dir")).toBe("ltr");
+
+    // Move childScope from parent-a to parent-b synchronously.
+    boxB.append(childScope);
+    expect(boxA.getAttribute("dir")).toBe("ltr");
+    expect(boxB.getAttribute("dir")).toBe("rtl");
+
+    // Remove childScope completely; parent-b must return to ltr synchronously.
+    childScope.remove();
+    expect(boxA.getAttribute("dir")).toBe("ltr");
+    expect(boxB.getAttribute("dir")).toBe("ltr");
+  });
+
+  it("reconnects only descendants whose resolved parentScope changes when an outer scope connects", async () => {
+    const wrap = await fixture<HTMLDivElement>(`<div></div>`);
+    const outer = document.createElement("lustrous-prose-direction-scope") as LustrousProseDirectionScope;
+    const outerBox = document.createElement("div");
+    // Temporarily block parent scope resolution so inner connects with parentScope === null
+    // while leaf connects with parentScope === inner.
+    outerBox.setAttribute("data-lustrous-prose-direction-reset", "");
+    outer.append(outerBox);
+    wrap.append(outer);
+
+    const inner = document.createElement("lustrous-prose-direction-scope") as LustrousProseDirectionScope;
+    const innerBox = document.createElement("div");
+    const leaf = document.createElement("lustrous-prose-text") as LustrousProseText;
+    leaf.textContent = "שלום עולם בעברית";
+    innerBox.append(leaf);
+    inner.append(innerBox);
+    outerBox.append(inner);
+
+    await inner.updateComplete;
+    await leaf.updateComplete;
+    expect(outerBox.getAttribute("dir")).toBe("ltr");
+
+    const innerReconnectSpy = vi.spyOn(inner, "reconnectScope");
+    const leafReconnectSpy = vi.spyOn(leaf, "reconnectScope");
+
+    // Removing the reset boundary simulates outer upgrading after inner + leaf already connected:
+    // inner's parentScope changes (null -> outer), while leaf's parentScope stays inner.
+    outerBox.removeAttribute("data-lustrous-prose-direction-reset");
+    outer.connectedCallback();
+
+    expect(innerReconnectSpy).toHaveBeenCalledTimes(1);
+    expect(leafReconnectSpy).toHaveBeenCalledTimes(0);
+    expect(outerBox.getAttribute("dir")).toBe("rtl");
+
+    // A subsequent connectedCallback skips both since neither parentScope changes.
+    innerReconnectSpy.mockClear();
+    leafReconnectSpy.mockClear();
+    outer.connectedCallback();
+
+    expect(innerReconnectSpy).toHaveBeenCalledTimes(0);
+    expect(leafReconnectSpy).toHaveBeenCalledTimes(0);
+  });
+
+  it("caches countProseWords() per text value on mount, skips it on unrelated property updates, and reuses it with language", async () => {
+    const countSpy = vi.mocked(bidi.countProseWords);
+    countSpy.mockClear();
+
+    const wrap = await fixture<HTMLDivElement>(`<div></div>`);
+    const prose = document.createElement("lustrous-prose-text") as LustrousProseText;
+    prose.setAttribute("block", "");
+    prose.textContent = "PostgreSQL הוא בסיס נתונים מעולה לצוותים בענן.";
+    wrap.append(prose);
+    await prose.updateComplete;
+
+    expect(prose.getAttribute("dir")).toBe("rtl");
+    expect(countSpy).toHaveBeenCalledTimes(1);
+
+    // Unrelated property updates and language/fallback changes must not re-run countProseWords().
+    countSpy.mockClear();
+    prose.variant = "body-small";
+    prose.muted = true;
+    prose.tone = "primary";
+    prose.language = "he";
+    prose.fallbackDir = "ltr";
+    await prose.updateComplete;
+
+    expect(prose.getAttribute("dir")).toBe("rtl");
+    expect(countSpy).toHaveBeenCalledTimes(0);
+
+    // Changing textContent invalidates the cache and runs countProseWords() exactly once.
+    countSpy.mockClear();
+    prose.textContent = "Pure English glossary entry";
+    await new Promise((r) => setTimeout(r, 0));
+    await prose.updateComplete;
+
+    expect(prose.getAttribute("dir")).toBe("ltr");
+    expect(countSpy).toHaveBeenCalledTimes(1);
   });
 });
