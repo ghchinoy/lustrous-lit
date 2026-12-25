@@ -48,14 +48,14 @@ describe("lustrous-background-glow", () => {
     expect(css(el, "background-image")).toBe("none");
     const afterBg = getComputedStyle(el, "::after").backgroundImage;
     expect(afterBg).toContain("rgb(204, 251, 241)");
-    expect(afterBg).toContain("rgb(15, 118, 110)");
+    expect(afterBg).toContain("rgb(13, 104, 97)");
 
     el.variant = "radial";
     await el.updateComplete;
     const radialAfterBg = getComputedStyle(el, "::after").backgroundImage;
     expect(radialAfterBg).toContain("radial-gradient");
     expect(radialAfterBg).toContain("rgb(204, 251, 241)");
-    expect(radialAfterBg).toContain("rgb(15, 118, 110)");
+    expect(radialAfterBg).toContain("rgb(13, 104, 97)");
 
     el.animated = true;
     await el.updateComplete;
@@ -88,7 +88,7 @@ describe("lustrous-background-glow", () => {
     el.shadowRoot!.getAnimations().forEach((a) => a.finish());
     expect(css(tertiary, "opacity")).toBe("1");
     expect(css(tertiary, "background-image")).toContain("rgb(204, 251, 241)");
-    expect(css(tertiary, "background-image")).toContain("rgb(15, 118, 110)");
+    expect(css(tertiary, "background-image")).toContain("rgb(13, 104, 97)");
 
     wrap.setAttribute("data-theme", "dark");
     await el.updateComplete;

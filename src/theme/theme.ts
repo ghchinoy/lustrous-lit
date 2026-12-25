@@ -424,3 +424,15 @@ export const lustrousFocusRing = css`
     }
   }
 `;
+
+/**
+ * Shared wrap-by-default text reflow declarations (WCAG 2.2 SC 1.4.4 / SC 1.4.10, Technique C33).
+ * Interpolate inside a CSS rule block (e.g., `.label { ${lustrousTextWrap} }`) so long words,
+ * URLs, and filenames wrap cleanly inside narrow flex/grid containers instead of clipping.
+ */
+export const lustrousTextWrap = css`
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+`;

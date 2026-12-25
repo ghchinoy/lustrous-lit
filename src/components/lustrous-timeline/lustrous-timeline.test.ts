@@ -32,11 +32,22 @@ describe("lustrous-timeline", () => {
     }
   });
 
-  it("colors status dots by milestone state and keeps default dots decorative", async () => {
+  it("colors status dots by milestone state, renders distinct non-color shapes, sets aria-current='step', and supplies default labels", async () => {
     const { items } = await roadmap();
     expect(css($(items[0], ".dot"), "background-color")).toBe(await color("var(--lustrous-color-tertiary)"));
-    expect(css($(items[1], ".dot"), "background-color")).toBe(await color("var(--lustrous-color-primary)"));
-    expect(css($(items[2], ".dot"), "background-color")).toBe(await color("var(--lustrous-color-outline)"));
+    expect($(items[0], ".dot svg")).toBeTruthy();
+    expect(css($(items[1], ".dot"), "border-top-color")).toBe(await color("var(--lustrous-color-primary)"));
+    expect(items[1].internals?.ariaCurrent).toBe("step");
+    expect(items[1].getAttribute("aria-current")).toBe("step");
+    expect(items[0].getAttribute("aria-current")).toBeNull();
+    expect(css($(items[2], ".dot"), "border-top-color")).toBe(await color("var(--lustrous-color-outline)"));
+    expect(css($(items[2], ".dot"), "background-color")).toBe(await color("var(--lustrous-color-surface)"));
+
+    const implicitPast = await fixture<LustrousTimelineItem>(
+      `<lustrous-timeline-item status="past" heading="Done"></lustrous-timeline-item>`,
+    );
+    expect($(implicitPast, ".dot").getAttribute("role")).toBe("img");
+    expect($(implicitPast, ".dot").getAttribute("aria-label")).toBe("Completed");
 
     const plain = await fixture<LustrousTimelineItem>(
       `<lustrous-timeline-item heading="Step" marker-label="ignored"></lustrous-timeline-item>`,

@@ -4,7 +4,13 @@ import { estimateProseDirection, renderIsolatedTechnicalTokens, resolveDirection
 import { toCss } from "../../internal/style-gen.js";
 import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
-import { lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousType } from "../../theme/theme.js";
+import {
+  lustrousBase,
+  lustrousFocusRing,
+  lustrousStateLayer,
+  lustrousTextWrap,
+  lustrousType,
+} from "../../theme/theme.js";
 import { breakpoints } from "../../theme/tokens.js";
 import "../lustrous-button/lustrous-button.js";
 import { arrowForward } from "../../icons/arrowForward.js";
@@ -64,6 +70,7 @@ export class LustrousElicitation extends LustrousElement {
       :host {
         display: block;
         width: 100%;
+        container-type: inline-size;
       }
       .heading {
         margin: 0 0 var(--lustrous-space-l);
@@ -101,7 +108,7 @@ export class LustrousElicitation extends LustrousElement {
       .label {
         width: 100%;
         flex-grow: 1;
-        overflow-wrap: break-word;
+        ${lustrousTextWrap}
         ${lustrousType("body-medium")}
       }
       .icon {
@@ -119,10 +126,24 @@ export class LustrousElicitation extends LustrousElement {
         }
       }
     `,
-    toCss(`@media ${breakpoints.mobile} {
+    toCss(`@container (max-width: 360px) {
+      .grid,
       .grid.multiple { grid-template-columns: minmax(0, 1fr); }
+      .grid .card,
       .grid.multiple .card { flex-direction: row; align-items: center; gap: var(--lustrous-space-l); }
+      .grid .label,
       .grid.multiple .label { width: auto; }
+      .grid .icon,
+      .grid.multiple .icon { align-self: center; }
+    }
+    @media ${breakpoints.mobile} {
+      .grid,
+      .grid.multiple { grid-template-columns: minmax(0, 1fr); }
+      .grid .card,
+      .grid.multiple .card { flex-direction: row; align-items: center; gap: var(--lustrous-space-l); }
+      .grid .label,
+      .grid.multiple .label { width: auto; }
+      .grid .icon,
       .grid.multiple .icon { align-self: center; }
     }`),
   ];

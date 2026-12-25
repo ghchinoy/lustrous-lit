@@ -2,7 +2,7 @@ import { css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { lustrousSrOnly } from "../../internal/a11y.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
-import { lustrousBase, lustrousFocusRing, lustrousType } from "../../theme/theme.js";
+import { lustrousBase, lustrousFocusRing, lustrousTextWrap, lustrousType } from "../../theme/theme.js";
 import { check } from "../../icons/check.js";
 import { copy } from "../../icons/copy.js";
 import { registerCoreLustrousIcons } from "../../icons/runtime.js";
@@ -58,12 +58,11 @@ export class LustrousCodeBlock extends LustrousElement {
         ${lustrousType("body-small-emphasized")}
       }
       .label {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        flex: 1 1 auto;
+        ${lustrousTextWrap}
       }
       .copy-btn {
+        flex-shrink: 0;
         margin-inline-start: auto;
         color: var(--lustrous-color-code-primary-text);
       }

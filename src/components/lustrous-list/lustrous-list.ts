@@ -2,8 +2,16 @@ import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { resolveLinkRel, sanitizeHref } from "../../internal/url.js";
+import { toCss } from "../../internal/style-gen.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
-import { lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousType } from "../../theme/theme.js";
+import {
+  lustrousBase,
+  lustrousFocusRing,
+  lustrousStateLayer,
+  lustrousTextWrap,
+  lustrousType,
+} from "../../theme/theme.js";
+import { breakpoints } from "../../theme/tokens.js";
 import { LustrousFlex } from "../lustrous-flex/lustrous-flex.js";
 import { renderIcon, type LustrousIconName } from "../../icons/runtime.js";
 
@@ -114,6 +122,10 @@ export class LustrousListItem extends LustrousElement {
       }
       .label,
       .desc {
+        ${lustrousTextWrap}
+      }
+      :host([truncate]) .label,
+      :host([truncate]) .desc {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -135,6 +147,15 @@ export class LustrousListItem extends LustrousElement {
         }
       }
     `,
+    toCss(`@media ${breakpoints.mobile} {
+      :host([truncate]) .label,
+      :host([truncate]) .desc {
+        overflow: visible;
+        text-overflow: clip;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }`),
   ];
 
   /** Primary row label. */
@@ -155,6 +176,8 @@ export class LustrousListItem extends LustrousElement {
   @property({ reflect: true }) href?: string;
   @property({ reflect: true }) target?: string;
   @property({ reflect: true }) rel?: string;
+  /** Opts into single-line ellipsis truncation on wide viewports (always wraps on mobile viewports). */
+  @property({ type: Boolean, reflect: true }) truncate = false;
 
   @state() private hasEnd = false;
 

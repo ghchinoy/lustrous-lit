@@ -24,6 +24,14 @@ export interface LustrousLabels {
   readonly expandSheet: string;
   /** Default accessible label for the `<lustrous-bottom-sheet>` handle button when expanded. @default "Collapse sheet" */
   readonly collapseSheet: string;
+  /** Default accessible status label for `<lustrous-timeline-item status="past">`. @default "Completed" */
+  readonly completed: string;
+  /** Default accessible status label for `<lustrous-timeline-item status="active">`. @default "Current step" */
+  readonly currentStep: string;
+  /** Default accessible status label for `<lustrous-timeline-item status="future">`. @default "Upcoming" */
+  readonly upcoming: string;
+  /** Default accessible description for badged `<lustrous-icon-button badge>` controls. @default "Unread notification" */
+  readonly unreadNotification: string;
 }
 
 export const DEFAULT_LUSTROUS_LABELS: LustrousLabels = {
@@ -35,6 +43,10 @@ export const DEFAULT_LUSTROUS_LABELS: LustrousLabels = {
   continue: "Continue",
   expandSheet: "Expand sheet",
   collapseSheet: "Collapse sheet",
+  completed: "Completed",
+  currentStep: "Current step",
+  upcoming: "Upcoming",
+  unreadNotification: "Unread notification",
 };
 
 let currentLabels: LustrousLabels = DEFAULT_LUSTROUS_LABELS;

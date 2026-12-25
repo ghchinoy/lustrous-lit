@@ -1,7 +1,12 @@
 import { css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
+import { lustrousSrOnly } from "../../internal/a11y.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
-import { getShortcutKeyLabels, type LustrousShortcutKeyInput } from "../../theme/shortcuts.js";
+import {
+  getShortcutKeyLabels,
+  getSpokenShortcutLabel,
+  type LustrousShortcutKeyInput,
+} from "../../theme/shortcuts.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 
 export type LustrousKbdSize = "s" | "m";
@@ -22,6 +27,7 @@ export type LustrousKbdSize = "s" | "m";
 export class LustrousKbd extends LustrousElement {
   static override styles = [
     lustrousBase,
+    lustrousSrOnly,
     css`
       :host {
         display: inline-flex;
@@ -119,8 +125,11 @@ export class LustrousKbd extends LustrousElement {
     const caps = this.resolvedKeycaps();
     if (caps !== undefined) {
       if (caps.length === 0) return nothing;
+      const spoken = getSpokenShortcutLabel(caps);
       return html`<span part="group" class="group" dir="ltr"
-        >${caps.map((key) => html`<kbd part="key">${key}</kbd>`)}</span
+        >${caps.map((key) => html`<kbd part="key" aria-hidden="true">${key}</kbd>`)}<span class="sr-only"
+          >${spoken}</span
+        ></span
       >`;
     }
     return html`<kbd part="key" ?hidden=${!this.hasSlottedContent}

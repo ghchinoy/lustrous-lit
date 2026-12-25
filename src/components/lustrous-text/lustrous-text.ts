@@ -17,7 +17,7 @@ export type LustrousTextTone = "default" | "error" | "positive" | "warning" | "p
 export type LustrousTextWrap = "wrap" | "nowrap" | "pre-wrap" | "truncate";
 
 const SHIMMER_MASK_IMAGE =
-  "linear-gradient(90deg, #000 0%, #000 38%, rgba(0, 0, 0, 0.55) 44%, rgba(0, 0, 0, 0.35) 50%, rgba(0, 0, 0, 0.55) 56%, #000 62%, #000 100%)";
+  "linear-gradient(90deg, #000 0%, #000 38%, rgba(0, 0, 0, 0.78) 44%, rgba(0, 0, 0, 0.62) 50%, rgba(0, 0, 0, 0.78) 56%, #000 62%, #000 100%)";
 
 const shimmerKeyframes = `
 @keyframes lustrous-text-shimmer-sweep {

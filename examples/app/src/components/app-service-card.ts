@@ -12,6 +12,7 @@ import {
   lustrousBase,
   lustrousFocusRing,
   lustrousStateLayer,
+  lustrousTextWrap,
   lustrousType,
 } from "@ghchinoy/lustrous-lit/theme";
 
@@ -120,27 +121,20 @@ export class AppServiceCard extends LustrousElement {
         flex: 1 1 auto;
       }
       .name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        ${lustrousTextWrap}
         color: var(--lustrous-color-on-surface);
         ${lustrousType("body-large-emphasized")}
       }
       .meta {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        ${lustrousTextWrap}
         color: var(--lustrous-color-on-surface-variant);
         font-family: var(--lustrous-font-code);
         ${lustrousType("caption")}
       }
       .summary {
         margin: 0;
+        ${lustrousTextWrap}
         color: var(--lustrous-color-on-surface-variant);
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        overflow: hidden;
         ${lustrousType("body-small")}
       }
       .footer {
@@ -196,14 +190,14 @@ export class AppServiceCard extends LustrousElement {
           gap: var(--lustrous-space-l);
         }
         .identity {
-          flex: 0 0 230px;
+          flex: 0 1 230px;
+          min-width: 0;
         }
         .summary {
           flex: 1 1 auto;
-          -webkit-line-clamp: 1;
         }
         .footer {
-          flex-wrap: nowrap;
+          flex-wrap: wrap;
           padding-top: 0;
           border-top: 0;
           gap: var(--lustrous-space-l);

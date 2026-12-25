@@ -56,17 +56,17 @@ export const lightColors = {
   "user-bubble": "#dbeafe",
   "accent-fixed": "#2563eb",
 
-  tertiary: "#0f766e",
+  tertiary: "#0d6861",
   "on-tertiary": "#ffffff",
   "tertiary-container": "#ccfbf1",
   "on-tertiary-container": "#134e4a",
 
-  positive: "#047857",
+  positive: "#046a4d",
   "on-positive": "#ffffff",
   "positive-container": "#d1fae5",
   "on-positive-container": "#065f46",
 
-  warning: "#b45309",
+  warning: "#92400e",
   "on-warning": "#ffffff",
   "warning-container": "#fef3c7",
   "on-warning-container": "#92400e",
@@ -159,7 +159,7 @@ export const darkColors: Partial<Record<LustrousColorToken, string>> = {
   "surface-accent": "#172554",
   "on-surface": "#f1f5f9",
   "on-surface-control": "#f1f5f9",
-  "on-surface-variant": "#9aa9be",
+  "on-surface-variant": "#a0afc4",
   "on-surface-low": "rgba(241, 245, 249, 0.10)",
   outline: "#8496ae",
   "outline-variant": "#334155",
@@ -169,7 +169,7 @@ export const darkColors: Partial<Record<LustrousColorToken, string>> = {
   "primary-container": "#1e3a8a",
   "on-primary-container": "#dbeafe",
 
-  accent: "#60a5fa",
+  accent: "#73b3fd",
   "on-accent": "#081226",
   "accent-container": "#1e2b58",
   "on-accent-container": "#e0e7ff",
@@ -191,7 +191,7 @@ export const darkColors: Partial<Record<LustrousColorToken, string>> = {
   "warning-container": "#78350f",
   "on-warning-container": "#fef3c7",
 
-  error: "#f87171",
+  error: "#fb8c8c",
   "on-error": "#450a0a",
   "error-container": "#7f1d1d",
   "on-error-container": "#fee2e2",

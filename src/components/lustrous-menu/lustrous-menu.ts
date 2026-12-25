@@ -2191,8 +2191,13 @@ export class LustrousMenu extends LustrousElement {
       if (notify && closedSiblings.length > 0) this.emitSubmenuOpenChange(closedSiblings, false);
       return;
     }
-    if (!panel.matches(":popover-open")) {
-      panel.showPopover?.();
+    nextSubs.add(path);
+    this.openSubs = nextSubs;
+    const finishOpen = () => {
+      if (!this.open || !this.isConnected || !this.openSubs.has(path) || !panel.isConnected) return;
+      if (!panel.matches(":popover-open")) {
+        panel.showPopover?.();
+      }
       this.cleanups.get(path)?.();
       this.cleanups.set(
         path,
@@ -2203,10 +2208,16 @@ export class LustrousMenu extends LustrousElement {
           alignOffset: -8,
         })),
       );
+      if (focusFirst) this.focusItem(panel, "first");
+    };
+    if (wasOpen) {
+      finishOpen();
+    } else {
+      if (!panel.matches(":popover-open")) {
+        panel.showPopover?.();
+      }
+      void this.updateComplete.then(finishOpen);
     }
-    nextSubs.add(path);
-    this.openSubs = nextSubs;
-    if (focusFirst) this.focusItem(panel, "first");
     if (!notify) return;
     let firstError: unknown;
     let hasError = false;
@@ -2651,7 +2662,8 @@ export class LustrousMenu extends LustrousElement {
 
   private renderList(items: LustrousMenuItem[], path: string, label: string): TemplateResult {
     const isRoot = path === "root";
-    const mobileState = isRoot ? this.resolveMobileState() : null;
+    const isActive = isRoot ? this.open : this.open && this.openSubs.has(path);
+    const mobileState = isRoot && isActive ? this.resolveMobileState() : null;
     const effectiveItems = mobileState ? mobileState.displayedItems : items;
     const mobileDepth = mobileState ? mobileState.resolvedPath.length : 0;
     const roving = { assigned: false };
@@ -2678,7 +2690,7 @@ export class LustrousMenu extends LustrousElement {
             <div class="divider" role="separator"></div>`;
         })()
       : nothing;
-    const chunks = this.renderItems(effectiveItems, path, "/", roving, "", mobileDepth);
+    const chunks = isActive ? this.renderItems(effectiveItems, path, "/", roving, "", mobileDepth) : nothing;
     const panelCls = `menu${this.effectiveCompact ? " compact" : ""}${this.effectiveGlass ? " glass" : ""}`;
     return html`<div
       part="menu"
@@ -2816,19 +2828,21 @@ export class LustrousMenu extends LustrousElement {
         this.items,
         "root",
         label,
-      )}<lustrous-tooltip
-        class="item-tip"
-        content=${this.itemTipContent}
-        side=${this.itemTipSide}
-        .anchor=${this.itemTipAnchor}
-        .open=${this.itemTipOpen}
-        @pointerenter=${this.onItemTipEnter}
-        @pointerleave=${this.onItemTipLeave}
-        @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
-          e.stopPropagation();
-          if (!e.detail.open) this.itemTipOpen = false;
-        }}
-      ></lustrous-tooltip>`;
+      )}${this.open
+        ? html`<lustrous-tooltip
+            class="item-tip"
+            content=${this.itemTipContent}
+            side=${this.itemTipSide}
+            .anchor=${this.itemTipAnchor}
+            .open=${this.itemTipOpen}
+            @pointerenter=${this.onItemTipEnter}
+            @pointerleave=${this.onItemTipLeave}
+            @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
+              e.stopPropagation();
+              if (!e.detail.open) this.itemTipOpen = false;
+            }}
+          ></lustrous-tooltip>`
+        : nothing}`;
   }
 }
 

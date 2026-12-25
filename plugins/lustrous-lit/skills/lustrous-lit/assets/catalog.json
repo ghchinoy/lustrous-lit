@@ -1959,6 +1959,13 @@
           "type": "boolean",
           "default": "false",
           "reflects": true
+        },
+        {
+          "name": "badgeLabel",
+          "attribute": "badge-label",
+          "type": "string",
+          "default": "\"\"",
+          "description": "Accessible description exposed via `aria-describedby` when `badge` is set (defaults to `getLustrousLabels().unreadNotification`)."
         }
       ],
       "events": [],
@@ -2414,6 +2421,14 @@
           "attribute": "rel",
           "type": "string | undefined",
           "reflects": true
+        },
+        {
+          "name": "truncate",
+          "attribute": "truncate",
+          "type": "boolean",
+          "default": "false",
+          "reflects": true,
+          "description": "Opts into single-line ellipsis truncation on wide viewports (always wraps on mobile viewports)."
         }
       ],
       "events": [],
@@ -6272,7 +6287,7 @@
       "name": "--lustrous-color-on-surface-variant",
       "category": "color",
       "value": "#475569",
-      "dark": "#9aa9be"
+      "dark": "#a0afc4"
     },
     {
       "name": "--lustrous-color-on-surface-low",
@@ -6320,7 +6335,7 @@
       "name": "--lustrous-color-accent",
       "category": "color",
       "value": "#1d4ed8",
-      "dark": "#60a5fa"
+      "dark": "#73b3fd"
     },
     {
       "name": "--lustrous-color-on-accent",
@@ -6355,7 +6370,7 @@
     {
       "name": "--lustrous-color-tertiary",
       "category": "color",
-      "value": "#0f766e",
+      "value": "#0d6861",
       "dark": "#5eead4"
     },
     {
@@ -6379,7 +6394,7 @@
     {
       "name": "--lustrous-color-positive",
       "category": "color",
-      "value": "#047857",
+      "value": "#046a4d",
       "dark": "#34d399"
     },
     {
@@ -6403,7 +6418,7 @@
     {
       "name": "--lustrous-color-warning",
       "category": "color",
-      "value": "#b45309",
+      "value": "#92400e",
       "dark": "#fbbf24"
     },
     {
@@ -6428,7 +6443,7 @@
       "name": "--lustrous-color-error",
       "category": "color",
       "value": "#b91c1c",
-      "dark": "#f87171"
+      "dark": "#fb8c8c"
     },
     {
       "name": "--lustrous-color-on-error",

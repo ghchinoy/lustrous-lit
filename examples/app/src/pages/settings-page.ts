@@ -394,7 +394,7 @@ export class MeridianSettingsPage extends LustrousElement {
                   : nothing}
               </div>
 
-              <lustrous-flex align="center" gap="s">
+              <lustrous-flex align="center" wrap="wrap" gap="s">
                 <lustrous-button type="reset" variant="outline">Reset Defaults</lustrous-button>
                 <lustrous-button type="submit" variant="accent" icon="check">Save Configuration</lustrous-button>
               </lustrous-flex>

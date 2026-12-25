@@ -5,6 +5,7 @@ import { VISUALLY_HIDDEN } from "../../internal/a11y.js";
 import { DocumentListenersController } from "../../internal/document-listeners.js";
 import { autoPosition, floatingResetCss } from "../../internal/floating.js";
 import { FORM_ARIA_OBSERVED_ATTRIBUTES, FormAriaController, formAriaStyles } from "../../internal/form-aria.js";
+import { formFieldChromeStyles } from "../../internal/form-field-chrome.js";
 import { expandInCss } from "../../internal/motion.js";
 import { attrRules, setHostVar, toCss } from "../../internal/style-gen.js";
 import "../../theme/events.js";
@@ -68,6 +69,7 @@ export class LustrousSelect extends LustrousElement {
   static override styles = [
     lustrousBase,
     formAriaStyles,
+    formFieldChromeStyles,
     lustrousChevronStyles,
     toCss(floatingResetCss),
     css`
@@ -85,36 +87,12 @@ export class LustrousSelect extends LustrousElement {
         width: 100%;
       }
 
-      .header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--lustrous-space-s);
-        color: var(--lustrous-color-on-surface-variant);
-        ${lustrousType("body-small")}
-      }
       label {
-        flex-grow: 1;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
         cursor: pointer;
-        color: var(--lustrous-color-on-surface);
-        ${lustrousType("body-small-emphasized")}
       }
       .disabled label,
       .disabled .caption {
         cursor: default;
-        color: var(--lustrous-color-state-disabled-label);
-      }
-      .required {
-        margin-inline-start: var(--lustrous-space-xs);
-        color: var(--lustrous-color-error);
-      }
-      .caption {
-        text-align: end;
-        white-space: nowrap;
       }
 
       .field {
@@ -212,23 +190,6 @@ export class LustrousSelect extends LustrousElement {
       .disabled .trail,
       .disabled .trail .success-icon {
         color: var(--lustrous-color-state-disabled-label);
-      }
-
-      .supporting {
-        display: flex;
-        align-items: center;
-        color: var(--lustrous-color-on-surface-variant);
-        ${lustrousType("body-small")}
-      }
-      .message {
-        flex-grow: 1;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .message.is-error {
-        color: var(--lustrous-color-error);
       }
 
       /* Top-layer listbox popover */
@@ -842,8 +803,8 @@ export class LustrousSelect extends LustrousElement {
         return;
       }
       if (this.open && this.listbox && this.combobox) {
-        const triggerWidth = Math.round(this.combobox.getBoundingClientRect().width);
-        setHostVar(this, "--_lustrous-select-min-width", `${triggerWidth}px`);
+        let lastMinWidth = Math.round(this.combobox.getBoundingClientRect().width);
+        setHostVar(this, "--_lustrous-select-min-width", `${lastMinWidth}px`);
         if (!this.listbox.matches(":popover-open")) {
           this.listbox.showPopover?.();
         }
@@ -853,7 +814,11 @@ export class LustrousSelect extends LustrousElement {
           this.listbox,
           () => ({ side: "bottom", align: "start", offset: 4 }),
           ({ anchor }) => {
-            setHostVar(this, "--_lustrous-select-min-width", `${Math.round(anchor.width)}px`);
+            const nextWidth = Math.round(anchor.width);
+            if (nextWidth !== lastMinWidth) {
+              lastMinWidth = nextWidth;
+              setHostVar(this, "--_lustrous-select-min-width", `${nextWidth}px`);
+            }
           },
         );
         this.updateComplete.then(() => {
@@ -1099,7 +1064,7 @@ export class LustrousSelect extends LustrousElement {
         @toggle=${this.onToggle}
         @keydown=${this.onOpenKeydown}
       >
-        ${this.renderOptionsList(iconSize)}
+        ${this.open ? this.renderOptionsList(iconSize) : nothing}
       </div>
       ${msg
         ? html`<div part="supporting" class="supporting">

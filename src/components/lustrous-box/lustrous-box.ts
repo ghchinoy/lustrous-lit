@@ -153,7 +153,7 @@ const backgroundRules = attrRules("background", {
   "user-bubble": surface(
     "var(--lustrous-color-user-bubble)",
     "var(--lustrous-color-on-surface)",
-    "color-mix(in srgb, var(--lustrous-color-on-surface) 72%, transparent)",
+    "var(--lustrous-color-on-surface-variant)",
     "var(--lustrous-color-surface-bright)",
   ),
   "primary-container": container("primary"),

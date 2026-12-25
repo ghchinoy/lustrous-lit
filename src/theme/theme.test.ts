@@ -64,7 +64,7 @@ describe("Lustrous theme & tokens", () => {
 
     setLustrousTheme("dark");
     expect(css(el, "--lustrous-color-surface")).toBe("#111827");
-    expect(css(el, "--lustrous-color-accent")).toBe("#60a5fa");
+    expect(css(el, "--lustrous-color-accent")).toBe("#73b3fd");
     expect(css(el, "--lustrous-color-user-bubble")).toBe("#1e3a8a");
   });
 
@@ -105,19 +105,39 @@ describe("Lustrous theme & tokens", () => {
       ["on-surface-variant", "surface-container"],
       ["on-surface-variant", "surface-container-high"],
       ["on-surface-variant", "surface-container-highest"],
+      ["on-surface-variant", "user-bubble"],
       ["primary", "surface"],
+      ["primary", "surface-container-high"],
+      ["primary", "surface-container-highest"],
+      ["primary", "user-bubble"],
+      ["accent", "surface"],
+      ["accent", "surface-container-high"],
+      ["accent", "surface-container-highest"],
+      ["accent", "user-bubble"],
       ["on-primary", "primary"],
       ["on-primary-container", "primary-container"],
       ["on-accent", "accent"],
       ["on-accent-container", "accent-container"],
       ["on-surface", "user-bubble"],
       ["tertiary", "surface"],
+      ["tertiary", "surface-container-high"],
+      ["tertiary", "surface-container-highest"],
+      ["tertiary", "user-bubble"],
       ["on-tertiary-container", "tertiary-container"],
       ["positive", "surface"],
+      ["positive", "surface-container-high"],
+      ["positive", "surface-container-highest"],
+      ["positive", "user-bubble"],
       ["on-positive-container", "positive-container"],
       ["warning", "surface"],
+      ["warning", "surface-container-high"],
+      ["warning", "surface-container-highest"],
+      ["warning", "user-bubble"],
       ["on-warning-container", "warning-container"],
       ["error", "surface"],
+      ["error", "surface-container-high"],
+      ["error", "surface-container-highest"],
+      ["error", "user-bubble"],
       ["on-error-container", "error-container"],
       ["on-category-cobalt", "category-cobalt"],
       ["on-category-emerald", "category-emerald"],

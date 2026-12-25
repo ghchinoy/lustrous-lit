@@ -28,6 +28,7 @@ export class LustrousProgressBar extends LustrousElement {
         height: 10px;
         width: 100%;
         overflow: hidden;
+        box-shadow: inset 0 0 0 1px var(--lustrous-color-outline);
         border-radius: var(--lustrous-radius-full);
         background-color: var(--lustrous-color-surface-container-high);
       }

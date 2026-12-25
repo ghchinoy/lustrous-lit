@@ -106,6 +106,7 @@ export const lustrousButtonStyles = [
     .btn.selected {
       background-color: var(--lustrous-color-accent-container);
       color: var(--lustrous-color-on-accent-container);
+      box-shadow: inset 0 0 0 2px var(--lustrous-color-primary);
     }
 
     .btn.muted:not(.disabled):not(.aria-disabled) {
@@ -255,11 +256,17 @@ export class LustrousButtonBase extends LustrousElement {
     return undefined;
   }
 
+  /** Optional shadow-local `sr-only` description elements rendered outside the inner button/link. */
+  protected renderExtraDescriptions(): TemplateResult | typeof nothing {
+    return nothing;
+  }
+
   protected renderControl(classes: string, content: TemplateResult): TemplateResult {
     const disabledCls = this.disabled ? "disabled" : this.isAriaDisabled ? "aria-disabled" : "";
     const cls = `btn focus-ring state-layer ${classes} ${disabledCls}`;
     const desc = (this.ariaDescription ?? this.getAttribute("aria-description"))?.trim() || "";
     const descSpan = desc ? html`<span id="btn-desc" class="sr-only">${desc}</span>` : nothing;
+    const extraDescs = this.renderExtraDescriptions();
     const describedByParts = [this.buttonAriaDescribedBy()?.trim(), desc ? "btn-desc" : undefined].filter(Boolean);
     const describedBy = describedByParts.length ? describedByParts.join(" ") : nothing;
     if (this.href) {
@@ -277,7 +284,7 @@ export class LustrousButtonBase extends LustrousElement {
           tabindex=${this.disabled ? "-1" : nothing}
           @click=${this.handleClick}
           >${content}</a
-        >${descSpan}`;
+        >${descSpan}${extraDescs}`;
     }
     return html`<button
         part="button"
@@ -295,6 +302,6 @@ export class LustrousButtonBase extends LustrousElement {
         @click=${this.handleClick}
       >
         ${content}</button
-      >${descSpan}`;
+      >${descSpan}${extraDescs}`;
   }
 }

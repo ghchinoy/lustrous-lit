@@ -1,5 +1,5 @@
-import { css, html, type PropertyValues } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { customElement, property, state } from "lit/decorators.js";
 import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import type { LustrousShortcutKeyInput } from "../../theme/shortcuts.js";
@@ -92,6 +92,8 @@ export class LustrousKeyboardShortcutsModal extends LustrousElement {
   @property({ attribute: false }) returnFocus?: HTMLElement | null;
   @property({ attribute: false }) initialFocus?: HTMLElement | null;
 
+  @state() private keepingBodyMounted = false;
+
   show(): void {
     this.open = true;
   }
@@ -104,6 +106,25 @@ export class LustrousKeyboardShortcutsModal extends LustrousElement {
     if (e.target !== e.currentTarget) return;
     e.stopPropagation();
     if (this.open !== e.detail.open) this.open = e.detail.open;
+  }
+
+  private onDialogOpenChangeComplete(e: CustomEvent<{ open: boolean }>): void {
+    if (e.target !== e.currentTarget) return;
+    if (!e.detail.open) {
+      this.keepingBodyMounted = false;
+    }
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (changed.has("open")) {
+      if (this.open) {
+        this.keepingBodyMounted = true;
+      } else if (changed.get("open") === true) {
+        // Keep sections mounted until lustrous-dialog finishes its exit transition.
+        this.keepingBodyMounted = true;
+      }
+    }
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -135,23 +156,26 @@ export class LustrousKeyboardShortcutsModal extends LustrousElement {
       .returnFocus=${this.returnFocus}
       .initialFocus=${this.initialFocus}
       @lustrous-toggle=${this.onDialogToggle}
+      @lustrous-open-change-complete=${this.onDialogOpenChangeComplete}
     >
       <slot name="trigger" slot="trigger"></slot>
-      <div part="sections" class="sections">
-        ${visibleSections.map(
-          (section) => html`<section part="section" class="section">
-            <h3 part="section-title" class="section-title">${section.title}</h3>
-            <dl class="list">
-              ${section.rows.map(
-                (row) => html`<div part="row" class="row">
-                  <dt class="term">${row.description}</dt>
-                  <dd class="keys" dir="ltr"><lustrous-kbd size="m" .keys=${row.keys}></lustrous-kbd></dd>
-                </div>`,
-              )}
-            </dl>
-          </section>`,
-        )}
-      </div>
+      ${this.open || this.keepingBodyMounted
+        ? html`<div part="sections" class="sections">
+            ${visibleSections.map(
+              (section) => html`<section part="section" class="section">
+                <h3 part="section-title" class="section-title">${section.title}</h3>
+                <dl class="list">
+                  ${section.rows.map(
+                    (row) => html`<div part="row" class="row">
+                      <dt class="term">${row.description}</dt>
+                      <dd class="keys" dir="ltr"><lustrous-kbd size="m" .keys=${row.keys}></lustrous-kbd></dd>
+                    </div>`,
+                  )}
+                </dl>
+              </section>`,
+            )}
+          </div>`
+        : nothing}
       <slot></slot>
     </lustrous-dialog>`;
   }

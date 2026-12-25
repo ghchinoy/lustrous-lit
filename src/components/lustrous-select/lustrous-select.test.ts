@@ -29,7 +29,14 @@ describe("lustrous-select", () => {
     expect(btn.getAttribute("aria-haspopup")).toBe("listbox");
     expect(btn.getAttribute("aria-expanded")).toBe("false");
     expect(btn.getAttribute("aria-controls")).toBe(listbox(el).id);
+    expect(options(el)).toHaveLength(0);
+
+    btn.click();
+    await el.updateComplete;
     expect(options(el)).toHaveLength(3);
+    btn.click();
+    await el.updateComplete;
+    expect(options(el)).toHaveLength(0);
 
     const small = await fixture<LustrousSelect>(`<lustrous-select size="s" aria-label="Compact"></lustrous-select>`);
     expect(css(combobox(small), "height")).toBe("36px");
@@ -78,8 +85,11 @@ describe("lustrous-select", () => {
     expect(onNativeChange).toHaveBeenCalledTimes(1);
     expect(onInput).toHaveBeenCalledTimes(1);
     expect(el.shadowRoot!.activeElement).toBe(combobox(el));
+    expect(options(el)).toHaveLength(0);
 
-    // Selected option shows check icon
+    // Reopen and verify selected option shows check icon
+    combobox(el).click();
+    await el.updateComplete;
     const deltaOpt = options(el)[3]!;
     expect(deltaOpt.getAttribute("aria-selected")).toBe("true");
     expect(deltaOpt.querySelector(".opt-check svg")).toBeTruthy();

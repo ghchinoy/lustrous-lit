@@ -98,4 +98,61 @@ describe("floating positioning", () => {
       floating.remove();
     }
   });
+
+  it("ignores unrelated sibling scroll events and batches ancestor scroll updates per animation frame", async () => {
+    const ancestor = document.createElement("div");
+    const sibling = document.createElement("div");
+    const anchor = document.createElement("button");
+    const floating = document.createElement("div");
+    anchor.style.position = "fixed";
+    anchor.style.left = "100px";
+    anchor.style.top = "100px";
+    anchor.style.width = "80px";
+    anchor.style.height = "36px";
+    floating.style.position = "fixed";
+    floating.style.width = "160px";
+    floating.style.height = "120px";
+    ancestor.append(anchor);
+    document.body.append(ancestor, sibling, floating);
+    let placedCount = 0;
+    let lastWidth = 0;
+    let lastHeight = 0;
+    try {
+      const cleanup = autoPosition(
+        anchor,
+        floating,
+        () => ({ side: "bottom", align: "start" }),
+        (p) => {
+          placedCount++;
+          lastWidth = p.width;
+          lastHeight = p.height;
+        },
+      );
+      expect(placedCount).toBe(1);
+      expect(lastWidth).toBe(160);
+      expect(lastHeight).toBe(120);
+
+      // Unrelated sibling scroll should not schedule placement
+      sibling.dispatchEvent(new Event("scroll"));
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      expect(placedCount).toBe(1);
+
+      // Multiple ancestor scrolls in one frame should coalesce into a single placement pass
+      ancestor.dispatchEvent(new Event("scroll"));
+      ancestor.dispatchEvent(new Event("scroll"));
+      ancestor.dispatchEvent(new Event("scroll"));
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      expect(placedCount).toBe(2);
+
+      // Cleanup cancels pending frame callbacks
+      ancestor.dispatchEvent(new Event("scroll"));
+      cleanup();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      expect(placedCount).toBe(2);
+    } finally {
+      ancestor.remove();
+      sibling.remove();
+      floating.remove();
+    }
+  });
 });

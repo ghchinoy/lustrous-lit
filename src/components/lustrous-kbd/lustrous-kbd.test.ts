@@ -32,6 +32,8 @@ describe("lustrous-kbd", () => {
     const group = fromArray.shadowRoot!.querySelector<HTMLElement>("[part=group]")!;
     expect(group.getAttribute("dir")).toBe("ltr");
     expect(Array.from(fromArray.shadowRoot!.querySelectorAll("kbd")).map((k) => k.textContent)).toEqual(["⇧", "⌘", "O"]);
+    expect(Array.from(fromArray.shadowRoot!.querySelectorAll("kbd")).every((k) => k.getAttribute("aria-hidden") === "true")).toBe(true);
+    expect(group.querySelector(".sr-only")?.textContent).toBe("Shift Command O");
   });
 
   it("renders no visible keycaps when keys is empty or slot is empty", async () => {

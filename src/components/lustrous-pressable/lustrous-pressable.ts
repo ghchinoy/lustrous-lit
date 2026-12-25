@@ -53,6 +53,7 @@ export class LustrousPressable extends LustrousBox {
       }
       :host([selected]) {
         background-color: light-dark(var(--lustrous-color-surface-dim), var(--lustrous-color-surface-container-high));
+        box-shadow: inset 0 0 0 2px var(--lustrous-color-primary);
       }
       :host([disabled]),
       :host([aria-disabled="true"]) {

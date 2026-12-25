@@ -115,24 +115,87 @@ function transformOrigin(
   return p.side === "right" ? `${r(-offset)} ${r(crossY)}` : `calc(100% + ${offset}px) ${r(crossY)}`;
 }
 
-/** Positions `floating` (fixed, top layer) against `anchor` now and on scroll/resize. Returns cleanup function. */
-export function autoPosition(
-  anchor: Element,
-  floating: HTMLElement,
-  getOptions: () => FloatingOptions,
-  onPlaced?: (placement: { x: number; y: number; side: "top" | "bottom" | "left" | "right"; anchor: DOMRect; rtl: boolean }) => void,
-): () => void {
-  const update = () => {
-    const rtl = getComputedStyle(anchor).direction === "rtl";
-    const anchorRect = anchor.getBoundingClientRect();
-    const opts = getOptions();
-    const { offset = 6, padding = 8 } = opts;
-    const viewport = { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight };
+export interface FloatingPlacement {
+  x: number;
+  y: number;
+  side: "top" | "bottom" | "left" | "right";
+  anchor: DOMRect;
+  rtl: boolean;
+  width: number;
+  height: number;
+}
 
-    floating.style.removeProperty("--_lustrous-available-height");
-    floating.style.removeProperty("--_lustrous-available-width");
-    const rawW = floating.offsetWidth;
-    const rawH = floating.offsetHeight;
+interface FloatingInstance {
+  anchor: Element;
+  floating: HTMLElement;
+  getOptions: () => FloatingOptions;
+  onPlaced?: (placement: FloatingPlacement) => void;
+  alive: boolean;
+  rawW: number;
+  rawH: number;
+  sizeDirty: boolean;
+  constrained: boolean;
+  lastAvailH: string;
+  lastAvailW: string;
+  lastLeft: string;
+  lastTop: string;
+  lastSide: string;
+  lastAlign: string;
+  lastDir: string;
+  lastOrigin: string;
+}
+
+interface ReadState {
+  inst: FloatingInstance;
+  rtl: boolean;
+  anchorRect: DOMRect;
+  opts: FloatingOptions;
+  resolvedSide: "top" | "bottom" | "left" | "right";
+  sideHint: "top" | "bottom" | "left" | "right";
+  availHStr: string;
+  availWStr: string;
+  constrained: boolean;
+  availChanged: boolean;
+  measuredW: number;
+  measuredH: number;
+}
+
+const dirtyFloatingInstances = new Set<FloatingInstance>();
+let floatingRafId: number | null = null;
+
+function runFloatingBatch(batch: FloatingInstance[]): void {
+  const active = batch.filter((inst) => inst.alive && inst.anchor.isConnected && inst.floating.isConnected);
+  if (active.length === 0) return;
+
+  // Phase 1: Clear available-size constraints only for instances whose natural size needs re-measuring while constrained.
+  for (const inst of active) {
+    if (inst.sizeDirty && inst.constrained) {
+      inst.floating.style.removeProperty("--_lustrous-available-height");
+      inst.floating.style.removeProperty("--_lustrous-available-width");
+      inst.lastAvailH = "";
+      inst.lastAvailW = "";
+    }
+  }
+
+  // Phase 2: Batch all DOM geometry reads together before any style writes.
+  const viewport = {
+    width: document.documentElement.clientWidth,
+    height: document.documentElement.clientHeight,
+  };
+  const reads: ReadState[] = [];
+  for (const inst of active) {
+    const rtl = getComputedStyle(inst.anchor).direction === "rtl";
+    const anchorRect = inst.anchor.getBoundingClientRect();
+    const opts = inst.getOptions();
+    const { offset = 6, padding = 8 } = opts;
+
+    if (inst.sizeDirty || (inst.rawW === 0 && inst.rawH === 0)) {
+      inst.rawW = inst.floating.offsetWidth;
+      inst.rawH = inst.floating.offsetHeight;
+      inst.sizeDirty = false;
+    }
+    const rawW = inst.rawW;
+    const rawH = inst.rawH;
 
     const raw = opts.side ?? "bottom";
     const resolvedSide: "top" | "bottom" | "left" | "right" =
@@ -167,11 +230,56 @@ export function autoPosition(
         }
       }
     }
-    floating.style.setProperty("--_lustrous-available-height", `${Math.max(0, Math.floor(availFor(sideHint)))}px`);
-    floating.style.setProperty("--_lustrous-available-width", `${Math.max(0, Math.floor(availWidthFor(sideHint)))}px`);
 
-    const measuredW = floating.offsetWidth || rawW;
-    const measuredH = floating.offsetHeight || rawH;
+    const availH = Math.max(0, Math.floor(availFor(sideHint)));
+    const availW = Math.max(0, Math.floor(availWidthFor(sideHint)));
+    const availHStr = `${availH}px`;
+    const availWStr = `${availW}px`;
+    const constrained = rawH > availH || rawW > availW;
+    const availChanged = availHStr !== inst.lastAvailH || availWStr !== inst.lastAvailW;
+
+    reads.push({
+      inst,
+      rtl,
+      anchorRect,
+      opts,
+      resolvedSide,
+      sideHint,
+      availHStr,
+      availWStr,
+      constrained,
+      availChanged,
+      measuredW: rawW,
+      measuredH: rawH,
+    });
+  }
+
+  // Phase 3: Write changed available-size constraints, then re-read ONLY constrained surfaces whose bounds changed.
+  const needConstrainedRead: ReadState[] = [];
+  for (const r of reads) {
+    const { inst } = r;
+    if (r.availHStr !== inst.lastAvailH) {
+      inst.floating.style.setProperty("--_lustrous-available-height", r.availHStr);
+      inst.lastAvailH = r.availHStr;
+    }
+    if (r.availWStr !== inst.lastAvailW) {
+      inst.floating.style.setProperty("--_lustrous-available-width", r.availWStr);
+      inst.lastAvailW = r.availWStr;
+    }
+    const wasConstrained = inst.constrained;
+    inst.constrained = r.constrained;
+    if (r.constrained && (r.availChanged || !wasConstrained)) {
+      needConstrainedRead.push(r);
+    }
+  }
+  for (const r of needConstrainedRead) {
+    r.measuredW = r.inst.floating.offsetWidth || r.inst.rawW;
+    r.measuredH = r.inst.floating.offsetHeight || r.inst.rawH;
+  }
+
+  // Phase 4: Batch all coordinate/attribute writes and invoke onPlaced with measured dimensions.
+  for (const r of reads) {
+    const { inst, rtl, anchorRect, opts, resolvedSide, sideHint, measuredW, measuredH } = r;
     const { x, y, side, origin } = computePosition(
       anchorRect,
       { width: measuredW, height: measuredH },
@@ -179,35 +287,137 @@ export function autoPosition(
       rtl,
       resolvedSide === "top" || resolvedSide === "bottom" ? { ...opts, side: sideHint } : opts,
     );
-    floating.style.left = `${x}px`;
-    floating.style.top = `${y}px`;
-    floating.dataset.side = side;
-    floating.dataset.align = opts.align ?? "center";
-    floating.dataset.dir = rtl ? "rtl" : "ltr";
-    floating.style.setProperty("--_lustrous-transform-origin", origin);
-    onPlaced?.({ x, y, side, anchor: anchorRect, rtl });
+    const leftStr = `${x}px`;
+    const topStr = `${y}px`;
+    const alignStr = opts.align ?? "center";
+    const dirStr = rtl ? "rtl" : "ltr";
+
+    if (leftStr !== inst.lastLeft) {
+      inst.floating.style.left = leftStr;
+      inst.lastLeft = leftStr;
+    }
+    if (topStr !== inst.lastTop) {
+      inst.floating.style.top = topStr;
+      inst.lastTop = topStr;
+    }
+    if (side !== inst.lastSide) {
+      inst.floating.dataset.side = side;
+      inst.lastSide = side;
+    }
+    if (alignStr !== inst.lastAlign) {
+      inst.floating.dataset.align = alignStr;
+      inst.lastAlign = alignStr;
+    }
+    if (dirStr !== inst.lastDir) {
+      inst.floating.dataset.dir = dirStr;
+      inst.lastDir = dirStr;
+    }
+    if (origin !== inst.lastOrigin) {
+      inst.floating.style.setProperty("--_lustrous-transform-origin", origin);
+      inst.lastOrigin = origin;
+    }
+    inst.onPlaced?.({ x, y, side, anchor: anchorRect, rtl, width: measuredW, height: measuredH });
+  }
+}
+
+function flushFloatingFrame(): void {
+  floatingRafId = null;
+  if (dirtyFloatingInstances.size === 0) return;
+  const batch = [...dirtyFloatingInstances];
+  dirtyFloatingInstances.clear();
+  runFloatingBatch(batch);
+}
+
+function scheduleFloatingInstance(inst: FloatingInstance): void {
+  if (!inst.alive) return;
+  dirtyFloatingInstances.add(inst);
+  if (floatingRafId === null) {
+    floatingRafId = requestAnimationFrame(flushFloatingFrame);
+  }
+}
+
+/** Positions `floating` (fixed, top layer) against `anchor` now and on scroll/resize. Returns cleanup function. */
+export function autoPosition(
+  anchor: Element,
+  floating: HTMLElement,
+  getOptions: () => FloatingOptions,
+  onPlaced?: (placement: FloatingPlacement) => void,
+): () => void {
+  const inst: FloatingInstance = {
+    anchor,
+    floating,
+    getOptions,
+    onPlaced,
+    alive: true,
+    rawW: 0,
+    rawH: 0,
+    sizeDirty: true,
+    constrained: false,
+    lastAvailH: "",
+    lastAvailW: "",
+    lastLeft: "",
+    lastTop: "",
+    lastSide: "",
+    lastAlign: "",
+    lastDir: "",
+    lastOrigin: "",
   };
-  let alive = true;
-  update();
+
+  runFloatingBatch([inst]);
+
   for (let n: Node | null = anchor; n; n = n.parentNode ?? (n as ShadowRoot).host ?? null) {
     if (!(n instanceof Element)) continue;
     for (const a of n.getAnimations?.() ?? []) {
       a.finished.then(
-        () => alive && update(),
+        () => scheduleFloatingInstance(inst),
         () => {},
       );
     }
   }
-  const ro = new ResizeObserver(update);
+
+  let roInitialized = false;
+  const ro = new ResizeObserver((entries) => {
+    if (!roInitialized) {
+      roInitialized = true;
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.target === floating) {
+        inst.sizeDirty = true;
+      }
+    }
+    scheduleFloatingInstance(inst);
+  });
   ro.observe(floating);
   ro.observe(anchor);
-  window.addEventListener("scroll", update, { capture: true, passive: true });
-  window.addEventListener("resize", update);
+
+  const onScroll = (e: Event) => {
+    const target = e.target;
+    if (
+      target === window ||
+      target === document ||
+      target === document.documentElement ||
+      target === document.body ||
+      (target instanceof Node && composedContains(target, anchor))
+    ) {
+      scheduleFloatingInstance(inst);
+    }
+  };
+  const onResize = () => scheduleFloatingInstance(inst);
+
+  window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  window.addEventListener("resize", onResize);
+
   return () => {
-    alive = false;
+    inst.alive = false;
+    dirtyFloatingInstances.delete(inst);
+    if (dirtyFloatingInstances.size === 0 && floatingRafId !== null) {
+      cancelAnimationFrame(floatingRafId);
+      floatingRafId = null;
+    }
     ro.disconnect();
-    window.removeEventListener("scroll", update, { capture: true });
-    window.removeEventListener("resize", update);
+    window.removeEventListener("scroll", onScroll, { capture: true });
+    window.removeEventListener("resize", onResize);
   };
 }
 

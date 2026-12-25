@@ -130,13 +130,25 @@ const INITIAL_SERVICES: readonly ServiceRecord[] = [
 function createTopologyDiagramUrl(service: ServiceRecord): string {
   const bg = darkColors.background ?? "";
   const panel = darkColors["surface-container"] ?? "";
-  const stroke = darkColors["outline-variant"] ?? "";
+  const stroke = darkColors.outline ?? "";
   const primary = darkColors.primary ?? "";
   const tertiary = darkColors.tertiary ?? "";
   const warning = darkColors.warning ?? "";
   const fg = darkColors["on-surface"] ?? "";
   const muted = darkColors["on-surface-variant"] ?? "";
-  const statusColor = service.status === "degraded" ? warning : tertiary;
+  const statusColor = service.status === "degraded" ? warning : service.status === "deploying" ? primary : tertiary;
+  const statusBadge =
+    service.status === "degraded"
+      ? "▲ DEGRADED"
+      : service.status === "deploying"
+        ? "◆ DEPLOYING"
+        : "● HEALTHY";
+  const statusDash =
+    service.status === "degraded"
+      ? ` stroke-dasharray="8 4"`
+      : service.status === "deploying"
+        ? ` stroke-dasharray="3 4"`
+        : "";
 
   const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
     <rect width="960" height="540" fill="${bg}"/>
@@ -150,13 +162,15 @@ function createTopologyDiagramUrl(service: ServiceRecord): string {
     <text x="84" y="258" fill="${fg}" font-family="system-ui, sans-serif" font-size="18" font-weight="600">Anycast Ingress</text>
     <text x="84" y="286" fill="${muted}" font-family="ui-monospace, monospace" font-size="14">${service.rps} TLS 1.3</text>
 
-    <rect x="370" y="125" width="220" height="110" rx="18" fill="${panel}" stroke="${statusColor}" stroke-width="2"/>
-    <text x="394" y="168" fill="${fg}" font-family="system-ui, sans-serif" font-size="17" font-weight="600">${service.slug}-az1</text>
-    <text x="394" y="196" fill="${muted}" font-family="ui-monospace, monospace" font-size="14">${service.region} · ${service.version}</text>
+    <rect x="370" y="115" width="220" height="128" rx="18" fill="${panel}" stroke="${statusColor}" stroke-width="2.5"${statusDash}/>
+    <text x="394" y="156" fill="${fg}" font-family="system-ui, sans-serif" font-size="17" font-weight="600">${service.slug}-az1</text>
+    <text x="394" y="184" fill="${muted}" font-family="ui-monospace, monospace" font-size="14">${service.region} · ${service.version}</text>
+    <text x="394" y="216" fill="${statusColor}" font-family="ui-monospace, monospace" font-size="13" font-weight="700">${statusBadge}</text>
 
-    <rect x="370" y="305" width="220" height="110" rx="18" fill="${panel}" stroke="${statusColor}" stroke-width="2"/>
-    <text x="394" y="348" fill="${fg}" font-family="system-ui, sans-serif" font-size="17" font-weight="600">${service.slug}-az2</text>
-    <text x="394" y="376" fill="${muted}" font-family="ui-monospace, monospace" font-size="14">P95 ${service.latencyP95}</text>
+    <rect x="370" y="297" width="220" height="128" rx="18" fill="${panel}" stroke="${statusColor}" stroke-width="2.5"${statusDash}/>
+    <text x="394" y="338" fill="${fg}" font-family="system-ui, sans-serif" font-size="17" font-weight="600">${service.slug}-az2</text>
+    <text x="394" y="366" fill="${muted}" font-family="ui-monospace, monospace" font-size="14">P95 ${service.latencyP95}</text>
+    <text x="394" y="398" fill="${statusColor}" font-family="ui-monospace, monospace" font-size="13" font-weight="700">${statusBadge}</text>
 
     <rect x="710" y="215" width="190" height="110" rx="18" fill="${panel}" stroke="${stroke}" stroke-width="2"/>
     <text x="734" y="258" fill="${fg}" font-family="system-ui, sans-serif" font-size="18" font-weight="600">State &amp; OTLP</text>
@@ -437,15 +451,21 @@ export class MeridianServicesPage extends LustrousElement {
                         border-radius="l"
                         overflow="hidden"
                         width="full"
+                        aria-describedby="topology-summary"
                       >
                         <lustrous-image
                           .src=${diagramUrl}
-                          alt="${selected.name} live mesh topology — activate to inspect full screen"
+                          alt="${selected.name} mesh topology (${selected.status}) — activate to expand"
                           aspect-ratio="16/9"
                           object-fit="cover"
                         ></lustrous-image>
                       </lustrous-pressable>
                     </lustrous-photo-lightbox>
+                    <lustrous-text id="topology-summary" variant="caption" muted>
+                      Anycast Ingress (${selected.rps} TLS 1.3) routes to ${selected.slug}-az1 and
+                      ${selected.slug}-az2 (${selected.status}, ${selected.region}, ${selected.version}, P95
+                      ${selected.latencyP95}), backed by State &amp; OTLP (${selected.uptimePercent}% SLO).
+                    </lustrous-text>
                   </lustrous-flex>
 
                   <lustrous-text variant="body-small" muted>${selected.summary}</lustrous-text>

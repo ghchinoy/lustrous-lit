@@ -163,7 +163,7 @@ describe("lustrous-box", () => {
 
     expect(css(q("bubble"), "background-color")).toBe("rgb(219, 234, 254)");
     expect(css(q("bubble"), "--lustrous-surface-control")).toBe(lightColors["surface-bright"]);
-    expect(css(q("bubble"), "--lustrous-text-muted")).toContain("color-mix");
+    expect(css(q("bubble"), "--lustrous-text-muted")).toBe(lightColors["on-surface-variant"]);
     expect(css(q("nested-low"), "--lustrous-surface-control")).toBe(lightColors["surface-container-high"]);
 
     for (const id of ["high", "highest", "container", "accent"]) {

@@ -216,6 +216,36 @@ export function getShortcutKeyLabels(
   return labels;
 }
 
+const SPOKEN_KEYCAP_MAP: Readonly<Record<string, string>> = {
+  "⌃": "Control",
+  Ctrl: "Control",
+  "⌥": "Option",
+  "⇧": "Shift",
+  "⌘": "Command",
+  "←": "Left Arrow",
+  "→": "Right Arrow",
+  "↑": "Up Arrow",
+  "↓": "Down Arrow",
+  "⏎": "Enter",
+  "↵": "Enter",
+  "⌫": "Backspace",
+  "⌦": "Delete",
+  "⇥": "Tab",
+  "⎋": "Escape",
+  Esc: "Escape",
+  Del: "Delete",
+};
+
+/** Maps a visual keycap symbol or abbreviation (e.g. `"⌘"`, `"⇧"`, `"←"`) to its spoken name for assistive technology. */
+export function getSpokenShortcutKey(keycap: string): string {
+  return SPOKEN_KEYCAP_MAP[keycap] ?? keycap;
+}
+
+/** Formats keycap labels into a spoken string for assistive technologies (e.g. `["⇧", "⌘", "K"]` → `"Shift Command K"`). */
+export function getSpokenShortcutLabel(caps: readonly string[]): string {
+  return caps.map(getSpokenShortcutKey).join(" ");
+}
+
 /** Formats the primary shortcut chord into a compact human-readable string (`"⇧⌘O"` or `"Ctrl+Shift+O"`). */
 export function formatShortcut(
   keys: LustrousShortcutKeyInput,

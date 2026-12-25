@@ -24,13 +24,13 @@ Generated from `custom-elements.json` for `@ghchinoy/lustrous-lit@0.5.0` (74 cus
 | `<lustrous-grid>` | `.../components/lustrous-grid` | — | `columns`, `mobile-columns`, `rows`, `gap`, `mobile-gap`, `row-gap`, `column-gap`, `align`, `mobile-align`, `justify`, `auto-flow`, `inline` | — | — |
 | `<lustrous-grid-item>` | `.../components/lustrous-grid` | — | `col-span`, `row-span`, `col`, `row` | — | — |
 | `<lustrous-icon>` | `.../components/lustrous-icon` | — | `name`, `tone`, `muted`, `size`, `filled`, `label` | — | — |
-| `<lustrous-icon-button>` | `.../components/lustrous-icon-button` | Yes | `icon`, `collapsed-direction`, `variant`, `size`, `icon-filled`, `muted`, `badge` | — | `button`, `badge` |
+| `<lustrous-icon-button>` | `.../components/lustrous-icon-button` | Yes | `icon`, `collapsed-direction`, `variant`, `size`, `icon-filled`, `muted`, `badge`, `badge-label` | — | `button`, `badge` |
 | `<lustrous-image>` | `.../components/lustrous-image` | — | `src`, `alt`, `decorative`, `object-fit`, `aspect-ratio`, `loading`, `decoding`, `referrerpolicy`, `draggable`, `srcset`, `sizes` | `load`, `error` | `img` |
 | `<lustrous-kbd>` | `.../components/lustrous-kbd` | — | `keys`, `size` | — | `group`, `key` |
 | `<lustrous-keyboard-shortcuts-modal>` | `.../components/lustrous-keyboard-shortcuts-modal` | — | `open`, `heading`, `size`, `dismissible`, `close-label`, `.sections`, `.returnFocus`, `.initialFocus` | `lustrous-toggle`, `lustrous-close-request`, `lustrous-action` | `dialog`, `sections`, `section`, `section-title`, `row` |
 | `<lustrous-link>` | `.../components/lustrous-link` | — | `href`, `target`, `rel`, `download`, `variant`, `underline`, `disabled`, `external` | — | `link`, `external-icon` |
 | `<lustrous-list>` | `.../components/lustrous-list` | — | `label` | — | — |
-| `<lustrous-list-item>` | `.../components/lustrous-list` | — | `label`, `description`, `start-icon`, `end-icon`, `selected`, `disabled`, `static`, `href`, `target`, `rel` | — | `row` |
+| `<lustrous-list-item>` | `.../components/lustrous-list` | — | `label`, `description`, `start-icon`, `end-icon`, `selected`, `disabled`, `static`, `href`, `target`, `rel`, `truncate` | — | `row` |
 | `<lustrous-live-region>` | `.../components/lustrous-live-region` | — | `message`, `announcement-key`, `clear-after-ms`, `region-role` | `lustrous-clear` | `region` |
 | `<lustrous-menu>` | `.../components/lustrous-menu` | — | `.items`, `open`, `side`, `align`, `offset`, `align-offset`, `collision-avoidance`, `density`, `surface`, `max-height`, `width`, `min-width`, `.anchor`, `.returnFocus`, `return-focus-on-escape`, `.companionElement`, `initial-focus-target`, `label`, `open-on-hover`, `hover-open-delay`, `hover-close-delay` | `lustrous-select`, `lustrous-toggle`, `lustrous-open-change`, `lustrous-submenu-open-change` | `menu`, `item` |
 | `<lustrous-modal>` | `.../components/lustrous-modal` | — | `open`, `label`, `padding`, `full-screen`, `dialog-role`, `scrim`, `scrim-blur`, `keep-mounted`, `.returnFocus`, `.finalFocus`, `.initialFocus` | `lustrous-open-change-complete`, `lustrous-toggle`, `lustrous-close-request` | `dialog`, `viewport` |

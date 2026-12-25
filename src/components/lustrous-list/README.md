@@ -1,6 +1,6 @@
 # `<lustrous-list>` & `<lustrous-list-item>`
 
-Semantic vertical list (`role="list"` / `role="listitem"` via `ElementInternals`). `<lustrous-list-item>` renders an interactive `<button>`, an `<a>` (`href`), or a non-interactive `<div>` (`static`), with `aria-current="true"` when `selected`.
+Semantic vertical list (`role="list"` / `role="listitem"` via `ElementInternals`). `<lustrous-list-item>` renders an interactive `<button>`, an `<a>` (`href`), or a non-interactive `<div>` (`static`), wraps labels/descriptions by default with opt-in `truncate` on wide viewports, and sets `aria-current="true"` when `selected`.
 
 ```html
 <lustrous-list label="Environments" gap="xs">

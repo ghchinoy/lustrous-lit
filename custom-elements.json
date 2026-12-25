@@ -5353,7 +5353,7 @@
           "type": {
             "text": "array"
           },
-          "default": "[ lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousSrOnly, css` :host { display: inline-flex; vertical-align: middle; } .btn { all: unset; box-sizing: border-box; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: var(--lustrous-space-s); width: 100%; min-width: 0; border-radius: var(--lustrous-radius-m); cursor: pointer; user-select: none; white-space: nowrap; text-decoration: none; transition: border-radius 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease; ${lustrousType(\"body-medium-emphasized\")} } .btn ::slotted(*) { min-width: 0; } .shape-pill { border-radius: var(--lustrous-radius-full); } .variant-primary { --lustrous-text-muted: color-mix(in srgb, var(--lustrous-color-on-primary) 80%, transparent); background-color: var(--lustrous-color-primary); color: var(--lustrous-color-on-primary); } .variant-accent { --lustrous-text-muted: var(--lustrous-button-accent-muted-foreground); background-color: var(--lustrous-button-accent-background); color: var(--lustrous-button-accent-foreground); } .variant-tonal { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: var(--lustrous-surface-control); color: var(--lustrous-color-on-surface); } .variant-outline { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: transparent; border: 1px solid var(--lustrous-color-outline); color: var(--lustrous-color-on-surface); } .variant-bright { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: var(--lustrous-color-surface-bright); color: var(--lustrous-color-on-surface); box-shadow: var(--lustrous-elevation-level1); } .variant-on-surface { background-color: transparent; color: inherit; } .variant-on-surface-variant { background-color: transparent; color: var(--lustrous-color-on-surface-variant); } .variant-translucent { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: color-mix(in srgb, var(--lustrous-color-surface) 65%, transparent); color: var(--lustrous-color-on-surface); backdrop-filter: blur(32px); } .btn.selected { background-color: var(--lustrous-color-accent-container); color: var(--lustrous-color-on-accent-container); } .btn.muted:not(.disabled):not(.aria-disabled) { color: var(--lustrous-text-muted); } .btn:is(.disabled, .aria-disabled) { --lustrous-text-muted: var(--lustrous-color-state-disabled-label); cursor: default; color: var(--lustrous-color-state-disabled-label); box-shadow: none; } .btn.disabled { pointer-events: none; } .btn.aria-disabled:not(:disabled):focus-visible::after { background-color: var(--lustrous-color-state-focus); opacity: 1; } .btn:is(.disabled, .aria-disabled):is(.variant-primary, .variant-accent, .variant-tonal, .variant-bright, .selected) { background-color: var(--lustrous-color-state-disabled); } .btn:is(.disabled, .aria-disabled).variant-outline { border-color: var(--lustrous-color-state-disabled); } @media (forced-colors: active) { .btn::before { content: \"\"; position: absolute; inset: 0; border: 1px solid currentColor; border-radius: inherit; pointer-events: none; } .btn.selected { background-color: Highlight; color: HighlightText; forced-color-adjust: none; } .btn.selected::before { border-color: Highlight; } .btn:is(.disabled, .aria-disabled), .btn:is(.disabled, .aria-disabled).selected { background-color: Canvas; color: GrayText; } .btn:is(.disabled, .aria-disabled)::before { border-color: GrayText; } } `, lustrousChevronStyles, ]",
+          "default": "[ lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousSrOnly, css` :host { display: inline-flex; vertical-align: middle; } .btn { all: unset; box-sizing: border-box; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: var(--lustrous-space-s); width: 100%; min-width: 0; border-radius: var(--lustrous-radius-m); cursor: pointer; user-select: none; white-space: nowrap; text-decoration: none; transition: border-radius 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease; ${lustrousType(\"body-medium-emphasized\")} } .btn ::slotted(*) { min-width: 0; } .shape-pill { border-radius: var(--lustrous-radius-full); } .variant-primary { --lustrous-text-muted: color-mix(in srgb, var(--lustrous-color-on-primary) 80%, transparent); background-color: var(--lustrous-color-primary); color: var(--lustrous-color-on-primary); } .variant-accent { --lustrous-text-muted: var(--lustrous-button-accent-muted-foreground); background-color: var(--lustrous-button-accent-background); color: var(--lustrous-button-accent-foreground); } .variant-tonal { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: var(--lustrous-surface-control); color: var(--lustrous-color-on-surface); } .variant-outline { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: transparent; border: 1px solid var(--lustrous-color-outline); color: var(--lustrous-color-on-surface); } .variant-bright { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: var(--lustrous-color-surface-bright); color: var(--lustrous-color-on-surface); box-shadow: var(--lustrous-elevation-level1); } .variant-on-surface { background-color: transparent; color: inherit; } .variant-on-surface-variant { background-color: transparent; color: var(--lustrous-color-on-surface-variant); } .variant-translucent { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: color-mix(in srgb, var(--lustrous-color-surface) 65%, transparent); color: var(--lustrous-color-on-surface); backdrop-filter: blur(32px); } .btn.selected { background-color: var(--lustrous-color-accent-container); color: var(--lustrous-color-on-accent-container); box-shadow: inset 0 0 0 2px var(--lustrous-color-primary); } .btn.muted:not(.disabled):not(.aria-disabled) { color: var(--lustrous-text-muted); } .btn:is(.disabled, .aria-disabled) { --lustrous-text-muted: var(--lustrous-color-state-disabled-label); cursor: default; color: var(--lustrous-color-state-disabled-label); box-shadow: none; } .btn.disabled { pointer-events: none; } .btn.aria-disabled:not(:disabled):focus-visible::after { background-color: var(--lustrous-color-state-focus); opacity: 1; } .btn:is(.disabled, .aria-disabled):is(.variant-primary, .variant-accent, .variant-tonal, .variant-bright, .selected) { background-color: var(--lustrous-color-state-disabled); } .btn:is(.disabled, .aria-disabled).variant-outline { border-color: var(--lustrous-color-state-disabled); } @media (forced-colors: active) { .btn::before { content: \"\"; position: absolute; inset: 0; border: 1px solid currentColor; border-radius: inherit; pointer-events: none; } .btn.selected { background-color: Highlight; color: HighlightText; forced-color-adjust: none; } .btn.selected::before { border-color: Highlight; } .btn:is(.disabled, .aria-disabled), .btn:is(.disabled, .aria-disabled).selected { background-color: Canvas; color: GrayText; } .btn:is(.disabled, .aria-disabled)::before { border-color: GrayText; } } `, lustrousChevronStyles, ]",
           "description": "Shared styles for button-like elements (`lustrous-button`, `lustrous-icon-button`, togglable buttons)."
         },
         {
@@ -5570,6 +5570,17 @@
                 }
               },
               "description": "Extra shadow-local IDs for the inner control's `aria-describedby` (merged with `aria-description`)."
+            },
+            {
+              "kind": "method",
+              "name": "renderExtraDescriptions",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "TemplateResult | typeof nothing"
+                }
+              },
+              "description": "Optional shadow-local `sr-only` description elements rendered outside the inner button/link."
             },
             {
               "kind": "method",
@@ -6085,6 +6096,21 @@
                 }
               },
               "description": "Extra shadow-local IDs for the inner control's `aria-describedby` (merged with `aria-description`).",
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "renderExtraDescriptions",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "TemplateResult | typeof nothing"
+                }
+              },
+              "description": "Optional shadow-local `sr-only` description elements rendered outside the inner button/link.",
               "inheritedFrom": {
                 "name": "LustrousButtonBase",
                 "module": "src/components/lustrous-button/button-base.ts"
@@ -15872,6 +15898,16 @@
               "reflects": true
             },
             {
+              "kind": "field",
+              "name": "badgeLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "Accessible description exposed via `aria-describedby` when `badge` is set (defaults to `getLustrousLabels().unreadNotification`).",
+              "attribute": "badge-label"
+            },
+            {
               "kind": "method",
               "name": "stateClasses",
               "privacy": "protected",
@@ -15879,6 +15915,36 @@
                 "type": {
                   "text": "string"
                 }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "buttonAriaDescribedBy",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "description": "Extra shadow-local IDs for the inner control's `aria-describedby` (merged with `aria-description`).",
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "renderExtraDescriptions",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "TemplateResult | typeof nothing"
+                }
+              },
+              "description": "Optional shadow-local `sr-only` description elements rendered outside the inner button/link.",
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
               }
             },
             {
@@ -16162,21 +16228,6 @@
             },
             {
               "kind": "method",
-              "name": "buttonAriaDescribedBy",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "string | undefined"
-                }
-              },
-              "description": "Extra shadow-local IDs for the inner control's `aria-describedby` (merged with `aria-description`).",
-              "inheritedFrom": {
-                "name": "LustrousButtonBase",
-                "module": "src/components/lustrous-button/button-base.ts"
-              }
-            },
-            {
-              "kind": "method",
               "name": "renderControl",
               "privacy": "protected",
               "return": {
@@ -16261,6 +16312,15 @@
               },
               "default": "false",
               "fieldName": "badge"
+            },
+            {
+              "name": "badge-label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "Accessible description exposed via `aria-describedby` when `badge` is set (defaults to `getLustrousLabels().unreadNotification`).",
+              "fieldName": "badgeLabel"
             },
             {
               "name": "disabled",
@@ -18583,6 +18643,15 @@
               }
             },
             {
+              "kind": "field",
+              "name": "keepingBodyMounted",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
               "kind": "method",
               "name": "show",
               "return": {
@@ -18603,6 +18672,24 @@
             {
               "kind": "method",
               "name": "onDialogToggle",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "CustomEvent<{ open: boolean }>"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "onDialogOpenChangeComplete",
               "privacy": "private",
               "return": {
                 "type": {
@@ -22449,6 +22536,17 @@
             },
             {
               "kind": "field",
+              "name": "truncate",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Opts into single-line ellipsis truncation on wide viewports (always wraps on mobile viewports).",
+              "attribute": "truncate",
+              "reflects": true
+            },
+            {
+              "kind": "field",
               "name": "hasEnd",
               "type": {
                 "text": "boolean"
@@ -22548,6 +22646,15 @@
                 "text": "string | undefined"
               },
               "fieldName": "rel"
+            },
+            {
+              "name": "truncate",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Opts into single-line ellipsis truncation on wide viewports (always wraps on mobile viewports).",
+              "fieldName": "truncate"
             }
           ],
           "superclass": {
@@ -28000,7 +28107,7 @@
                 {
                   "name": "p",
                   "type": {
-                    "text": "{\n    x: number;\n    y: number;\n    side: \"top\" | \"bottom\" | \"left\" | \"right\";\n    anchor: DOMRect;\n    rtl: boolean;\n  }"
+                    "text": "{\n    x: number;\n    y: number;\n    side: \"top\" | \"bottom\" | \"left\" | \"right\";\n    anchor: DOMRect;\n    rtl: boolean;\n    width: number;\n    height: number;\n  }"
                   }
                 }
               ]
@@ -42144,6 +42251,21 @@
             },
             {
               "kind": "method",
+              "name": "renderExtraDescriptions",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "TemplateResult | typeof nothing"
+                }
+              },
+              "description": "Optional shadow-local `sr-only` description elements rendered outside the inner button/link.",
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "renderControl",
               "privacy": "protected",
               "return": {
@@ -54005,6 +54127,26 @@
             },
             {
               "kind": "method",
+              "name": "syncAriaCurrent",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "resolvedMarkerLabel",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "string"
+                }
+              }
+            },
+            {
+              "kind": "method",
               "name": "onSlotChange",
               "privacy": "private",
               "parameters": [
@@ -54584,6 +54726,21 @@
             },
             {
               "kind": "method",
+              "name": "renderExtraDescriptions",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "TemplateResult | typeof nothing"
+                }
+              },
+              "description": "Optional shadow-local `sr-only` description elements rendered outside the inner button/link.",
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "renderControl",
               "privacy": "protected",
               "return": {
@@ -55092,6 +55249,50 @@
             },
             {
               "kind": "field",
+              "name": "badgeLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "Accessible description exposed via `aria-describedby` when `badge` is set (defaults to `getLustrousLabels().unreadNotification`).",
+              "attribute": "badge-label",
+              "inheritedFrom": {
+                "name": "LustrousIconButton",
+                "module": "src/components/lustrous-icon-button/lustrous-icon-button.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "buttonAriaDescribedBy",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "description": "Extra shadow-local IDs for the inner control's `aria-describedby` (merged with `aria-description`).",
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "renderExtraDescriptions",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "TemplateResult | typeof nothing"
+                }
+              },
+              "description": "Optional shadow-local `sr-only` description elements rendered outside the inner button/link.",
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "formAssociated",
               "type": {
                 "text": "boolean"
@@ -55335,21 +55536,6 @@
             },
             {
               "kind": "method",
-              "name": "buttonAriaDescribedBy",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "string | undefined"
-                }
-              },
-              "description": "Extra shadow-local IDs for the inner control's `aria-describedby` (merged with `aria-description`).",
-              "inheritedFrom": {
-                "name": "LustrousButtonBase",
-                "module": "src/components/lustrous-button/button-base.ts"
-              }
-            },
-            {
-              "kind": "method",
               "name": "renderControl",
               "privacy": "protected",
               "return": {
@@ -55481,6 +55667,19 @@
               },
               "default": "false",
               "fieldName": "badge",
+              "inheritedFrom": {
+                "name": "LustrousIconButton",
+                "module": "src/components/lustrous-icon-button/lustrous-icon-button.ts"
+              }
+            },
+            {
+              "name": "badge-label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "Accessible description exposed via `aria-describedby` when `badge` is set (defaults to `getLustrousLabels().unreadNotification`).",
+              "fieldName": "badgeLabel",
               "inheritedFrom": {
                 "name": "LustrousIconButton",
                 "module": "src/components/lustrous-icon-button/lustrous-icon-button.ts"

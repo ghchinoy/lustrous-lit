@@ -1,5 +1,6 @@
-import { css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { getLustrousLabels } from "../../theme/labels.js";
 import "../lustrous-badge-indicator/lustrous-badge-indicator.js";
 import { LustrousButtonBase, lustrousButtonStyles, type LustrousButtonSize, type LustrousButtonVariant } from "../lustrous-button/button-base.js";
 import { renderChevron, type LustrousChevronDirection } from "../lustrous-chevron-icon/lustrous-chevron-icon.js";
@@ -76,9 +77,21 @@ export class LustrousIconButton extends LustrousButtonBase {
   @property({ type: Boolean, reflect: true, attribute: "icon-filled" }) iconFilled = false;
   @property({ type: Boolean, reflect: true }) muted = false;
   @property({ type: Boolean, reflect: true }) badge = false;
+  /** Accessible description exposed via `aria-describedby` when `badge` is set (defaults to `getLustrousLabels().unreadNotification`). */
+  @property({ attribute: "badge-label" }) badgeLabel = "";
 
   protected stateClasses(): string {
     return "";
+  }
+
+  protected override buttonAriaDescribedBy(): string | undefined {
+    return this.badge ? "badge-desc" : undefined;
+  }
+
+  protected override renderExtraDescriptions(): TemplateResult | typeof nothing {
+    if (!this.badge) return nothing;
+    const text = this.badgeLabel.trim() || getLustrousLabels().unreadNotification;
+    return html`<span id="badge-desc" class="sr-only">${text}</span>`;
   }
 
   override firstUpdated(changed: PropertyValues): void {

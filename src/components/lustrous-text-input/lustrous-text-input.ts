@@ -3,6 +3,7 @@ import { customElement, property, query, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
 import { FORM_ARIA_OBSERVED_ATTRIBUTES, FormAriaController, formAriaStyles } from "../../internal/form-aria.js";
+import { formFieldChromeStyles } from "../../internal/form-field-chrome.js";
 import { observeResize } from "../../internal/resize-observer.js";
 import { attrRules } from "../../internal/style-gen.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
@@ -80,6 +81,7 @@ export class LustrousTextInput extends LustrousElement {
   static override styles = [
     lustrousBase,
     formAriaStyles,
+    formFieldChromeStyles,
     css`
       :host {
         display: block;
@@ -93,36 +95,6 @@ export class LustrousTextInput extends LustrousElement {
         flex-direction: column;
         gap: var(--lustrous-space-xs);
         width: 100%;
-      }
-
-      .header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--lustrous-space-s);
-        color: var(--lustrous-color-on-surface-variant);
-        ${lustrousType("body-small")}
-      }
-      label {
-        flex-grow: 1;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        color: var(--lustrous-color-on-surface);
-        ${lustrousType("body-small-emphasized")}
-      }
-      .disabled label,
-      .disabled .caption {
-        color: var(--lustrous-color-state-disabled-label);
-      }
-      .required {
-        margin-inline-start: var(--lustrous-space-xs);
-        color: var(--lustrous-color-error);
-      }
-      .caption {
-        text-align: end;
-        white-space: nowrap;
       }
 
       .field {
@@ -272,35 +244,6 @@ export class LustrousTextInput extends LustrousElement {
       .disabled .control::placeholder {
         cursor: not-allowed;
         color: var(--lustrous-color-state-disabled-label);
-      }
-
-      .supporting {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--lustrous-space-s);
-        color: var(--lustrous-color-on-surface-variant);
-        ${lustrousType("body-small")}
-      }
-      .message {
-        flex-grow: 1;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .message.is-error {
-        color: var(--lustrous-color-error);
-      }
-      .counter {
-        flex-shrink: 0;
-        margin-inline-start: auto;
-        text-align: end;
-        white-space: nowrap;
-        font-variant-numeric: tabular-nums;
-      }
-      .counter.over {
-        color: var(--lustrous-color-error);
       }
 
       @media (forced-colors: active) {

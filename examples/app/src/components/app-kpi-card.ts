@@ -1,7 +1,7 @@
 import { css, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { renderIcon, type LustrousIconName } from "@ghchinoy/lustrous-lit/components/lustrous-icon";
-import { LustrousElement, lustrousBase, lustrousType } from "@ghchinoy/lustrous-lit/theme";
+import { LustrousElement, lustrousBase, lustrousTextWrap, lustrousType } from "@ghchinoy/lustrous-lit/theme";
 
 export type AppKpiTrend = "up" | "down" | "flat";
 export type AppKpiTone = "positive" | "warning" | "error" | "neutral";
@@ -40,15 +40,13 @@ export class AppKpiCard extends LustrousElement {
       }
       .top {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: space-between;
         gap: var(--lustrous-space-s);
       }
       .label {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        flex: 1 1 auto;
+        ${lustrousTextWrap}
         color: var(--lustrous-color-on-surface-variant);
         ${lustrousType("body-small-emphasized")}
       }

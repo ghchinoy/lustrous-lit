@@ -182,6 +182,7 @@ describe("component anchor href sanitization", () => {
 
   it("sanitizes item.href in <lustrous-menu> link items", async () => {
     const el = await fixture<LustrousMenu>(`<lustrous-menu><button slot="trigger">Menu</button></lustrous-menu>`);
+    el.open = true;
     for (const url of unsafeUrls) {
       el.items = [{ type: "link", label: "Untrusted", href: url }];
       await el.updateComplete;
@@ -378,6 +379,7 @@ describe("component anchor blank-target rel hardening", () => {
 
   it("normalizes _blank target variants in <lustrous-menu> link items", async () => {
     const el = await fixture<LustrousMenu>(`<lustrous-menu><button slot="trigger">Menu</button></lustrous-menu>`);
+    el.open = true;
     for (const target of blankVariants) {
       el.items = [{ type: "link", label: "External", href: "https://example.com", target }];
       await el.updateComplete;

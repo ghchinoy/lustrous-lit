@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { css, fixture } from "../../test/fixture.js";
+import { css, fixture, setViewport } from "../../test/fixture.js";
 import "./lustrous-list.js";
 import type { LustrousList, LustrousListItem } from "./lustrous-list.js";
 
@@ -40,5 +40,24 @@ describe("lustrous-list", () => {
     off.addEventListener("click", onClick);
     row(off).click();
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("wraps labels and descriptions by default and supports opt-in truncate on wide viewports", async () => {
+    try {
+      await setViewport(1200, 800);
+      const el = await fixture<LustrousListItem>(
+        `<lustrous-list-item label="A very long environment name" description="Detailed description"></lustrous-list-item>`,
+      );
+      const labelEl = el.shadowRoot!.querySelector<HTMLElement>(".label")!;
+      expect(css(labelEl, "white-space")).toBe("normal");
+      el.truncate = true;
+      await el.updateComplete;
+      expect(css(labelEl, "white-space")).toBe("nowrap");
+
+      await setViewport(320, 568);
+      await expect.poll(() => css(labelEl, "white-space")).toBe("normal");
+    } finally {
+      await setViewport(1200, 800);
+    }
   });
 });

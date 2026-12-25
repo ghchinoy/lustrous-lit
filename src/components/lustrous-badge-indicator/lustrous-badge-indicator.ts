@@ -31,6 +31,7 @@ export class LustrousBadgeIndicator extends LustrousElement {
       }
       @media (forced-colors: active) {
         .dot {
+          border: 1px solid Canvas;
           background-color: Highlight;
           forced-color-adjust: none;
         }

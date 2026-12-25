@@ -68,14 +68,19 @@ export class LustrousLink extends LustrousElement {
         text-decoration-line: underline;
       }
       :host([underline="hover"]) .link {
-        text-decoration-line: none;
+        text-decoration-line: underline;
+        text-decoration-style: dotted;
       }
       :host([underline="hover"]) .link:hover:not(.disabled),
       :host([underline="hover"]) .link:focus-visible {
         text-decoration-line: underline;
+        text-decoration-style: solid;
       }
       :host([underline="none"]) .link {
         text-decoration-line: none;
+      }
+      :host([underline="none"]) .link:focus-visible {
+        text-decoration-line: underline;
       }
 
       :host([disabled]) .link,

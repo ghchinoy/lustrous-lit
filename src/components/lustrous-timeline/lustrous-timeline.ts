@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
+import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase } from "../../theme/theme.js";
 import type { LustrousTextVariant } from "../../theme/tokens.js";
@@ -92,6 +93,11 @@ export class LustrousTimelineItem extends LustrousElement {
         min-width: 24px;
       }
       .dot {
+        box-sizing: border-box;
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         flex-shrink: 0;
         width: 16px;
         height: 16px;
@@ -99,17 +105,31 @@ export class LustrousTimelineItem extends LustrousElement {
         border: 1.5px solid var(--lustrous-color-on-surface);
         border-radius: 50%;
       }
+      .dot svg {
+        display: block;
+        width: 10px;
+        height: 10px;
+      }
       :host([status="past"]) .dot {
         border-color: transparent;
         background-color: var(--lustrous-color-tertiary);
+        color: var(--lustrous-color-on-tertiary);
       }
       :host([status="active"]) .dot {
-        border-color: transparent;
+        border: 2px solid var(--lustrous-color-primary);
+        background-color: var(--lustrous-color-surface);
+      }
+      :host([status="active"]) .dot::after {
+        content: "";
+        display: block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
         background-color: var(--lustrous-color-primary);
       }
       :host([status="future"]) .dot {
-        border-color: transparent;
-        background-color: var(--lustrous-color-outline);
+        border: 2px solid var(--lustrous-color-outline);
+        background-color: var(--lustrous-color-surface);
       }
       .icon {
         display: flex;
@@ -151,14 +171,24 @@ export class LustrousTimelineItem extends LustrousElement {
         .dot {
           border-color: CanvasText;
         }
-        :host(:is([status="past"], [status="future"])) .dot {
+        :host([status="past"]) .dot {
           forced-color-adjust: none;
           border-color: CanvasText;
           background-color: CanvasText;
+          color: Canvas;
+        }
+        :host([status="future"]) .dot {
+          forced-color-adjust: none;
+          border-color: CanvasText;
+          background-color: Canvas;
         }
         :host([status="active"]) .dot {
           forced-color-adjust: none;
           border-color: Highlight;
+          background-color: Canvas;
+        }
+        :host([status="active"]) .dot::after {
+          forced-color-adjust: none;
           background-color: Highlight;
         }
         .connector {
@@ -197,6 +227,7 @@ export class LustrousTimelineItem extends LustrousElement {
   override connectedCallback(): void {
     super.connectedCallback();
     if (this.internals) this.internals.role = "listitem";
+    this.syncAriaCurrent();
     if (typeof this.querySelector === "function") {
       this.hasMarkerSlot = !!this.querySelector(":scope > [slot=marker]");
       this.hasHeadingSlot = !!this.querySelector(":scope > [slot=heading]");
@@ -205,6 +236,35 @@ export class LustrousTimelineItem extends LustrousElement {
     if (this.childNodes) {
       this.hasBody = [...this.childNodes].some(isBodyNode);
     }
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    if (changed.has("status")) {
+      this.syncAriaCurrent();
+    }
+  }
+
+  private syncAriaCurrent(): void {
+    const isActive = this.status === "active";
+    if (this.internals) {
+      this.internals.ariaCurrent = isActive ? "step" : null;
+    }
+    if (isActive) {
+      if (!this.hasAttribute("aria-current")) this.setAttribute("aria-current", "step");
+    } else if (this.getAttribute("aria-current") === "step") {
+      this.removeAttribute("aria-current");
+    }
+  }
+
+  private resolvedMarkerLabel(): string {
+    const explicit = this.markerLabel.trim();
+    if (explicit) return explicit;
+    if (this.status === "default") return "";
+    const labels = getLustrousLabels();
+    if (this.status === "past") return labels.completed;
+    if (this.status === "active") return labels.currentStep;
+    return labels.upcoming;
   }
 
   private onSlotChange(e: Event) {
@@ -217,10 +277,33 @@ export class LustrousTimelineItem extends LustrousElement {
   }
 
   private renderMarker() {
+    const label = this.status !== "default" ? this.resolvedMarkerLabel() : "";
+    const iconLabel = this.markerLabel.trim() || label;
     if (!this.hasMarkerSlot && this.icon) {
-      return html`<span part="marker" class="icon">${renderIcon(this.icon, "s")}</span>`;
+      const named = !!iconLabel;
+      return html`<span
+        part="marker"
+        class="icon"
+        role=${named ? "img" : nothing}
+        aria-label=${named ? iconLabel : nothing}
+        aria-hidden=${named ? nothing : "true"}
+        >${renderIcon(this.icon, "s")}</span
+      >`;
     }
-    const named = this.status !== "default" && !!this.markerLabel;
+    const named = !!label;
+    const pastCheck =
+      this.status === "past"
+        ? html`<svg viewBox="0 0 12 12" aria-hidden="true">
+            <path
+              d="M2.5 6.2 5 8.7 9.5 3.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>`
+        : nothing;
     return html`<span part="marker" class="icon" ?hidden=${!this.hasMarkerSlot}
         ><slot name="marker" @slotchange=${this.onSlotChange}></slot></span
       >${this.hasMarkerSlot
@@ -229,9 +312,10 @@ export class LustrousTimelineItem extends LustrousElement {
             part="marker"
             class="dot"
             role=${named ? "img" : nothing}
-            aria-label=${named ? this.markerLabel : nothing}
+            aria-label=${named ? label : nothing}
             aria-hidden=${named ? nothing : "true"}
-          ></span>`}`;
+            >${pastCheck}</span
+          >`}`;
   }
 
   protected override render() {

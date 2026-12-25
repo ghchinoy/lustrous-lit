@@ -1,7 +1,7 @@
 import { css, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
-import { lustrousBase, lustrousType } from "../../theme/theme.js";
+import { lustrousBase, lustrousTextWrap, lustrousType } from "../../theme/theme.js";
 import { renderIcon, type LustrousIconName } from "../../icons/runtime.js";
 
 export type LustrousBadgeTone =
@@ -36,6 +36,7 @@ export class LustrousBadge extends LustrousElement {
     css`
       :host {
         display: inline-flex;
+        max-width: 100%;
       }
       .pill {
         box-sizing: border-box;
@@ -43,10 +44,12 @@ export class LustrousBadge extends LustrousElement {
         align-items: center;
         justify-content: center;
         gap: var(--lustrous-space-xs);
-        height: 24px;
-        padding: 0 var(--lustrous-space-s);
+        min-height: 24px;
+        max-width: 100%;
+        padding: 2px var(--lustrous-space-s);
         border-radius: var(--lustrous-radius-full);
-        white-space: nowrap;
+        text-align: center;
+        ${lustrousTextWrap}
         ${lustrousType("body-small-emphasized")}
       }
       .tone-default {
@@ -69,13 +72,12 @@ export class LustrousBadge extends LustrousElement {
         font-weight: 700;
         font-variation-settings: "wdth" 100, "slnt" 0, "ROND" 0, "wght" 700;
         letter-spacing: 0.03em;
-        line-height: 1;
+        line-height: 1.25;
         text-transform: uppercase;
       }
       .compact-label {
-        display: block;
-        text-box-trim: trim-both;
-        text-box-edge: cap alphabetic;
+        display: inline;
+        ${lustrousTextWrap}
       }
       .tone-accent {
         background: var(--lustrous-color-accent-container);

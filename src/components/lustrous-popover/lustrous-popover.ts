@@ -373,10 +373,12 @@ export class LustrousPopover extends LustrousElement {
   }
 
   private get blocked(): boolean {
+    const hasLightDomContent =
+      this.hasContentSlot || (typeof this.querySelector === "function" && !!this.querySelector('[slot="content"]'));
     const empty =
       !this.heading.trim() &&
       !this.content.trim() &&
-      !this.hasContentSlot &&
+      !hasLightDomContent &&
       !this.primaryAction &&
       !this.secondaryAction;
     return this.disabled || empty;
@@ -785,24 +787,26 @@ export class LustrousPopover extends LustrousElement {
     side: "top" | "bottom" | "left" | "right";
     anchor: DOMRect;
     rtl: boolean;
+    width: number;
+    height: number;
   }): void {
     const panel = this.panel;
-    panel.dataset.side = p.side;
+    if (panel.dataset.side !== p.side) panel.dataset.side = p.side;
     if (!this.arrow) {
-      delete panel.dataset.corner;
+      if (panel.dataset.corner !== undefined) delete panel.dataset.corner;
       panel.style.removeProperty("--_lustrous-arrow");
       return;
     }
-    const w = panel.offsetWidth;
-    const h = panel.offsetHeight;
+    const w = p.width;
+    const h = p.height;
     if (this.align === "center") {
-      delete panel.dataset.corner;
-      if (p.side === "top" || p.side === "bottom") {
-        const x = p.anchor.left + p.anchor.width / 2 - p.x - 13;
-        panel.style.setProperty("--_lustrous-arrow", `${Math.round(Math.min(Math.max(x, 20), w - 46))}px`);
-      } else {
-        const y = p.anchor.top + p.anchor.height / 2 - p.y - 10.5;
-        panel.style.setProperty("--_lustrous-arrow", `${Math.round(Math.min(Math.max(y, 20), h - 41))}px`);
+      if (panel.dataset.corner !== undefined) delete panel.dataset.corner;
+      const nextArrow =
+        p.side === "top" || p.side === "bottom"
+          ? `${Math.round(Math.min(Math.max(p.anchor.left + p.anchor.width / 2 - p.x - 13, 20), w - 46))}px`
+          : `${Math.round(Math.min(Math.max(p.anchor.top + p.anchor.height / 2 - p.y - 10.5, 20), h - 41))}px`;
+      if (panel.style.getPropertyValue("--_lustrous-arrow") !== nextArrow) {
+        panel.style.setProperty("--_lustrous-arrow", nextArrow);
       }
       return;
     }
@@ -811,7 +815,8 @@ export class LustrousPopover extends LustrousElement {
     const atStart = this.align === "start";
     if (p.side === "top" || p.side === "bottom") {
       const left = atStart === startIsLeft;
-      panel.dataset.corner = `${p.side === "bottom" ? "top" : "bottom"}-${left ? "left" : "right"}`;
+      const corner = `${p.side === "bottom" ? "top" : "bottom"}-${left ? "left" : "right"}`;
+      if (panel.dataset.corner !== corner) panel.dataset.corner = corner;
     } else {
       panel.dataset.corner = `${atStart ? "top" : "bottom"}-${p.side === "right" ? "left" : "right"}`;
     }
@@ -1056,7 +1061,7 @@ export class LustrousPopover extends LustrousElement {
         @pointerenter=${this.onPanelEnter}
         @pointerleave=${this.onPanelLeave}
       >
-        ${this.isMobileDrawer
+        ${this.isMobileDrawer || !this.open
           ? nothing
           : html`${this.renderArrow()}<div
               class="scroll"

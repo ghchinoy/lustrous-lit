@@ -93,4 +93,17 @@ describe("lustrous-keyboard-shortcuts-modal", () => {
       await setViewport(1200, 800);
     }
   });
+
+  it("defers rendering shortcut sections and <lustrous-kbd> elements while closed", async () => {
+    const el = await fixture<LustrousKeyboardShortcutsModal>(
+      `<lustrous-keyboard-shortcuts-modal heading="Shortcuts"></lustrous-keyboard-shortcuts-modal>`,
+    );
+    el.sections = [{ title: "General", rows: [{ description: "Search", keys: ["⌘", "K"] }] }];
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelectorAll("lustrous-kbd")).toHaveLength(0);
+
+    el.open = true;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelectorAll("lustrous-kbd")).toHaveLength(1);
+  });
 });

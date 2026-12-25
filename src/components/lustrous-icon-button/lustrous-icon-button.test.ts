@@ -63,4 +63,22 @@ describe("lustrous-icon-button", () => {
     expect(css(btn, "width")).toBe("56px");
     expect(css(btn, "height")).toBe("56px");
   });
+
+  it("exposes unread badge description via aria-describedby with customizable badge-label", async () => {
+    const el = await fixture<LustrousIconButton>(
+      `<lustrous-icon-button icon="bolt" aria-label="Notifications" badge></lustrous-icon-button>`,
+    );
+    const btn = el.shadowRoot!.querySelector<HTMLButtonElement>("[part=button]")!;
+    expect(btn.getAttribute("aria-describedby")).toBe("badge-desc");
+    expect(el.shadowRoot!.getElementById("badge-desc")?.textContent).toBe("Unread notification");
+
+    el.badgeLabel = "3 unread alerts";
+    await el.updateComplete;
+    expect(el.shadowRoot!.getElementById("badge-desc")?.textContent).toBe("3 unread alerts");
+
+    el.badge = false;
+    await el.updateComplete;
+    expect(btn.hasAttribute("aria-describedby")).toBe(false);
+    expect(el.shadowRoot!.getElementById("badge-desc")).toBeNull();
+  });
 });
