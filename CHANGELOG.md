@@ -8,6 +8,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-24
+
+_Visual & accessibility polish release: recalibrates elevated-surface semantic tokens to WCAG 2.2 AA (≥ 4.5:1), adds non-color cues for selected states, progress tracks, links, and timeline milestones, enables wrap-by-default reflow at 320px / 200% zoom, and optimizes floating positioning and closed-overlay rendering._
+
+### Added
+
+- **Shared `lustrousTextWrap` primitive (`src/theme/theme.ts`) & `formFieldChromeStyles` (`src/internal/form-field-chrome.ts`):** Exported `lustrousTextWrap` from `@ghchinoy/lustrous-lit/theme` for wrap-by-default text reflow (`overflow-wrap: anywhere; min-width: 0; white-space: normal`) and unified label/supporting/error chrome across `<lustrous-text-input>`, `<lustrous-text-area>`, and `<lustrous-select>`.
+- **Opt-in `<lustrous-list-item truncate>`:** Added reflected `truncate` attribute for single-line ellipsis on wide viewports that automatically falls back to multi-line wrapping on mobile viewports (`<= 768px`).
+- **Spoken keyboard shortcut helpers (`src/theme/shortcuts.ts`):** Exported `getSpokenShortcutKey()` and `getSpokenShortcutLabel()` mapping macOS/arrow keycap glyphs (`⌃`, `⌥`, `⇧`, `⌘`, `←`, `→`, `↑`, `↓`, `⏎`, `⌫`, `⎋`) to spoken names, and wired `sr-only` spoken output into `<lustrous-kbd>` while keeping visual glyphs `aria-hidden="true"`.
+- **Accessible status & badge defaults (`src/theme/labels.ts`, `<lustrous-timeline-item>`, `<lustrous-icon-button>`):** Added localized `completed`, `currentStep`, `upcoming`, and `unreadNotification` keys to `LustrousLabels`, added `badge-label` with `aria-describedby` unread announcements on `<lustrous-icon-button>` and `<lustrous-togglable-icon-button>`, and added default status labels plus `aria-current="step"` on active `<lustrous-timeline-item>` rows.
+- **Internal performance registries (`src/internal/prose-scope.ts`, `src/internal/modal-registry.ts`, `src/internal/resize-observer.ts`):** Extracted decoupled prose-scope reconnection, O(1) open-modal tracking, and a pooled module-level `ResizeObserver` helper.
+
+### Changed
+
+- **WCAG 2.2 AA elevated-surface token recalibration (`src/theme/tokens.ts`, `<lustrous-box>`):** Recalibrated `lightColors` (`tertiary: #0d6861`, `positive: #046a4d`, `warning: #92400e`) and `darkColors` (`accent: #73b3fd`, `error: #fb8c8c`, `on-surface-variant: #a0afc4`) plus `user-bubble` `--lustrous-text-muted` so every foreground/elevated-surface pair (`surface-container-high`, `surface-container-highest`, `user-bubble`) meets ≥ 4.5:1 contrast across both themes, enforced by expanded automated contrast tests in `src/theme/theme.test.ts`.
+- **Non-color state cues & contrast boundaries (WCAG 2.2 SC 1.4.1 / 1.4.3 / 1.4.11):** Added 2px primary inset borders on selected toggle buttons (`button-base.ts`) and `<lustrous-pressable selected>`, a 1px high-contrast outline on `<lustrous-progress-bar>` tracks, resting dotted underlines on `<lustrous-link underline="hover">`, a ≥ 4.65:1 foreground floor on `<lustrous-text shimmer>`, forced-colors contrast border on `<lustrous-badge-indicator>`, and three visually distinct `<lustrous-timeline-item>` marker shapes (filled checkmark for `past`, ringed dot for `active`, hollow outline for `future`) across light, dark, and `forced-colors` themes.
+- **Wrap-by-default reflow (WCAG 2.2 SC 1.4.4 / 1.4.10):** Removed hardcoded single-line truncation and fixed heights across `<lustrous-list-item>`, `<lustrous-code-block>` headers, `<lustrous-badge>` default/compact pills, `<lustrous-text-input>`, `<lustrous-text-area>`, and `<lustrous-select>`, and made `<lustrous-elicitation>` an inline-size container that collapses both `binary` and `multiple` grids to single-column row cards on narrow widths.
+- **Performance (floating positioning): shared rAF read-before-write scheduler (`src/internal/floating.ts`):** Batched active `autoPosition()` updates into one frame-aligned read-then-write pass with `composedContains()` Shadow DOM ancestor scroll filtering, cached natural sizes, diffed style writes, measured dimensions passed to `onPlaced` (eliminating layout reads in `<lustrous-popover>`), and guarded `--_lustrous-select-min-width` writes in `<lustrous-select>`.
+- **Performance (overlays): open-gated body rendering:** Deferred rendering hidden body subtrees while closed across `<lustrous-select>`, `<lustrous-menu>` (root, desktop submenus, and item tooltip), `<lustrous-popover>`, and `<lustrous-keyboard-shortcuts-modal>` (retaining modal body until `lustrous-open-change-complete`), preserving ARIA shells and exit transitions while cutting closed-state SSR HTML and DOM node counts.
+- **Performance (controllers & inputs):** Deferred `LustrousScrollFocusController` measurements to `requestAnimationFrame` with `active` gating and dirty-checked observers; replaced `<lustrous-side-panel>` Escape DOM scans with O(1) `hasOpenModal()`; replaced `<lustrous-menu>` full-document Tab scans with an incremental flat-tree walker; microtask-batched `<lustrous-radio-group>` syncs; pooled `ResizeObserver` instances and rAF-coalesced scroll scrims in `<lustrous-text-input>` / `<lustrous-text-area>`; and decoupled subpath component imports from `lustrous-prose-text` / `lustrous-popover`.
+- **Meridian Studio reference app (`examples/app`):** Split routes and shortcuts modal via cached dynamic `import()` and registered only the 42 used built-in icons (reducing entry chunk from `769 kB` → `329 kB` raw, `169 kB` → `71 kB` gzip); unified required-field validation and responsive wrapping on `#settings`; fixed AA theme preset contrast on `#theming`; wrapped KPI and service cards for 320px / 200% zoom; and upgraded `#services` topology diagrams to `6.35:1` connectors with non-color AZ status labels and an `aria-describedby` summary.
+
+### Fixed
+
+- **Interactive widget ARIA semantics (WCAG 2.2 SC 4.1.2):** Scoped `<lustrous-tabs>` `aria-controls` to active tabs with matching slotted panels, blocked disabled tab selection while preserving a roving tab stop, and replaced fixed heights with `min-height`; added `aria-expanded` / `aria-pressed` support on `<lustrous-pressable>`; switched `<lustrous-segmented-control>` to `role="group"` with native `<button>` + `aria-pressed`; appended `meta` to `<lustrous-sidebar-item>` descriptions; un-nested `<lustrous-banner clickable>` headings/descriptions from its stretched overlay button (`position: absolute` preserved above `.state-layer.state-layer`); forwarded host `aria-label` on `<lustrous-modal>`; and omitted `aria-expanded` on non-interactive `<lustrous-popover>` triggers.
+
+### Security
+
+- **BiDi linear-time prefix run-end precomputation (`src/internal/bidi.ts`):** Eliminated O(N²) worst-case scanning on repeated technical prefix characters via an O(N) `nextNonPrefix` `Int32Array` lookup table.
+
 ## [0.5.0] - 2026-12-23
 
 _Accessibility-driven default updates: `<lustrous-video-lightbox>` now defaults `autoplay` to `false` (WCAG 2.2 SC 1.4.2) and `<lustrous-snackbar>` notifications with an `action` now default to persistent (`duration: 0`, `dismissible: true`; WCAG 2.2 SC 2.2.1)._
@@ -193,7 +223,8 @@ _Initial release._
 - **Icons & Scoped Keyboard Shortcuts:** `<lustrous-icon>`, `<lustrous-chevron-icon>`, `renderIcon()`, `registerLustrousIcons()` with 137 core 24×24 stroke icons, plus `<lustrous-kbd>`, `<lustrous-keyboard-shortcuts-modal>`, `ShortcutManager`, and shortcut reactive controllers.
 - **Reference App, Agent Skill & Verification Suite:** **Meridian Studio** (`examples/app`), `.agents/skills/lustrous-lit/SKILL.md`, `custom-elements.json`, Storybook 10 docs, `@lit-labs/ssr` render + hydration checks, Vitest cross-browser unit suites (`chromium`, `firefox`, `webkit`), Playwright visual baselines (`light`, `dark`, `forced-colors`), and `axe-core` WCAG 2.1 AA audits.
 
-[Unreleased]: https://github.com/ghchinoy/lustrous-lit/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/ghchinoy/lustrous-lit/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.3.1...v0.4.0
