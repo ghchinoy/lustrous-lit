@@ -132,23 +132,27 @@ describe("floating positioning", () => {
       expect(lastWidth).toBe(160);
       expect(lastHeight).toBe(120);
 
+      // Let initial ResizeObserver delivery settle before measuring scroll-triggered placements
+      await new Promise((r) => setTimeout(r, 50));
+      const baseline = placedCount;
+
       // Unrelated sibling scroll should not schedule placement
       sibling.dispatchEvent(new Event("scroll"));
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      expect(placedCount).toBe(1);
+      expect(placedCount).toBe(baseline);
 
       // Multiple ancestor scrolls in one frame should coalesce into a single placement pass
       ancestor.dispatchEvent(new Event("scroll"));
       ancestor.dispatchEvent(new Event("scroll"));
       ancestor.dispatchEvent(new Event("scroll"));
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      expect(placedCount).toBe(2);
+      expect(placedCount).toBe(baseline + 1);
 
       // Cleanup cancels pending frame callbacks
       ancestor.dispatchEvent(new Event("scroll"));
       cleanup();
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      expect(placedCount).toBe(2);
+      expect(placedCount).toBe(baseline + 1);
     } finally {
       ancestor.remove();
       sibling.remove();

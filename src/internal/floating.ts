@@ -375,12 +375,7 @@ export function autoPosition(
     }
   }
 
-  let roInitialized = false;
   const ro = new ResizeObserver((entries) => {
-    if (!roInitialized) {
-      roInitialized = true;
-      return;
-    }
     for (const entry of entries) {
       if (entry.target === floating) {
         inst.sizeDirty = true;
