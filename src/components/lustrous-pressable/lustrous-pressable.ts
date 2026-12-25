@@ -102,12 +102,20 @@ export class LustrousPressable extends LustrousBox {
   @property({ reflect: true }) download?: string;
 
   static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, "aria-label", "aria-current", "aria-disabled"];
+    return [...super.observedAttributes, "aria-label", "aria-current", "aria-disabled", "aria-expanded", "aria-pressed"];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
-    if (name === "aria-label" || name === "aria-current" || name === "aria-disabled") this.requestUpdate();
+    if (
+      name === "aria-label" ||
+      name === "aria-current" ||
+      name === "aria-disabled" ||
+      name === "aria-expanded" ||
+      name === "aria-pressed"
+    ) {
+      this.requestUpdate();
+    }
   }
 
   private get isAriaDisabled(): boolean {
@@ -129,6 +137,9 @@ export class LustrousPressable extends LustrousBox {
     const cls = ["inner", "state-layer", this.focusable ? "focus-ring" : ""].filter(Boolean).join(" ");
     const label = this.getAttribute("aria-label") || nothing;
     const current = this.getAttribute("aria-current") || nothing;
+    const ariaExpanded = this.getAttribute("aria-expanded") ?? nothing;
+    const hostPressed = this.getAttribute("aria-pressed");
+    const ariaPressed = hostPressed !== null ? hostPressed : this.selected ? "true" : nothing;
     const ariaDisabled = this.disabled || this.isAriaDisabled ? "true" : (this.getAttribute("aria-disabled") ?? nothing);
     const tabindex = this.focusable ? nothing : "-1";
 
@@ -158,6 +169,8 @@ export class LustrousPressable extends LustrousBox {
       aria-disabled=${this.disabled ? (this.isAriaDisabled ? "true" : nothing) : (this.getAttribute("aria-disabled") ?? nothing)}
       aria-label=${label}
       aria-current=${current}
+      aria-expanded=${ariaExpanded}
+      aria-pressed=${ariaPressed}
       tabindex=${tabindex}
       @click=${this.handleClick}
     >

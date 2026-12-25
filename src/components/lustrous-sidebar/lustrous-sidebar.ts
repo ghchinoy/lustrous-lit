@@ -44,7 +44,7 @@ registerCoreLustrousIcons({ arrowBack, bolt, close, flag, menu, moreVert, pin, s
 import "../lustrous-menu/lustrous-menu.js";
 import type { LustrousMenu, LustrousMenuItem } from "../lustrous-menu/lustrous-menu.js";
 import { LustrousModal } from "../lustrous-modal/lustrous-modal.js";
-import { reconnectProseScopes } from "../lustrous-prose-text/lustrous-prose-text.js";
+import { reconnectProseScopes } from "../../internal/prose-scope.js";
 import "../lustrous-scrollable-box/lustrous-scrollable-box.js";
 import {
   LUSTROUS_STICKY_START_ATTR,
@@ -3194,6 +3194,7 @@ export class LustrousSidebarItem extends LustrousSidebarPart {
       this.pinned ? this.pinnedLabel : undefined,
       badge && this.badgeLabel ? this.badgeLabel : undefined,
       pillBadgeDescription,
+      this.meta || undefined,
     ].filter((p): p is string => Boolean(p));
     const descriptionText = descriptionParts.join(", ");
     const describedBy = descriptionText ? "badge-desc" : nothing;

@@ -214,41 +214,40 @@ export class LustrousBanner extends LustrousElement {
         align-self: flex-start;
       }
       .banner.clickable {
-        padding: 0;
-        gap: 0;
+        cursor: pointer;
+      }
+      .banner.clickable.row.dismissible {
+        padding-inline-end: 52px;
       }
       .surface-btn {
         all: unset;
         box-sizing: border-box;
-        position: relative;
-        isolation: isolate;
-        display: flex;
-        flex-direction: column;
-        gap: var(--lustrous-space-l);
+        position: absolute;
+        inset: 0;
+        z-index: 0;
         width: 100%;
-        padding: var(--lustrous-space-xl);
+        height: 100%;
         border-radius: inherit;
-        color: inherit;
-        text-align: start;
         cursor: pointer;
       }
-      .banner.clickable.row .surface-btn {
-        flex-direction: row;
-        align-items: center;
+      .banner.clickable > .top {
+        position: relative;
+        z-index: 1;
+        pointer-events: none;
       }
-      .banner.clickable.row.edges .surface-btn {
-        align-items: stretch;
-        gap: var(--lustrous-space-s);
+      .banner.clickable > .top ::slotted(a),
+      .banner.clickable > .top ::slotted(button),
+      .banner.clickable > .top ::slotted([tabindex]) {
+        pointer-events: auto;
       }
-      .banner.clickable.row.dismissible .surface-btn {
-        padding-inline-end: 52px;
+      .banner.clickable > .close {
+        z-index: 2;
       }
       .banner.clickable.row > .close {
         position: absolute;
         top: 50%;
         inset-inline-end: var(--lustrous-space-m);
         transform: translateY(-50%);
-        z-index: 1;
       }
       .banner.clickable.row.edges > .close {
         top: var(--lustrous-space-m);
@@ -532,20 +531,6 @@ export class LustrousBanner extends LustrousElement {
     const brightControls = this.variant !== "overlay";
     const hasHeading = Boolean(this.heading.trim());
     const hasDescription = Boolean(this.description.trim());
-    const hasRenderedImageAlt =
-      !this.hasLeadingMediaSlot &&
-      Boolean(this.imageUrl) &&
-      this.imageAlt.trim().length > 0 &&
-      (isRowLayout || separate || hasHeading || Boolean(this.badge));
-    const hasRenderedCustomLeadingMedia =
-      this.hasLeadingMediaSlot && (isRowLayout || separate || hasHeading || Boolean(this.badge));
-    const hasAccessibleContent =
-      hasHeading ||
-      Boolean(this.badge.trim()) ||
-      hasDescription ||
-      this.hasSlotted ||
-      hasRenderedImageAlt ||
-      hasRenderedCustomLeadingMedia;
 
     const layoutClasses = [
       isRowLayout ? "row" : "column",
@@ -597,16 +582,21 @@ export class LustrousBanner extends LustrousElement {
       : nothing;
 
     if (this.clickable) {
+      const surfaceLabelledBy = hasHeading ? "heading" : hasDescription ? "description" : nothing;
+      const surfaceDescribedBy = hasHeading && hasDescription ? "description" : nothing;
+      const surfaceAriaLabel =
+        hasHeading || hasDescription ? nothing : this.badge.trim() || labels.notificationBanner;
       return html`<section part="banner" class=${cls} aria-label=${this.heading || labels.notificationBanner}>
         <button
           type="button"
           part="surface"
           class="surface-btn state-layer focus-ring"
-          aria-label=${hasAccessibleContent ? nothing : labels.notificationBanner}
+          aria-labelledby=${surfaceLabelledBy}
+          aria-describedby=${surfaceDescribedBy}
+          aria-label=${surfaceAriaLabel}
           @click=${this.onSurfaceClick}
-        >
-          ${topContent}
-        </button>
+        ></button>
+        ${topContent}
         ${dismissButton}
       </section>`;
     }

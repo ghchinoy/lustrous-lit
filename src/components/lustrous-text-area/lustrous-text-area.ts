@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
+import { observeResize } from "../../internal/resize-observer.js";
 import { lustrousType } from "../../theme/theme.js";
 import { LustrousTextInput } from "../lustrous-text-input/lustrous-text-input.js";
 
@@ -126,7 +127,8 @@ export class LustrousTextArea extends LustrousTextInput {
   /** CSS resize handle when `auto-grow` is disabled. @default "none" */
   @property() resize: "none" | "vertical" | "horizontal" | "both" = "none";
 
-  private resizeObserver?: ResizeObserver;
+  private unobserveHost?: () => void;
+  private resizeRaf = 0;
   private lastWidth = 0;
 
   protected override rootClasses(): string {
@@ -139,20 +141,31 @@ export class LustrousTextArea extends LustrousTextInput {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    if (typeof ResizeObserver !== "undefined" && !this.resizeObserver) {
-      this.resizeObserver = new ResizeObserver((entries) => {
-        const width = entries[entries.length - 1]?.contentRect.width ?? 0;
+    if (!this.unobserveHost) {
+      this.unobserveHost = observeResize(this, (entry) => {
+        const width = entry.contentRect.width;
         if (width === this.lastWidth) return;
         this.lastWidth = width;
-        if (this.autoGrow) requestAnimationFrame(() => this.adjustHeight());
+        if (!this.autoGrow || typeof requestAnimationFrame !== "function") return;
+        if (this.resizeRaf) cancelAnimationFrame(this.resizeRaf);
+        this.resizeRaf = requestAnimationFrame(() => {
+          this.resizeRaf = 0;
+          if (!this.isConnected) return;
+          this.adjustHeight();
+          this.updateOverflow();
+        });
       });
     }
-    this.resizeObserver?.observe(this);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.resizeObserver?.disconnect();
+    this.unobserveHost?.();
+    this.unobserveHost = undefined;
+    if (this.resizeRaf && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(this.resizeRaf);
+    }
+    this.resizeRaf = 0;
   }
 
   protected override syncLayout(changed: PropertyValues): boolean {
@@ -172,9 +185,11 @@ export class LustrousTextArea extends LustrousTextInput {
   private adjustHeight(): void {
     const ta = this.input as HTMLTextAreaElement | undefined;
     if (!ta?.style) return;
+    const prevHeight = ta.style.height;
     if (!this.autoGrow) {
       ta.style.removeProperty("height");
       ta.style.removeProperty("overflow-y");
+      if (ta.style.height !== prevHeight) this.suppressNextScrimResize();
       return;
     }
     const lineHeight = this.size === "s" ? 18 : 22;
@@ -188,6 +203,9 @@ export class LustrousTextArea extends LustrousTextInput {
     ta.style.setProperty("height", `${target}px`);
     ta.style.setProperty("overflow-y", scrollHeight > max ? "auto" : "hidden");
     ta.scrollTop = prevScroll;
+    if (ta.style.height !== prevHeight) {
+      this.suppressNextScrimResize();
+    }
   }
 
   protected override renderControl(msg: string) {
@@ -211,7 +229,7 @@ export class LustrousTextArea extends LustrousTextInput {
       aria-describedby=${this.describedBy(msg) ?? nothing}
       @input=${this.onInput}
       @change=${this.onChange}
-      @scroll=${this.updateOverflow}
+      @scroll=${this.onScroll}
       @focus=${this.onFocus}
       @blur=${this.onBlur}
     ></textarea>`;

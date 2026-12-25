@@ -3,12 +3,14 @@ import { customElement, query, state } from "lit/decorators.js";
 import "@ghchinoy/lustrous-lit/components/lustrous-box";
 import "@ghchinoy/lustrous-lit/components/lustrous-button";
 import "@ghchinoy/lustrous-lit/components/lustrous-checkbox";
+import type { LustrousCheckbox } from "@ghchinoy/lustrous-lit/components/lustrous-checkbox";
 import "@ghchinoy/lustrous-lit/components/lustrous-flex";
 import "@ghchinoy/lustrous-lit/components/lustrous-grid";
 import "@ghchinoy/lustrous-lit/components/lustrous-radio-group";
+import type { LustrousRadio, LustrousRadioGroup } from "@ghchinoy/lustrous-lit/components/lustrous-radio-group";
 import "@ghchinoy/lustrous-lit/components/lustrous-segmented-list";
 import "@ghchinoy/lustrous-lit/components/lustrous-select";
-import type { LustrousSelectOption } from "@ghchinoy/lustrous-lit/components/lustrous-select";
+import type { LustrousSelect, LustrousSelectOption } from "@ghchinoy/lustrous-lit/components/lustrous-select";
 import { showSnack } from "@ghchinoy/lustrous-lit/components/lustrous-snackbar";
 import "@ghchinoy/lustrous-lit/components/lustrous-switch";
 import "@ghchinoy/lustrous-lit/components/lustrous-text";
@@ -74,15 +76,33 @@ export class MeridianSettingsPage extends LustrousElement {
   ];
 
   @query("form") private formEl!: HTMLFormElement;
+  @query("#workspace-name") private workspaceInput!: LustrousTextInput;
   @query("#alert-email") private emailInput!: LustrousTextInput;
+  @query("#primary-region") private regionSelect!: LustrousSelect;
+  @query("#release-channel") private channelGroup!: LustrousRadioGroup;
+  @query("#confirm-policy") private confirmCheckbox!: LustrousCheckbox;
 
+  @state() private workspaceError: string | null = null;
   @state() private emailError: string | null = null;
+  @state() private regionError: string | null = null;
+  @state() private channelError: string | null = null;
+  @state() private confirmError: string | null = null;
   @state() private statusAnnouncement = "";
+
+  private validateWorkspaceField(): boolean {
+    const raw = this.workspaceInput?.value.trim() ?? "";
+    if (!raw) {
+      this.workspaceError = "Enter a workspace name (for example, Meridian Production).";
+      return false;
+    }
+    this.workspaceError = null;
+    return true;
+  }
 
   private validateEmailField(): boolean {
     const raw = this.emailInput?.value.trim() ?? "";
     if (!raw) {
-      this.emailError = "On-call alert email is required.";
+      this.emailError = "Enter an on-call alert email (for example, oncall@meridian.example).";
       return false;
     }
     if (!EMAIL_PATTERN.test(raw)) {
@@ -93,19 +113,91 @@ export class MeridianSettingsPage extends LustrousElement {
     return true;
   }
 
+  private validateRegionField(): boolean {
+    const raw = this.regionSelect?.value.trim() ?? "";
+    if (!raw) {
+      this.regionError = "Select a primary control-plane region from the list.";
+      return false;
+    }
+    this.regionError = null;
+    return true;
+  }
+
+  private validateChannelField(): boolean {
+    const raw = this.channelGroup?.value.trim() ?? "";
+    if (!raw) {
+      this.channelError = "Choose a release channel (Rapid Canary, Progressive Production, or Pinned Enterprise).";
+      return false;
+    }
+    this.channelError = null;
+    return true;
+  }
+
+  private validateConfirmField(): boolean {
+    if (!this.confirmCheckbox?.checked) {
+      this.confirmError = "Check this box to confirm regional data-residency compliance before saving.";
+      return false;
+    }
+    this.confirmError = null;
+    return true;
+  }
+
+  private handleWorkspaceInput(): void {
+    if (this.workspaceError !== null) {
+      this.validateWorkspaceField();
+    }
+  }
+
   private handleEmailInput(): void {
     if (this.emailError !== null) {
       this.validateEmailField();
     }
   }
 
+  private handleRegionChange(): void {
+    if (this.regionError !== null) {
+      this.validateRegionField();
+    }
+  }
+
+  private handleChannelChange(): void {
+    if (this.channelError !== null) {
+      this.validateChannelField();
+    }
+  }
+
+  private handleConfirmChange(): void {
+    if (this.confirmError !== null) {
+      this.validateConfirmField();
+    }
+  }
+
   private handleSubmit(e: SubmitEvent): void {
     e.preventDefault();
+    const workspaceOk = this.validateWorkspaceField();
     const emailOk = this.validateEmailField();
-    const formOk = this.formEl.reportValidity();
-    if (!emailOk || !formOk) {
-      if (!emailOk) this.emailInput?.focus();
-      this.statusAnnouncement = "Please fix the highlighted validation errors before saving.";
+    const regionOk = this.validateRegionField();
+    const channelOk = this.validateChannelField();
+    const confirmOk = this.validateConfirmField();
+
+    const invalidCount = [workspaceOk, emailOk, regionOk, channelOk, confirmOk].filter((ok) => !ok).length;
+    if (invalidCount > 0) {
+      if (!workspaceOk) {
+        this.workspaceInput?.focus();
+      } else if (!emailOk) {
+        this.emailInput?.focus();
+      } else if (!regionOk) {
+        this.regionSelect?.focus();
+      } else if (!channelOk) {
+        const firstRadio = this.channelGroup?.querySelector<LustrousRadio>("lustrous-radio:not([disabled])");
+        firstRadio?.focus();
+      } else if (!confirmOk) {
+        this.confirmCheckbox?.focus();
+      }
+      this.statusAnnouncement =
+        invalidCount === 1
+          ? "Please fix 1 validation error before saving."
+          : `Please fix ${invalidCount} validation errors before saving.`;
       return;
     }
 
@@ -121,7 +213,11 @@ export class MeridianSettingsPage extends LustrousElement {
   }
 
   private handleReset(): void {
+    this.workspaceError = null;
     this.emailError = null;
+    this.regionError = null;
+    this.channelError = null;
+    this.confirmError = null;
     this.statusAnnouncement = "Workspace settings restored to their initial defaults.";
   }
 
@@ -143,12 +239,16 @@ export class MeridianSettingsPage extends LustrousElement {
 
                 <lustrous-grid columns="2" mobile-columns="1" gap="l">
                   <lustrous-text-input
+                    id="workspace-name"
                     name="workspace"
                     label="Workspace Name"
                     value="Meridian Production"
                     leading-icon="domain"
                     supporting-text="Displayed in audit logs and deployment notifications"
+                    .error=${this.workspaceError}
+                    validation-state=${this.workspaceError ? "error" : "default"}
                     required
+                    @input=${this.handleWorkspaceInput}
                   ></lustrous-text-input>
 
                   <lustrous-text-input
@@ -167,12 +267,16 @@ export class MeridianSettingsPage extends LustrousElement {
                 </lustrous-grid>
 
                 <lustrous-select
+                  id="primary-region"
                   name="region"
                   label="Primary Control-Plane Region"
                   value="us-east1"
                   supporting-text="State ledger snapshots replicate asynchronously to secondary regions"
                   .options=${REGION_OPTIONS}
+                  .error=${this.regionError}
+                  validation-state=${this.regionError ? "error" : "default"}
                   required
+                  @lustrous-change=${this.handleRegionChange}
                 ></lustrous-select>
               </lustrous-flex>
             </lustrous-box>
@@ -182,11 +286,14 @@ export class MeridianSettingsPage extends LustrousElement {
                 <lustrous-text heading="2" variant="headline-small">Release Governance</lustrous-text>
 
                 <lustrous-radio-group
+                  id="release-channel"
                   name="channel"
                   label="Release Channel"
                   value="progressive"
                   supporting-text="Determines canary bake duration and automated verification gates"
+                  .error=${this.channelError}
                   required
+                  @lustrous-change=${this.handleChannelChange}
                 >
                   <lustrous-radio
                     value="rapid"
@@ -268,10 +375,13 @@ export class MeridianSettingsPage extends LustrousElement {
 
             <lustrous-box background="surface-bright" border border-radius="xl" padding="l">
               <lustrous-checkbox
+                id="confirm-policy"
                 name="confirmPolicy"
                 checked
                 required
+                .error=${this.confirmError}
                 supporting-text="Required to persist changes to production clusters"
+                @lustrous-change=${this.handleConfirmChange}
               >
                 I confirm these governance policies comply with regional data-residency requirements
               </lustrous-checkbox>

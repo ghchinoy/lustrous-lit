@@ -210,22 +210,17 @@ function scanAngleBracketTag(text: string, start: number): number {
   return start;
 }
 
-function canStartTechnicalPrefix(text: string, index: number): boolean {
-  const ch = readCodePointAt(text, index);
+function canStartTechnicalPrefix(text: string, index: number, nextNonPrefix: Int32Array): boolean {
+  const ch = text[index] ?? "";
   if (!isLtrTechnicalPrefixChar(ch) || !isBoundaryBeforePrefix(text, index)) return false;
-  let cursor = index;
-  while (cursor < text.length) {
-    const next = readCodePointAt(text, cursor);
-    if (!isLtrTechnicalPrefixChar(next)) {
-      if (next === "{" && text[index] === "$") {
-        const afterBrace = readCodePointAt(text, cursor + 1);
-        return Boolean(afterBrace) && STRONG_LTR_CHAR_RE.test(afterBrace);
-      }
-      return Boolean(next) && STRONG_LTR_CHAR_RE.test(next);
-    }
-    cursor += next.length;
+  const cursor = nextNonPrefix[index] ?? text.length;
+  if (cursor >= text.length) return false;
+  const next = readCodePointAt(text, cursor);
+  if (next === "{" && text[index] === "$") {
+    const afterBrace = readCodePointAt(text, cursor + 1);
+    return Boolean(afterBrace) && STRONG_LTR_CHAR_RE.test(afterBrace);
   }
-  return false;
+  return Boolean(next) && STRONG_LTR_CHAR_RE.test(next);
 }
 
 function canStartDigitConnectorCompound(text: string, index: number): boolean {
@@ -238,12 +233,12 @@ function canStartDigitConnectorCompound(text: string, index: number): boolean {
   return Boolean(afterConnector) && STRONG_LTR_CHAR_RE.test(afterConnector);
 }
 
-function canStartCandidateToken(text: string, index: number): boolean {
+function canStartCandidateToken(text: string, index: number, nextNonPrefix: Int32Array): boolean {
   const ch = readCodePointAt(text, index);
   if (!ch) return false;
   if (STRONG_LTR_CHAR_RE.test(ch)) return true;
   if (ch === "<" && scanAngleBracketTag(text, index) > index) return true;
-  if (canStartTechnicalPrefix(text, index)) return true;
+  if (canStartTechnicalPrefix(text, index, nextNonPrefix)) return true;
   return canStartDigitConnectorCompound(text, index);
 }
 
@@ -256,6 +251,7 @@ interface BracketMatchTables {
   readonly matchingClose: Int32Array;
   readonly nextUnmatched: Int32Array;
   readonly invalidTokenOpen: Uint8Array;
+  readonly nextNonPrefix: Int32Array;
 }
 
 /**
@@ -369,7 +365,16 @@ function precomputeBracketMatches(text: string): BracketMatchTables {
     }
   }
 
-  return { matchingClose, nextUnmatched, invalidTokenOpen };
+  const nextNonPrefix = new Int32Array(len);
+  let nonPrefixIdx = len;
+  for (let i = len - 1; i >= 0; i -= 1) {
+    if (!isLtrTechnicalPrefixChar(text[i]!)) {
+      nonPrefixIdx = i;
+    }
+    nextNonPrefix[i] = nonPrefixIdx;
+  }
+
+  return { matchingClose, nextUnmatched, invalidTokenOpen, nextNonPrefix };
 }
 
 function hasValidBracketClose(
@@ -397,13 +402,9 @@ function scanSingleCandidateToken(
   let hasTechnicalSymbol = false;
   let sawStrongLtr = false;
 
-  if (canStartTechnicalPrefix(text, start)) {
+  if (canStartTechnicalPrefix(text, start, bracketMatches.nextNonPrefix)) {
     hasLeadingTechnicalPrefix = true;
-    while (cursor < limit) {
-      const ch = readCodePointAt(text, cursor);
-      if (!isLtrTechnicalPrefixChar(ch)) break;
-      cursor += ch.length;
-    }
+    cursor = Math.min(limit, bracketMatches.nextNonPrefix[start] ?? limit);
   } else if (canStartDigitConnectorCompound(text, start)) {
     hasDigitConnectorLtr = true;
   }
@@ -632,7 +633,7 @@ function scanCandidatePhrase(
     while (wsEnd < text.length && isHorizontalSpace(text[wsEnd] ?? "")) wsEnd += 1;
     if (wsEnd === end || wsEnd >= text.length) break;
 
-    if (canStartCandidateToken(text, wsEnd)) {
+    if (canStartCandidateToken(text, wsEnd, bracketMatches.nextNonPrefix)) {
       const next = scanSingleCandidateToken(text, wsEnd, bracketMatches);
       if (next.end > wsEnd) {
         end = next.end;
@@ -669,7 +670,7 @@ function findTechnicalLtrRangesWithDepth(text: string, depth: number): readonly 
   let cursor = 0;
 
   while (cursor < text.length) {
-    if (canStartCandidateToken(text, cursor)) {
+    if (canStartCandidateToken(text, cursor, bracketMatches.nextNonPrefix)) {
       const phrase = scanCandidatePhrase(text, cursor, bracketMatches, depth);
       if (phrase.end > cursor) {
         if (phrase.isTechnical) ranges.push({ start: cursor, end: phrase.end });

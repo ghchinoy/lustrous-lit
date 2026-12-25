@@ -3,6 +3,7 @@ import { customElement, property, query, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
 import { FORM_ARIA_OBSERVED_ATTRIBUTES, FormAriaController, formAriaStyles } from "../../internal/form-aria.js";
+import { observeResize } from "../../internal/resize-observer.js";
 import { attrRules } from "../../internal/style-gen.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
@@ -381,7 +382,10 @@ export class LustrousTextInput extends LustrousElement {
     typeof this.attachInternals === "function" ? this.attachInternals() : undefined;
   protected readonly uid = `lustrous-ti-${++uid}`;
   protected readonly formAria = new FormAriaController(this, `${this.uid}-host-desc`);
-  private scrimObserver?: ResizeObserver;
+  private unobserveScrim?: () => void;
+  private scrollRaf = 0;
+  private suppressScrimResize = false;
+  private suppressResetRaf = 0;
   private counterTimer?: ReturnType<typeof setTimeout>;
   private lastCounterThreshold = -1;
 
@@ -416,25 +420,84 @@ export class LustrousTextInput extends LustrousElement {
     this.hasTrailingSlot = !!this.querySelector(":scope > [slot=trailing]");
     this.hasLeadingSlot = !!this.querySelector(":scope > [slot=leading]");
     this.hasCaptionSlot = !!this.querySelector(":scope > [slot=caption]");
-    if (this.scrimObserver && this.input) this.scrimObserver.observe(this.input);
+    if (this.input && !this.unobserveScrim) {
+      this.attachScrimObserver();
+    }
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.scrimObserver?.disconnect();
+    this.unobserveScrim?.();
+    this.unobserveScrim = undefined;
+    if (this.scrollRaf && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(this.scrollRaf);
+    }
+    this.scrollRaf = 0;
+    if (this.suppressResetRaf && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(this.suppressResetRaf);
+    }
+    this.suppressResetRaf = 0;
+    this.suppressScrimResize = false;
     clearTimeout(this.counterTimer);
     this.counterTimer = undefined;
   }
 
-  protected override firstUpdated(changed: PropertyValues): void {
-    super.firstUpdated(changed);
-    if (typeof ResizeObserver !== "undefined" && this.input) {
-      this.scrimObserver = new ResizeObserver(() => this.updateOverflow());
-      this.scrimObserver.observe(this.input);
+  private attachScrimObserver(): void {
+    if (!this.input) return;
+    this.unobserveScrim?.();
+    this.unobserveScrim = observeResize(this.input, () => {
+      if (this.suppressScrimResize) {
+        this.suppressScrimResize = false;
+        if (this.suppressResetRaf && typeof cancelAnimationFrame === "function") {
+          cancelAnimationFrame(this.suppressResetRaf);
+        }
+        this.suppressResetRaf = 0;
+        return;
+      }
+      this.updateOverflow();
+    });
+  }
+
+  protected suppressNextScrimResize(): void {
+    this.suppressScrimResize = true;
+    if (this.suppressResetRaf && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(this.suppressResetRaf);
+    }
+    if (typeof requestAnimationFrame === "function") {
+      this.suppressResetRaf = requestAnimationFrame(() => {
+        this.suppressResetRaf = 0;
+        this.suppressScrimResize = false;
+      });
+    } else {
+      this.suppressResetRaf = 0;
+      this.suppressScrimResize = false;
     }
   }
 
+  protected override firstUpdated(changed: PropertyValues): void {
+    super.firstUpdated(changed);
+    if (this.input) {
+      this.attachScrimObserver();
+    }
+  }
+
+  protected onScroll(): void {
+    if (typeof requestAnimationFrame !== "function") {
+      this.updateOverflow();
+      return;
+    }
+    if (this.scrollRaf) return;
+    this.scrollRaf = requestAnimationFrame(() => {
+      this.scrollRaf = 0;
+      this.updateOverflow();
+    });
+  }
+
   protected updateOverflow(): void {
+    if (this.scrollRaf && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(this.scrollRaf);
+      this.scrollRaf = 0;
+    }
     const el = this.input;
     if (!el) return;
     const y = this.scrimAxis === "y";
@@ -642,7 +705,7 @@ export class LustrousTextInput extends LustrousElement {
         aria-describedby=${this.describedBy(msg) ?? nothing}
         @input=${this.onInput}
         @change=${this.onChange}
-        @scroll=${this.updateOverflow}
+        @scroll=${this.onScroll}
         @focus=${this.onFocus}
         @blur=${this.onBlur}
     /></span>`;

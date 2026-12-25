@@ -3,6 +3,7 @@ import { customElement, property, query, state } from "lit/decorators.js";
 import { lustrousSrOnly } from "../../internal/a11y.js";
 import { DocumentListenersController } from "../../internal/document-listeners.js";
 import { composedContains } from "../../internal/floating.js";
+import { hasOpenModal } from "../../internal/modal-registry.js";
 import { attrRules, paddingValues, toCss } from "../../internal/style-gen.js";
 import "../../theme/events.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
@@ -319,9 +320,16 @@ export class LustrousSidePanel extends LustrousElement {
   }
 
   private onEscapeCapture = (e: KeyboardEvent): void => {
-    if (e.key === "Escape") {
-      this.escapeOwnedByModal = this.open && LustrousSidePanel.modalOpen();
+    if (!this.open || !this.closeOnEscape || e.key !== "Escape") return;
+    if (hasOpenModal(this.ownerDocument)) {
+      this.escapeOwnedByModal = true;
+      return;
     }
+    if (this.presentation !== "takeover" && !this.focusInside()) {
+      this.escapeOwnedByModal = false;
+      return;
+    }
+    this.escapeOwnedByModal = LustrousSidePanel.eventInExternalModal(e);
   };
 
   private onDocumentKeydown = (e: KeyboardEvent): void => {
@@ -333,15 +341,17 @@ export class LustrousSidePanel extends LustrousElement {
     }
   };
 
-  /** Whether any non-exiting modal `<dialog>` or modal top-layer popover is open (light DOM or inside shadow roots). */
-  private static modalOpen(): boolean {
-    if (typeof document === "undefined") return false;
-    const walk = (root: Document | ShadowRoot): boolean => {
-      if (root.querySelector('dialog:modal:not([data-ending-style]), [aria-modal="true"]:popover-open')) return true;
-      for (const el of root.querySelectorAll("*")) if (el.shadowRoot && walk(el.shadowRoot)) return true;
-      return false;
-    };
-    return walk(document);
+  /** Detects non-Lustrous open modal `<dialog>` or modal `[popover]` elements along the event's composed path in O(depth). */
+  private static eventInExternalModal(e: KeyboardEvent): boolean {
+    for (const node of e.composedPath()) {
+      if (
+        node instanceof Element &&
+        node.matches('dialog:modal:not([data-ending-style]), [aria-modal="true"]:popover-open')
+      ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private get shouldFocusOnOpen(): boolean {

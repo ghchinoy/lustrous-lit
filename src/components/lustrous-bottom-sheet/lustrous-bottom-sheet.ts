@@ -6,7 +6,7 @@ import { toCss } from "../../internal/style-gen.js";
 import "../../theme/events.js";
 import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousModal } from "../lustrous-modal/lustrous-modal.js";
-import { reconnectProseScopes } from "../lustrous-prose-text/lustrous-prose-text.js";
+import { reconnectProseScopes } from "../../internal/prose-scope.js";
 import "../lustrous-scrollable-box/lustrous-scrollable-box.js";
 import type { LustrousScrollableBoxScrim } from "../lustrous-scrollable-box/lustrous-scrollable-box.js";
 
@@ -251,6 +251,7 @@ export class LustrousBottomSheet extends LustrousModal {
   private ro?: ResizeObserver;
   private enterTimer?: ReturnType<typeof setTimeout>;
   private readonly scrollFocus = new LustrousScrollFocusController(this, {
+    active: () => this.open,
     targets: {
       sheetScroll: () => this.sheetScrollEl,
     },
@@ -296,7 +297,7 @@ export class LustrousBottomSheet extends LustrousModal {
     const assigned = slot.assignedElements({ flatten: true });
     this.hasHeader = assigned.length > 0;
     reconnectProseScopes(assigned);
-    this.scrollFocus.measure();
+    this.scrollFocus.scheduleMeasure();
   };
 
   private onFooterSlotChange = (e: Event): void => {
@@ -305,12 +306,12 @@ export class LustrousBottomSheet extends LustrousModal {
     const assigned = slot.assignedElements({ flatten: true });
     this.hasFooter = assigned.length > 0;
     reconnectProseScopes(assigned);
-    this.scrollFocus.measure();
+    this.scrollFocus.scheduleMeasure();
   };
 
   private onSheetDefaultSlotChange = (e: Event): void => {
     this.onDefaultSlotChange(e);
-    this.scrollFocus.measure();
+    this.scrollFocus.scheduleMeasure();
   };
 
   override connectedCallback(): void {
@@ -514,6 +515,7 @@ export class LustrousBottomSheet extends LustrousModal {
                   ? html`<lustrous-scrollable-box
                       part="body"
                       class="body ${shortScroll}"
+                      ?data-scroll-inactive=${!this.open}
                       scrim=${this.bodyScrim}
                       overflow-y="auto"
                       overflow-x="hidden"

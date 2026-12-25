@@ -599,4 +599,18 @@ describe("lustrous-prose-text and lustrous-prose-direction-scope", () => {
     expect(prose.getAttribute("dir")).toBe("ltr");
     expect(countSpy).toHaveBeenCalledTimes(1);
   });
+
+  it("scans long alternating hyphen and prefix symbol runs in linear O(N) time", () => {
+    const payload = "שלום עולם a " + "-@".repeat(16000);
+    const t0 = performance.now();
+    const ranges = findTechnicalLtrRanges(payload);
+    const elapsedMs = performance.now() - t0;
+    expect(ranges).toEqual([]);
+    expect(elapsedMs).toBeLessThan(200);
+
+    // Legitimate hyphen-separated technical prefix tokens remain isolated.
+    const valid = "שלום foo-@bar --amend ${HOME} בעברית";
+    const validRanges = findTechnicalLtrRanges(valid).map((r) => valid.slice(r.start, r.end));
+    expect(validRanges).toEqual(["@bar --amend ${HOME}"]);
+  });
 });

@@ -410,6 +410,8 @@ export class LustrousRadioGroup extends LustrousElement {
     );
   }
 
+  private syncScheduled = false;
+
   override connectedCallback(): void {
     super.connectedCallback();
     if (this.defaultValue === undefined) {
@@ -427,6 +429,23 @@ export class LustrousRadioGroup extends LustrousElement {
     this.syncRadiosAndValidity();
   }
 
+  override disconnectedCallback(): void {
+    this.syncScheduled = false;
+    super.disconnectedCallback();
+  }
+
+  private scheduleSync(): void {
+    if (this.syncScheduled) return;
+    this.syncScheduled = true;
+    queueMicrotask(() => {
+      if (!this.syncScheduled || !this.isConnected) {
+        this.syncScheduled = false;
+        return;
+      }
+      this.syncRadiosAndValidity();
+    });
+  }
+
   private static deepActive(): Element | null {
     let a: Element | null = document.activeElement;
     while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
@@ -434,6 +453,7 @@ export class LustrousRadioGroup extends LustrousElement {
   }
 
   private syncRadiosAndValidity(): void {
+    this.syncScheduled = false;
     const radios = this.getRadios();
     const disabled = this.isDisabled;
     for (const r of radios) {
@@ -487,7 +507,7 @@ export class LustrousRadioGroup extends LustrousElement {
   private onRadioSync = (e: Event) => {
     if ((e.target as Element)?.closest("lustrous-radio-group") !== this) return;
     e.stopPropagation();
-    this.syncRadiosAndValidity();
+    this.scheduleSync();
   };
 
   private onSlotChange(): void {
@@ -498,7 +518,7 @@ export class LustrousRadioGroup extends LustrousElement {
         this.value = preChecked.value;
       }
     }
-    this.syncRadiosAndValidity();
+    this.scheduleSync();
   }
 
   private onKeydown = (e: KeyboardEvent) => {
@@ -532,8 +552,16 @@ export class LustrousRadioGroup extends LustrousElement {
     }
   };
 
-  protected override updated(): void {
-    this.syncRadiosAndValidity();
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    if (
+      changed.has("value") ||
+      changed.has("disabled") ||
+      changed.has("formDisabled") ||
+      changed.has("required")
+    ) {
+      this.syncRadiosAndValidity();
+    }
   }
 
   formResetCallback(): void {

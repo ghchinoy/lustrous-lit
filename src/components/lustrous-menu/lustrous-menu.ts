@@ -389,22 +389,132 @@ function getTabbableElementsInside(container: HTMLElement | null): HTMLElement[]
   return result;
 }
 
+function isFocusableInSubtree(
+  candidate: HTMLElement,
+  style: CSSStyleDeclaration,
+): boolean {
+  return (
+    candidate.matches(TABBABLE_SELECTOR) &&
+    candidate.tabIndex >= 0 &&
+    !candidate.matches(":disabled") &&
+    !hasDisabledDelegatingHost(candidate) &&
+    !isInsideClosedDetails(candidate) &&
+    style.visibility !== "hidden"
+  );
+}
+
+function findFirstTabbableInSubtree(
+  node: Node,
+  excludedSet: ReadonlySet<Node>,
+  anchorElement: HTMLElement,
+): HTMLElement | null {
+  if (excludedSet.has(node)) return null;
+  if (node instanceof HTMLElement) {
+    if (node.hidden || node.hasAttribute("inert")) return null;
+    if (node.getAttribute("aria-hidden") === "true" && !composedContains(node, anchorElement)) return null;
+    const style = getComputedStyle(node);
+    if (style.display === "none") return null;
+    if (node !== anchorElement && isFocusableInSubtree(node, style)) {
+      return node;
+    }
+    if (node.shadowRoot) {
+      if (node.shadowRoot.delegatesFocus && (node.getAttribute("tabindex") === "-1" || node.hasAttribute("disabled"))) {
+        return null;
+      }
+      return findFirstTabbableInSubtree(node.shadowRoot, excludedSet, anchorElement);
+    }
+  }
+  if (node instanceof HTMLSlotElement) {
+    const assigned = node.assignedNodes({ flatten: true });
+    if (assigned.length > 0) {
+      for (const n of assigned) {
+        const hit = findFirstTabbableInSubtree(n, excludedSet, anchorElement);
+        if (hit) return hit;
+      }
+      return null;
+    }
+  }
+  for (let child = node.firstChild; child; child = child.nextSibling) {
+    const hit = findFirstTabbableInSubtree(child, excludedSet, anchorElement);
+    if (hit) return hit;
+  }
+  return null;
+}
+
 function findNextTabbableAfter(
   anchorElement: HTMLElement,
   excludeRoots: HTMLElement | null | ReadonlyArray<HTMLElement | null>,
 ): HTMLElement | null {
-  const excluded = Array.isArray(excludeRoots) ? excludeRoots : [excludeRoots];
+  if (!anchorElement.isConnected) return null;
+  const excludedList = Array.isArray(excludeRoots) ? excludeRoots : [excludeRoots];
+  const excludedSet = new Set<Node>();
+  for (const r of excludedList) {
+    if (r) excludedSet.add(r);
+  }
   const doc = anchorElement.ownerDocument;
   const topRoot: Node = doc?.body ?? doc?.documentElement ?? anchorElement.getRootNode();
-  const elements: HTMLElement[] = [];
-  collectComposedElements(topRoot, excluded, elements);
-  const anchorIdx = elements.indexOf(anchorElement);
-  if (anchorIdx === -1) return null;
-  for (let i = anchorIdx + 1; i < elements.length; i++) {
-    const candidate = elements[i]!;
-    if (candidate === anchorElement || composedContains(anchorElement, candidate)) continue;
-    if (excluded.some((root) => root && composedContains(root, candidate))) continue;
-    if (isTabbableCandidate(candidate, anchorElement)) return candidate;
+
+  // Validate anchorElement sits inside topRoot's flat tree without passing an excluded/hidden/inert ancestor.
+  let reachesTop = anchorElement === topRoot;
+  let probe: Node | null = anchorElement;
+  while (probe && !reachesTop) {
+    if (excludedSet.has(probe)) return null;
+    if (probe instanceof HTMLElement) {
+      if (probe.hidden || probe.hasAttribute("inert") || getComputedStyle(probe).display === "none") return null;
+    }
+    const parent = parentInFlatTree(probe);
+    if (!parent) break;
+    // Unslotted light-DOM child of a shadow host is not in the flat tree.
+    if (
+      parent instanceof HTMLElement &&
+      parent.shadowRoot &&
+      probe.parentNode === parent &&
+      !(probe instanceof Element && probe.assignedSlot) &&
+      !(probe instanceof Text && probe.assignedSlot)
+    ) {
+      return null;
+    }
+    if (parent === topRoot) {
+      reachesTop = true;
+      break;
+    }
+    probe = parent;
+  }
+  if (!reachesTop) return null;
+
+  // Ascend from anchorElement toward topRoot, scanning only following flat-tree siblings at each level.
+  let current: Node = anchorElement;
+  while (current !== topRoot) {
+    // If current is assigned to a <slot>, scan remaining assigned nodes in that slot before ascending to the <slot>.
+    const slot =
+      current instanceof Element || current instanceof Text ? current.assignedSlot : null;
+    if (slot) {
+      const assigned = slot.assignedNodes({ flatten: true });
+      const idx = assigned.indexOf(current);
+      if (idx !== -1) {
+        for (let i = idx + 1; i < assigned.length; i++) {
+          const hit = findFirstTabbableInSubtree(assigned[i]!, excludedSet, anchorElement);
+          if (hit) return hit;
+        }
+      }
+      current = slot;
+      continue;
+    }
+
+    // Scan following DOM siblings under the same parent.
+    for (let sib = current.nextSibling; sib; sib = sib.nextSibling) {
+      const hit = findFirstTabbableInSubtree(sib, excludedSet, anchorElement);
+      if (hit) return hit;
+    }
+
+    const parent: Node | null = current.parentNode;
+    if (!parent) break;
+    if (parent instanceof ShadowRoot) {
+      // Ascending out of a shadow root moves to its host (whose own light DOM was replaced by shadowRoot).
+      current = parent.host;
+      continue;
+    }
+    current = parent;
   }
   return null;
 }

@@ -118,4 +118,26 @@ describe("lustrous-radio-group", () => {
     for (const r of radios) await r.updateComplete;
     expect(radioBtn(radios[0]!).disabled).toBe(true);
   });
+
+  it("coalesces bulk radio disable updates into O(1) microtask sync passes", async () => {
+    const items = Array.from({ length: 50 }, (_, i) => `<lustrous-radio value="opt-${i}">Option ${i}</lustrous-radio>`).join("");
+    const group = await fixture<LustrousRadioGroup>(
+      `<lustrous-radio-group label="Bulk" value="opt-0">${items}</lustrous-radio-group>`,
+    );
+    const radios = [...group.querySelectorAll<LustrousRadio>("lustrous-radio")];
+    for (const r of radios) await r.updateComplete;
+    await group.updateComplete;
+    await Promise.resolve();
+
+    const syncSpy = vi.spyOn(
+      group as unknown as { syncRadiosAndValidity: () => void },
+      "syncRadiosAndValidity",
+    );
+    for (const r of radios) r.disabled = true;
+    for (const r of radios) await r.updateComplete;
+    await Promise.resolve();
+
+    expect(syncSpy.mock.calls.length).toBeLessThanOrEqual(2);
+    expect(radios.every((r) => r.radioTabIndex === -1)).toBe(true);
+  });
 });

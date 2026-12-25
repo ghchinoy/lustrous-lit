@@ -21,6 +21,8 @@ export type LustrousScrollFocusTargetInput =
 export interface LustrousScrollFocusOptions<K extends string = string> {
   /** Map of logical keys to target scroll containers. */
   readonly targets: Record<K, LustrousScrollFocusTargetInput>;
+  /** Optional predicate gating observation & measurement (e.g. `() => this.open` on overlays). */
+  readonly active?: () => boolean;
   /** Pixel threshold treated as no overflow (defaults to `1`, or a getter such as `() => this.edgeThreshold`). */
   readonly threshold?: number | (() => number);
   /** Optional callback invoked after each measurement pass. */
@@ -74,6 +76,8 @@ export class LustrousScrollFocusController<K extends string = string> implements
   private readonly observed = new Set<Element>();
   private ro?: ResizeObserver;
   private measureRaf = 0;
+  private selfUpdating = false;
+  private targetsDirty = true;
 
   constructor(host: ReactiveControllerHost, options: LustrousScrollFocusOptions<K>) {
     this.host = host;
@@ -114,18 +118,44 @@ export class LustrousScrollFocusController<K extends string = string> implements
   }
 
   hostUpdated(): void {
-    this.measure();
+    if (this.selfUpdating) {
+      this.selfUpdating = false;
+      return;
+    }
+    if (!this.isActive()) {
+      this.deactivate();
+      return;
+    }
+    this.targetsDirty = true;
+    this.scheduleMeasure();
   }
 
   hostDisconnected(): void {
-    this.cancelScheduledMeasure();
-    this.ro?.disconnect();
-    this.ro = undefined;
-    this.observed.clear();
+    this.selfUpdating = false;
+    this.targetsDirty = true;
+    this.deactivate();
   }
 
-  /** Schedules a measurement pass on the next animation frame (useful after async open transitions). */
-  scheduleMeasure(): void {
+  private isActive(): boolean {
+    return this.options.active ? this.options.active() : true;
+  }
+
+  private deactivate(): void {
+    this.cancelScheduledMeasure();
+    if (this.ro) {
+      this.ro.disconnect();
+      this.ro = undefined;
+      this.observed.clear();
+    }
+  }
+
+  /** Schedules a measurement pass on the next animation frame (coalescing repeated updates). */
+  scheduleMeasure(syncTargets = true): void {
+    if (syncTargets) this.targetsDirty = true;
+    if (!this.isActive()) {
+      this.deactivate();
+      return;
+    }
     if (typeof requestAnimationFrame !== "function") return;
     if (this.measureRaf) return;
     this.measureRaf = requestAnimationFrame(() => {
@@ -134,10 +164,17 @@ export class LustrousScrollFocusController<K extends string = string> implements
     });
   }
 
-  /** Syncs `ResizeObserver` targets and re-measures vertical/horizontal overflow immediately. */
+  /** Syncs `ResizeObserver` targets (when dirty) and re-measures vertical/horizontal overflow immediately. */
   measure(): void {
+    if (!this.isActive()) {
+      this.deactivate();
+      return;
+    }
     if (typeof getComputedStyle !== "function") return;
-    this.syncObservedElements();
+    if (this.targetsDirty || !this.ro) {
+      this.syncObservedElements();
+      this.targetsDirty = false;
+    }
 
     const threshold = this.resolveThreshold();
     let changed = false;
@@ -169,6 +206,7 @@ export class LustrousScrollFocusController<K extends string = string> implements
 
     this.options.onMeasure?.(this.states);
     if (changed) {
+      this.selfUpdating = true;
       this.host.requestUpdate();
     }
   }
@@ -229,7 +267,7 @@ export class LustrousScrollFocusController<K extends string = string> implements
     }
 
     if (!this.ro) {
-      this.ro = new ResizeObserver(() => this.measure());
+      this.ro = new ResizeObserver(() => this.scheduleMeasure(false));
     }
 
     for (const prev of this.observed) {

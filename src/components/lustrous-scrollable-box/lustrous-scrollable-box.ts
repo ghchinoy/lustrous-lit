@@ -222,12 +222,14 @@ export class LustrousScrollableBox extends LustrousBox {
   @property() label = "";
 
   static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, "dir"];
+    return [...super.observedAttributes, "dir", "data-scroll-inactive"];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
-    if (name === "dir" && old !== value) this.scrollFocus.measure();
+    if ((name === "dir" || name === "data-scroll-inactive") && old !== value) {
+      this.scrollFocus.scheduleMeasure();
+    }
   }
 
   @query(".viewport") private viewport!: HTMLDivElement;
@@ -243,6 +245,7 @@ export class LustrousScrollableBox extends LustrousBox {
   private lastXs = Number.NaN;
   private lastXe = Number.NaN;
   private readonly scrollFocus = new LustrousScrollFocusController(this, {
+    active: () => !this.hasAttribute("data-scroll-inactive"),
     targets: {
       viewport: {
         getElement: () => this.viewport,
@@ -317,7 +320,7 @@ export class LustrousScrollableBox extends LustrousBox {
 
   private onSlotChange = (e: Event) => {
     this.scanSlottedStickyStart(e.currentTarget as HTMLSlotElement | null);
-    this.scrollFocus.measure();
+    this.scrollFocus.scheduleMeasure();
   };
 
   private syncScrimVars(): void {
@@ -361,6 +364,16 @@ export class LustrousScrollableBox extends LustrousBox {
     super.updated(changed);
     if ((changed.has("scrimSize") || changed.has("mobileScrimSize")) && this.viewport) {
       this.syncScrimVars();
+    }
+    if (
+      this.viewport &&
+      this.scrimMode !== "none" &&
+      ((changed.has("scrim") && changed.get("scrim") !== undefined) ||
+        (changed.has("scrimSize") && changed.get("scrimSize") !== undefined) ||
+        (changed.has("mobileScrimSize") && changed.get("mobileScrimSize") !== undefined))
+    ) {
+      const state = this.scrollFocus.getState("viewport");
+      this.updateScrimOffsets(this.viewport, this.edgeThreshold, state.maxY || undefined, state.maxX || undefined);
     }
     if (changed.has("scrollPaddingTop") && this.viewport?.style) {
       this.viewport.style.setProperty("--_scroll-pad-top", formatScrollPadding(this.scrollPaddingTop));

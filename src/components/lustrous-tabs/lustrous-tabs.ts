@@ -55,8 +55,7 @@ export class LustrousTabs extends LustrousElement {
         display: flex;
         gap: var(--lustrous-space-s);
         overflow-x: auto;
-        overflow-y: hidden;
-        scrollbar-width: none;
+        scrollbar-width: thin;
         padding-block: var(--lustrous-space-s);
         padding-inline: var(--lustrous-space-s);
         margin-block: calc(-1 * var(--lustrous-space-s));
@@ -64,9 +63,6 @@ export class LustrousTabs extends LustrousElement {
       }
       .list.centered {
         max-width: calc(100% + 2 * var(--lustrous-space-s));
-      }
-      .list::-webkit-scrollbar {
-        display: none;
       }
       .tab {
         all: unset;
@@ -78,8 +74,9 @@ export class LustrousTabs extends LustrousElement {
         justify-content: center;
         gap: var(--lustrous-space-xs);
         flex-shrink: 0;
-        height: 36px;
+        min-height: 36px;
         min-width: 48px;
+        padding-block: var(--lustrous-space-xs);
         padding-inline: var(--lustrous-space-l);
         border-radius: var(--lustrous-radius-full);
         color: var(--lustrous-color-on-surface-variant);
@@ -105,7 +102,8 @@ export class LustrousTabs extends LustrousElement {
         border-bottom: 1px solid var(--lustrous-color-outline-variant);
       }
       :host([variant="underline"]) .tab {
-        height: 40px;
+        min-height: 40px;
+        padding-block: var(--lustrous-space-xs);
         padding-inline: var(--lustrous-space-s);
         border-radius: var(--lustrous-radius-s) var(--lustrous-radius-s) 0 0;
         ${lustrousType("body-medium-emphasized")}
@@ -161,7 +159,7 @@ export class LustrousTabs extends LustrousElement {
   /** Horizontal alignment of the tab pills within the container (`start` or `center`). @default "start" */
   @property({ reflect: true }) align: LustrousTabsAlign = "start";
 
-  @state() private hasPanels = false;
+  @state() private panelSlots: ReadonlySet<string> = new Set();
   @queryAll("button.tab") private buttons!: NodeListOf<HTMLButtonElement>;
   private observer?: MutationObserver;
 
@@ -170,7 +168,7 @@ export class LustrousTabs extends LustrousElement {
   }
 
   private get selectedValue(): string | undefined {
-    if (this.value !== undefined && this.tabs.some((t, i) => this.tabValue(t, i) === this.value)) {
+    if (this.value !== undefined && this.tabs.some((t, i) => !t.disabled && this.tabValue(t, i) === this.value)) {
       return this.value;
     }
     const i = this.tabs.findIndex((t) => !t.disabled);
@@ -193,7 +191,12 @@ export class LustrousTabs extends LustrousElement {
 
   private updatePanels() {
     if (!this.children) return;
-    this.hasPanels = [...this.children].some((c) => c.hasAttribute("slot"));
+    const next = new Set<string>();
+    for (const c of this.children) {
+      const slot = c.getAttribute("slot");
+      if (slot) next.add(slot);
+    }
+    this.panelSlots = next;
   }
 
   private select(v: string) {
@@ -234,6 +237,10 @@ export class LustrousTabs extends LustrousElement {
 
   protected override render() {
     const selected = this.selectedValue;
+    const selectedIndex =
+      selected !== undefined ? this.tabs.findIndex((t, i) => !t.disabled && this.tabValue(t, i) === selected) : -1;
+    const tabStopIndex = selectedIndex >= 0 ? selectedIndex : this.tabs.length > 0 ? 0 : -1;
+    const activePanelExists = selected !== undefined && selectedIndex >= 0 && this.panelSlots.has(selected);
     const centered = this.align === "center";
     const tabList = html`<div
       part="list"
@@ -244,7 +251,8 @@ export class LustrousTabs extends LustrousElement {
     >
       ${this.tabs.map((tab, i) => {
         const v = this.tabValue(tab, i);
-        const isSelected = v === selected;
+        const isSelected = i === selectedIndex;
+        const controlsId = isSelected && activePanelExists ? `panel-${i}` : nothing;
         return html`<button
           part=${isSelected ? "tab tab-selected" : "tab"}
           class="tab state-layer focus-ring"
@@ -252,9 +260,9 @@ export class LustrousTabs extends LustrousElement {
           type="button"
           id="tab-${i}"
           aria-selected=${isSelected ? "true" : "false"}
-          aria-controls=${this.hasPanels ? "panel" : nothing}
+          aria-controls=${controlsId}
           aria-disabled=${tab.disabled ? "true" : nothing}
-          tabindex=${isSelected ? "0" : "-1"}
+          tabindex=${i === tabStopIndex ? "0" : "-1"}
           @click=${() => !tab.disabled && this.select(v)}
         >
           ${tab.icon ? renderIcon(tab.icon, "xs") : nothing}
@@ -263,16 +271,16 @@ export class LustrousTabs extends LustrousElement {
       })}
     </div>`;
     return html`${centered ? html`<div class="list-wrap">${tabList}</div>` : tabList}
-      ${this.hasPanels && selected !== undefined
+      ${activePanelExists
         ? html`<div
             part="panel"
             class="panel"
-            id="panel"
+            id="panel-${selectedIndex}"
             role="tabpanel"
             tabindex="0"
-            aria-labelledby="tab-${this.tabs.findIndex((t, i) => this.tabValue(t, i) === selected)}"
+            aria-labelledby="tab-${selectedIndex}"
           >
-            <slot name=${selected}></slot>
+            <slot name=${selected!}></slot>
           </div>`
         : nothing}`;
   }

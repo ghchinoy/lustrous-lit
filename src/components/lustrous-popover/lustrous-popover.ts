@@ -11,6 +11,7 @@ import {
   type FloatingSide,
 } from "../../internal/floating.js";
 import { HoverIntentController } from "../../internal/hover-intent.js";
+import { registerOpenModal, unregisterOpenModal } from "../../internal/modal-registry.js";
 import { expandInCss } from "../../internal/motion.js";
 import { LustrousScrollFocusController, scrollFocusRingCss } from "../../internal/scroll-focus.js";
 import { getConnectedSnackbars } from "../../internal/snackbar-registry.js";
@@ -312,6 +313,7 @@ export class LustrousPopover extends LustrousElement {
   private readonly viewport = new LustrousViewportController(this);
   private readonly shortcutScope = new LustrousShortcutScopeController(this, { active: false });
   private readonly scrollFocus = new LustrousScrollFocusController(this, {
+    active: () => this.open && this.interactive && !this.isMobileDrawer,
     targets: {
       scroll: () => (this.interactive ? this.scrollEl : null),
     },
@@ -411,6 +413,7 @@ export class LustrousPopover extends LustrousElement {
       this.usePopoverPanel &&
       Boolean(this.panel?.matches(":popover-open"))
     ) {
+      registerOpenModal(this);
       this.applyModalLock();
     } else {
       this.releaseModalLock();
@@ -553,6 +556,7 @@ export class LustrousPopover extends LustrousElement {
   }
 
   private releaseModalLock(): void {
+    unregisterOpenModal(this);
     for (const { el, prevInert, prevAriaHidden } of this.modalLockedElements) {
       el.inert = prevInert;
       if (prevAriaHidden === null) el.removeAttribute("aria-hidden");
@@ -659,7 +663,7 @@ export class LustrousPopover extends LustrousElement {
   private onContentSlotChange(e: Event): void {
     const nodes = (e.target as HTMLSlotElement).assignedNodes({ flatten: true });
     this.hasContentSlot = nodes.some((n) => n.nodeType === 1 || Boolean(n.textContent?.trim()));
-    this.scrollFocus.measure();
+    this.scrollFocus.scheduleMeasure();
   }
 
   private onTriggerClick = (): void => {
@@ -680,7 +684,11 @@ export class LustrousPopover extends LustrousElement {
     } else {
       this.trigger.removeAttribute("aria-haspopup");
     }
-    this.trigger.setAttribute("aria-expanded", this.open ? "true" : "false");
+    if (this.interactive) {
+      this.trigger.setAttribute("aria-expanded", this.open ? "true" : "false");
+    } else {
+      this.trigger.removeAttribute("aria-expanded");
+    }
   }
 
   private onPanelBeforeToggle(e: ToggleEvent): void {
@@ -863,6 +871,10 @@ export class LustrousPopover extends LustrousElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    if (changed.has("interactive") || changed.has("openOnHover")) {
+      this.syncTriggerAria();
+    }
+
     if (changed.has("open")) {
       this.shortcutScope.setActive(this.open);
     }
@@ -894,6 +906,10 @@ export class LustrousPopover extends LustrousElement {
 
     const panel = this.panel;
     const popoverMode = this.popoverMode;
+
+    if (changed.has("interactive") || changed.has("openOnHover")) {
+      this.syncTriggerAria();
+    }
 
     if (changed.has("open")) {
       if (this.open && this.blocked) {

@@ -77,13 +77,15 @@ export class MeridianThemingPage extends LustrousElement {
         --lustrous-color-on-accent: #ffffff;
         --lustrous-color-accent-container: #ccfbf1;
         --lustrous-color-on-accent-container: #134e4a;
+        --lustrous-focus-ring-color: var(--lustrous-color-on-accent-container);
       }
-      :host-context([data-theme="dark"]) .subtree-promo,
-      [data-theme="dark"] .subtree-promo {
-        --lustrous-color-accent: #2dd4bf;
-        --lustrous-color-on-accent: #042f2e;
-        --lustrous-color-accent-container: #115e59;
-        --lustrous-color-on-accent-container: #ccfbf1;
+      @supports (color: light-dark(white, black)) {
+        .subtree-promo {
+          --lustrous-color-accent: light-dark(#0f766e, #2dd4bf);
+          --lustrous-color-on-accent: light-dark(#ffffff, #042f2e);
+          --lustrous-color-accent-container: light-dark(#ccfbf1, #115e59);
+          --lustrous-color-on-accent-container: light-dark(#134e4a, #ccfbf1);
+        }
       }
       .token-pill {
         display: inline-flex;

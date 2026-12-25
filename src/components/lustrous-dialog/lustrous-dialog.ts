@@ -16,7 +16,7 @@ import "../lustrous-icon-button/lustrous-icon-button.js";
 registerCoreLustrousIcons({ close });
 import type { LustrousDialogRole, LustrousModalFinalFocus } from "../lustrous-modal/lustrous-modal.js";
 import "../lustrous-modal/lustrous-modal.js";
-import { reconnectProseScopes } from "../lustrous-prose-text/lustrous-prose-text.js";
+import { reconnectProseScopes } from "../../internal/prose-scope.js";
 
 export type LustrousDialogSize = "s" | "m" | "l";
 
@@ -248,6 +248,7 @@ export class LustrousDialog extends LustrousElement {
   @query(".body") private bodyEl?: HTMLDivElement;
   private readonly mobile = new LustrousMediaController(this, breakpoints.mobile);
   private readonly scrollFocus = new LustrousScrollFocusController(this, {
+    active: () => !this.modal || this.open,
     targets: {
       scroller: () => this.scrollerEl,
       body: () => this.bodyEl,
@@ -302,21 +303,21 @@ export class LustrousDialog extends LustrousElement {
     const slot = e.currentTarget as HTMLSlotElement | null;
     if (!this.isConnected || !slot?.isConnected || slot.getRootNode() !== this.renderRoot) return;
     this.syncHeaderBannerSlot(slot);
-    this.scrollFocus.measure();
+    this.scrollFocus.scheduleMeasure();
   };
 
   private onHeadingSlotChange = (e: Event): void => {
     const slot = e.currentTarget as HTMLSlotElement | null;
     if (!this.isConnected || !slot?.isConnected || slot.getRootNode() !== this.renderRoot) return;
     this.syncHeadingSlot(slot);
-    this.scrollFocus.measure();
+    this.scrollFocus.scheduleMeasure();
   };
 
   private onDefaultSlotChange = (e: Event): void => {
     const slot = e.currentTarget as HTMLSlotElement | null;
     if (!this.isConnected || !slot?.isConnected || slot.getRootNode() !== this.renderRoot) return;
     reconnectProseScopes(slot.assignedElements({ flatten: true }));
-    this.scrollFocus.measure();
+    this.scrollFocus.scheduleMeasure();
   };
 
   override connectedCallback(): void {
@@ -458,7 +459,7 @@ export class LustrousDialog extends LustrousElement {
           name="actions"
           @slotchange=${(e: Event) => {
             this.hasCustomActions = ((e.currentTarget as HTMLSlotElement | null)?.assignedElements().length ?? 0) > 0;
-            this.scrollFocus.measure();
+            this.scrollFocus.scheduleMeasure();
           }}
         >
           ${this.secondaryAction

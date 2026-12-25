@@ -3215,7 +3215,7 @@
               "name": "scrollFocus",
               "privacy": "private",
               "readonly": true,
-              "default": "new LustrousScrollFocusController(this, { targets: { sheetScroll: () => this.sheetScrollEl, }, })"
+              "default": "new LustrousScrollFocusController(this, { active: () => this.open, targets: { sheetScroll: () => this.sheetScrollEl, }, })"
             },
             {
               "kind": "method",
@@ -4214,6 +4214,13 @@
               "default": "\"\"",
               "description": "Accessible label for the handle toggle button when expanded (defaults to `getLustrousLabels().collapseSheet`).",
               "fieldName": "collapseLabel"
+            },
+            {
+              "name": "aria-label",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
             },
             {
               "name": "open",
@@ -8650,7 +8657,7 @@
               "name": "scrollFocus",
               "privacy": "private",
               "readonly": true,
-              "default": "new LustrousScrollFocusController(this, { targets: { scroller: () => this.scrollerEl, body: () => this.bodyEl, }, })"
+              "default": "new LustrousScrollFocusController(this, { active: () => !this.modal || this.open, targets: { scroller: () => this.scrollerEl, body: () => this.bodyEl, }, })"
             },
             {
               "kind": "field",
@@ -19831,6 +19838,13 @@
               "fieldName": "ambientCrossOrigin"
             },
             {
+              "name": "aria-label",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
               "name": "open",
               "type": {
                 "text": "boolean"
@@ -25452,6 +25466,9 @@
           ],
           "attributes": [
             {
+              "name": "aria-label"
+            },
+            {
               "name": "open",
               "type": {
                 "text": "boolean"
@@ -26970,6 +26987,13 @@
               }
             },
             {
+              "name": "aria-label",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
               "name": "open",
               "type": {
                 "text": "boolean"
@@ -27510,7 +27534,7 @@
               "name": "scrollFocus",
               "privacy": "private",
               "readonly": true,
-              "default": "new LustrousScrollFocusController(this, { targets: { scroll: () => (this.interactive ? this.scrollEl : null), }, })"
+              "default": "new LustrousScrollFocusController(this, { active: () => this.open && this.interactive && !this.isMobileDrawer, targets: { scroll: () => (this.interactive ? this.scrollEl : null), }, })"
             },
             {
               "kind": "field",
@@ -29184,6 +29208,12 @@
               "name": "aria-disabled"
             },
             {
+              "name": "aria-expanded"
+            },
+            {
+              "name": "aria-pressed"
+            },
+            {
               "name": "disabled",
               "type": {
                 "text": "boolean"
@@ -30050,24 +30080,6 @@
       "kind": "javascript-module",
       "path": "src/components/lustrous-prose-text/lustrous-prose-text.ts",
       "declarations": [
-        {
-          "kind": "function",
-          "name": "reconnectProseScopes",
-          "return": {
-            "type": {
-              "text": "void"
-            }
-          },
-          "parameters": [
-            {
-              "name": "nodes",
-              "type": {
-                "text": "Iterable<Element>"
-              }
-            }
-          ],
-          "description": "Re-binds `<lustrous-prose-direction-scope>` and `<lustrous-prose-text>` elements (and\nany matching descendants) across the flat tree after slot distribution changes,\ne.g. when entering an overlay boundary carrying `data-lustrous-prose-direction-reset`."
-        },
         {
           "kind": "class",
           "description": "`<lustrous-prose-direction-scope>` — Aggregates descendant `<lustrous-prose-text>` word counts\nbottom-up and stamps the resolved `dir` (`\"ltr\"` or `\"rtl\"`) onto its container child for\nmultilingual lists, tables, and editorial layouts.\n\n```html\n<lustrous-prose-direction-scope align-start>\n  <ul>\n    <li><lustrous-prose-text block>פיתוח ב-C++ ושימוש ב-foo() במערכות הפצה.</lustrous-prose-text></li>\n    <li><lustrous-prose-text block>PostgreSQL 17</lustrous-prose-text></li>\n  </ul>\n</lustrous-prose-direction-scope>\n```",
@@ -31284,7 +31296,7 @@
           "name": "reconnectProseScopes",
           "declaration": {
             "name": "reconnectProseScopes",
-            "module": "src/components/lustrous-prose-text/lustrous-prose-text.ts"
+            "module": "../../internal/prose-scope.js"
           }
         },
         {
@@ -31752,6 +31764,25 @@
               "return": {
                 "type": {
                   "text": "LustrousRadio[]"
+                }
+              }
+            },
+            {
+              "kind": "field",
+              "name": "syncScheduled",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "method",
+              "name": "scheduleSync",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
                 }
               }
             },
@@ -32303,7 +32334,7 @@
               "name": "scrollFocus",
               "privacy": "private",
               "readonly": true,
-              "default": "new LustrousScrollFocusController(this, { targets: { viewport: { getElement: () => this.viewport, getContentElements: () => [this.contentEl], }, }, threshold: () => this.edgeThreshold, onMeasure: (states) => { if (this.scrollRaf) { cancelAnimationFrame(this.scrollRaf); this.scrollRaf = 0; } const v = this.viewport; if (!v?.style) return; this.syncStickyStartState(); this.updateScrimOffsets(v, this.edgeThreshold, states.viewport.maxY, states.viewport.maxX); }, })"
+              "default": "new LustrousScrollFocusController(this, { active: () => !this.hasAttribute(\"data-scroll-inactive\"), targets: { viewport: { getElement: () => this.viewport, getContentElements: () => [this.contentEl], }, }, threshold: () => this.edgeThreshold, onMeasure: (states) => { if (this.scrollRaf) { cancelAnimationFrame(this.scrollRaf); this.scrollRaf = 0; } const v = this.viewport; if (!v?.style) return; this.syncStickyStartState(); this.updateScrimOffsets(v, this.edgeThreshold, states.viewport.maxY, states.viewport.maxX); }, })"
             },
             {
               "kind": "method",
@@ -33236,6 +33267,9 @@
           "attributes": [
             {
               "name": "dir"
+            },
+            {
+              "name": "data-scroll-inactive"
             },
             {
               "name": "scrim",
@@ -34441,7 +34475,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "`<lustrous-segmented-control>` — Compact 2–5 option view switcher with equal-width columns\nand an animated sliding pill indicator.\n\nImplements WAI-ARIA `tablist` / `tab` keyboard navigation (`ArrowLeft`, `ArrowRight`, `Home`, `End`)\nwith RTL support, disabled segment skipping, and `forced-colors` `Highlight`/`Canvas` pill styling\nso the selected label remains readable in high-contrast themes.",
+          "description": "`<lustrous-segmented-control>` — Compact 2–5 option view switcher with equal-width columns\nand an animated sliding pill indicator.\n\nImplements WAI-ARIA `group` / toggle-button (`aria-pressed`) keyboard navigation (`ArrowLeft`, `ArrowRight`, `Home`, `End`)\nwith RTL support, disabled segment skipping, and `forced-colors` `Highlight`/`Canvas` pill styling\nso the selected label remains readable in high-contrast themes.",
           "name": "LustrousSegmentedControl",
           "cssParts": [
             {
@@ -34489,7 +34523,7 @@
                 "text": "string"
               },
               "default": "\"\"",
-              "description": "Accessible name forwarded to `role=\"tablist\"`.",
+              "description": "Accessible name forwarded to `role=\"group\"`.",
               "attribute": "label"
             },
             {
@@ -34574,7 +34608,7 @@
                 "text": "string"
               },
               "default": "\"\"",
-              "description": "Accessible name forwarded to `role=\"tablist\"`.",
+              "description": "Accessible name forwarded to `role=\"group\"`.",
               "fieldName": "label"
             },
             {
@@ -37180,6 +37214,20 @@
               }
             },
             {
+              "name": "aria-expanded",
+              "inheritedFrom": {
+                "name": "LustrousPressable",
+                "module": "src/components/lustrous-pressable/lustrous-pressable.ts"
+              }
+            },
+            {
+              "name": "aria-pressed",
+              "inheritedFrom": {
+                "name": "LustrousPressable",
+                "module": "src/components/lustrous-pressable/lustrous-pressable.ts"
+              }
+            },
+            {
               "name": "disabled",
               "type": {
                 "text": "boolean"
@@ -38848,6 +38896,20 @@
             },
             {
               "name": "aria-disabled",
+              "inheritedFrom": {
+                "name": "LustrousPressable",
+                "module": "src/components/lustrous-pressable/lustrous-pressable.ts"
+              }
+            },
+            {
+              "name": "aria-expanded",
+              "inheritedFrom": {
+                "name": "LustrousPressable",
+                "module": "src/components/lustrous-pressable/lustrous-pressable.ts"
+              }
+            },
+            {
+              "name": "aria-pressed",
               "inheritedFrom": {
                 "name": "LustrousPressable",
                 "module": "src/components/lustrous-pressable/lustrous-pressable.ts"
@@ -40890,7 +40952,7 @@
             },
             {
               "kind": "method",
-              "name": "modalOpen",
+              "name": "eventInExternalModal",
               "privacy": "private",
               "static": true,
               "return": {
@@ -40898,7 +40960,15 @@
                   "text": "boolean"
                 }
               },
-              "description": "Whether any non-exiting modal `<dialog>` or modal top-layer popover is open (light DOM or inside shadow roots)."
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "KeyboardEvent"
+                  }
+                }
+              ],
+              "description": "Detects non-Lustrous open modal `<dialog>` or modal `[popover]` elements along the event's composed path in O(depth)."
             },
             {
               "kind": "field",
@@ -46461,6 +46531,13 @@
           "customElement": true,
           "attributes": [
             {
+              "name": "aria-label",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
               "name": "open",
               "type": {
                 "text": "boolean"
@@ -48651,12 +48728,12 @@
             },
             {
               "kind": "field",
-              "name": "hasPanels",
+              "name": "panelSlots",
               "type": {
-                "text": "boolean"
+                "text": "ReadonlySet<string>"
               },
               "privacy": "private",
-              "default": "false"
+              "default": "new Set()"
             },
             {
               "kind": "field",
@@ -48898,11 +48975,20 @@
             },
             {
               "kind": "field",
-              "name": "resizeObserver",
+              "name": "unobserveHost",
               "type": {
-                "text": "ResizeObserver | undefined"
+                "text": "() => void | undefined"
               },
               "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "resizeRaf",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "0"
             },
             {
               "kind": "field",
@@ -49472,11 +49558,50 @@
             },
             {
               "kind": "field",
-              "name": "scrimObserver",
+              "name": "unobserveScrim",
               "type": {
-                "text": "ResizeObserver | undefined"
+                "text": "() => void | undefined"
               },
               "privacy": "private",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "scrollRaf",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "0",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "suppressScrimResize",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "suppressResetRaf",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "0",
               "inheritedFrom": {
                 "name": "LustrousTextInput",
                 "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
@@ -49541,6 +49666,48 @@
               },
               "privacy": "protected",
               "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "attachScrimObserver",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "suppressNextScrimResize",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "onScroll",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
               "inheritedFrom": {
                 "name": "LustrousTextInput",
                 "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
@@ -50788,11 +50955,38 @@
             },
             {
               "kind": "field",
-              "name": "scrimObserver",
+              "name": "unobserveScrim",
               "type": {
-                "text": "ResizeObserver | undefined"
+                "text": "() => void | undefined"
               },
               "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "scrollRaf",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "suppressScrimResize",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "suppressResetRaf",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "0"
             },
             {
               "kind": "field",
@@ -50846,6 +51040,36 @@
               },
               "privacy": "protected",
               "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "attachScrimObserver",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "suppressNextScrimResize",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "onScroll",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
             },
             {
               "kind": "method",
@@ -57360,6 +57584,13 @@
               "inheritedFrom": {
                 "name": "LustrousLightboxBase",
                 "module": "src/components/lustrous-lightbox/lightbox-base.ts"
+              }
+            },
+            {
+              "name": "aria-label",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
               }
             },
             {

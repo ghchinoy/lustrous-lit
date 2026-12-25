@@ -24,7 +24,7 @@ export type LustrousSegmentedControlSize = "s" | "m";
  * `<lustrous-segmented-control>` — Compact 2–5 option view switcher with equal-width columns
  * and an animated sliding pill indicator.
  *
- * Implements WAI-ARIA `tablist` / `tab` keyboard navigation (`ArrowLeft`, `ArrowRight`, `Home`, `End`)
+ * Implements WAI-ARIA `group` / toggle-button (`aria-pressed`) keyboard navigation (`ArrowLeft`, `ArrowRight`, `Home`, `End`)
  * with RTL support, disabled segment skipping, and `forced-colors` `Highlight`/`Canvas` pill styling
  * so the selected label remains readable in high-contrast themes.
  *
@@ -113,15 +113,15 @@ export class LustrousSegmentedControl extends LustrousElement {
         height: 36px;
         ${lustrousType("body-medium-emphasized")}
       }
-      .seg:hover:not([aria-selected="true"]):not(:disabled) {
+      .seg:hover:not([aria-pressed="true"]):not(:disabled) {
         color: var(--lustrous-color-on-surface);
       }
-      .seg[aria-selected="true"] {
+      .seg[aria-pressed="true"] {
         color: var(--lustrous-color-on-surface);
       }
-      .seg[aria-selected="true"]::after,
-      .seg[aria-selected="true"]:hover::after,
-      .seg[aria-selected="true"]:active::after {
+      .seg[aria-pressed="true"]::after,
+      .seg[aria-pressed="true"]:hover::after,
+      .seg[aria-pressed="true"]:active::after {
         transition: none;
         opacity: 0;
       }
@@ -165,7 +165,7 @@ export class LustrousSegmentedControl extends LustrousElement {
           box-shadow: none;
           outline: none;
         }
-        .seg[aria-selected="true"] {
+        .seg[aria-pressed="true"] {
           color: CanvasText;
         }
         .seg:disabled {
@@ -179,7 +179,7 @@ export class LustrousSegmentedControl extends LustrousElement {
   @property({ type: Array, attribute: false }) options: LustrousSegmentOption[] = [];
   /** Selected option value. */
   @property({ reflect: true }) value = "";
-  /** Accessible name forwarded to `role="tablist"`. */
+  /** Accessible name forwarded to `role="group"`. */
   @property() label = "";
   /** Track treatment: `default` (filled pill track) or `transparent` (trackless). @default "default" */
   @property({ reflect: true }) variant: LustrousSegmentedControlVariant = "default";
@@ -243,7 +243,7 @@ export class LustrousSegmentedControl extends LustrousElement {
     const selectedExists = this.options.some((o) => o.value === this.value && !o.disabled);
     const firstEnabled = this.options.find((o) => !o.disabled)?.value;
     return html`
-      <div part="track" class="track" role="tablist" aria-label=${this.label || nothing} @keydown=${this.onKeydown}>
+      <div part="track" class="track" role="group" aria-label=${this.label || nothing} @keydown=${this.onKeydown}>
         <span part="indicator" class="indicator" ?hidden=${!selectedExists} aria-hidden="true"></span>
         ${this.options.map((opt) => {
           const selected = opt.value === this.value;
@@ -252,10 +252,9 @@ export class LustrousSegmentedControl extends LustrousElement {
             <button
               part=${selected ? "segment segment-selected" : "segment"}
               class="seg focus-ring"
-              role="tab"
               type="button"
               data-value=${opt.value}
-              aria-selected=${selected ? "true" : "false"}
+              aria-pressed=${selected ? "true" : "false"}
               tabindex=${tabStop ? "0" : "-1"}
               ?disabled=${opt.disabled}
               @click=${() => this.select(opt.value)}

@@ -123,4 +123,16 @@ describe("icon subpath tree-shaking regression", () => {
       expect(result.modules.some((m) => m.endsWith(`/dist/icons/${unrelated}.js`)), unrelated).toBe(false);
     }
   });
+
+  it("excludes unused transitive popover and prose-text/bidi modules from subpath bundles", async () => {
+    const splitPath = resolve(ROOT, "dist/components/lustrous-split-button/lustrous-split-button.js");
+    const splitRes = await bundleEntry(`import ${JSON.stringify(splitPath)};\n`);
+    expect(splitRes.modules.some((m) => m.endsWith("/dist/components/lustrous-popover/lustrous-popover.js"))).toBe(false);
+
+    const modalPath = resolve(ROOT, "dist/components/lustrous-modal/lustrous-modal.js");
+    const modalRes = await bundleEntry(`import ${JSON.stringify(modalPath)};\n`);
+    expect(modalRes.modules.some((m) => m.endsWith("/dist/components/lustrous-prose-text/lustrous-prose-text.js"))).toBe(false);
+    expect(modalRes.modules.some((m) => m.endsWith("/dist/internal/bidi.js"))).toBe(false);
+    expect(modalRes.modules.some((m) => m.endsWith("/dist/internal/prose-scope.js"))).toBe(true);
+  });
 });

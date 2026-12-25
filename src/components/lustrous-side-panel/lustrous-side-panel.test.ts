@@ -224,4 +224,24 @@ describe("lustrous-side-panel", () => {
     expect(document.activeElement).toBe(split.composer);
     expect(status(split.el).textContent).toBe("Split inspector ready");
   });
+
+  it("handles Escape without walking document or shadow roots with querySelectorAll('*') on ineligible panels", async () => {
+    const { el, composer } = await layout(`presentation="split"`);
+    el.open = true;
+    await el.updateComplete;
+
+    const docSpy = vi.spyOn(Document.prototype, "querySelectorAll");
+    const srSpy = vi.spyOn(ShadowRoot.prototype, "querySelectorAll");
+    try {
+      composer.focus();
+      await userEvent.keyboard("{Escape}");
+      await el.updateComplete;
+      expect(el.open).toBe(true);
+      expect(docSpy.mock.calls.filter(([sel]) => sel === "*")).toHaveLength(0);
+      expect(srSpy.mock.calls.filter(([sel]) => sel === "*")).toHaveLength(0);
+    } finally {
+      docSpy.mockRestore();
+      srSpy.mockRestore();
+    }
+  });
 });

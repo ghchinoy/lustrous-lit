@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
 import { DocumentListenersController } from "../../internal/document-listeners.js";
 import { composedContains, firstFocusable } from "../../internal/floating.js";
+import { registerOpenModal, unregisterOpenModal } from "../../internal/modal-registry.js";
 import { prefersReducedMotion } from "../../internal/motion.js";
 import { spacingRules, toCss } from "../../internal/style-gen.js";
 import type { LustrousCloseReason, LustrousOpenChangeCompleteEvent } from "../../theme/events.js";
@@ -10,7 +11,7 @@ import { LustrousElement } from "../../theme/lustrous-element.js";
 import { LustrousShortcutScopeController } from "../../theme/shortcuts.js";
 import { lustrousBase } from "../../theme/theme.js";
 import type { LustrousPaddingValue } from "../lustrous-box/lustrous-box.js";
-import { reconnectProseScopes } from "../lustrous-prose-text/lustrous-prose-text.js";
+import { reconnectProseScopes } from "../../internal/prose-scope.js";
 
 export type { LustrousOpenChangeCompleteEvent };
 
@@ -360,6 +361,7 @@ export class LustrousModal extends LustrousElement {
       this.dialog.removeAttribute("open");
     }
     this.unlockScroll();
+    unregisterOpenModal(this);
   }
 
   private onInnerFocusIn = (e: FocusEvent): void => {
@@ -432,6 +434,7 @@ export class LustrousModal extends LustrousElement {
     const focusWasInside =
       !activeBefore || activeBefore === document.body || composedContains(this, activeBefore) || returnedToOpener;
     this.exiting = false;
+    unregisterOpenModal(this);
     d?.removeAttribute("data-ending-style");
     if (d?.open) {
       this.expectedNativeCloses += 1;
@@ -609,6 +612,7 @@ export class LustrousModal extends LustrousElement {
       if (!d.open) {
         d.showModal();
       }
+      registerOpenModal(this);
       this.lockScroll();
       const slot = this.renderRoot.querySelector<HTMLSlotElement>("slot:not([name])");
       const nodes = slot?.assignedElements({ flatten: true }) ?? [];
@@ -620,6 +624,7 @@ export class LustrousModal extends LustrousElement {
       else d.focus({ preventScroll: true });
       enterGen = gen;
     } else if (!this.open && (d.open || this.exiting || this.locked)) {
+      unregisterOpenModal(this);
       if (!this.exiting) {
         this.clearTransitionTimer();
         const gen = ++this.transitionGen;
@@ -667,6 +672,15 @@ export class LustrousModal extends LustrousElement {
     if (hasCloseError) throw closeError;
   }
 
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, "aria-label"];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (name === "aria-label") this.requestUpdate();
+  }
+
   protected override render() {
     return html`<slot name="trigger" @slotchange=${this.onTriggerSlotChange}></slot>
       <dialog
@@ -676,7 +690,7 @@ export class LustrousModal extends LustrousElement {
         aria-modal=${this.open ? "true" : nothing}
         data-lustrous-shortcut-scope=""
         data-lustrous-prose-direction-reset=""
-        aria-label=${this.label || nothing}
+        aria-label=${this.label || this.getAttribute("aria-label") || nothing}
         @cancel=${this.onCancel}
         @close=${this.onNativeClose}
         @pointerdown=${this.onPointerDown}

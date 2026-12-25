@@ -13,7 +13,6 @@ import { registerCoreLustrousIcons, renderIcon } from "../../icons/runtime.js";
 registerCoreLustrousIcons({ chevronDown });
 import "../lustrous-menu/lustrous-menu.js";
 import type { LustrousMenuItem } from "../lustrous-menu/lustrous-menu.js";
-import "../lustrous-popover/lustrous-popover.js";
 
 export type LustrousSplitButtonVariant = "tonal" | "accent" | "outline" | "bright";
 export type LustrousSplitButtonSize = LustrousButtonSize;

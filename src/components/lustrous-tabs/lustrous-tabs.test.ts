@@ -175,4 +175,39 @@ describe("lustrous-tabs", () => {
     await ltr.updateComplete;
     expect(ltr.value).toBe("one");
   });
+
+  it("scopes aria-controls to the active tab with a matching panel, blocks disabled value selection, and keeps one tab stop when all tabs are disabled", async () => {
+    const el = await fixture<LustrousTabs>(
+      `<lustrous-tabs label="Scoped" value="disabled-tab"><p slot="a">Panel A</p></lustrous-tabs>`,
+    );
+    el.tabs = [
+      { value: "a", label: "Tab A" },
+      { value: "disabled-tab", label: "Disabled", disabled: true },
+      { value: "c", label: "Tab C (no panel)" },
+    ];
+    await el.updateComplete;
+
+    // Disabled value falls back to first enabled tab ("a").
+    expect(tabs(el).map((t) => t.getAttribute("aria-selected"))).toEqual(["true", "false", "false"]);
+    expect(tabs(el)[0].getAttribute("aria-controls")).toBe("panel-0");
+    expect(tabs(el)[1].hasAttribute("aria-controls")).toBe(false);
+    expect(tabs(el)[2].hasAttribute("aria-controls")).toBe(false);
+    expect(panel(el)!.id).toBe("panel-0");
+
+    // Selecting a tab without a matching slot omits aria-controls and tabpanel.
+    tabs(el)[2].click();
+    await el.updateComplete;
+    expect(panel(el)).toBeNull();
+    expect(tabs(el).every((t) => !t.hasAttribute("aria-controls"))).toBe(true);
+
+    // When all tabs are disabled, first tab retains tabindex="0" with aria-selected="false" and no panel.
+    el.tabs = [
+      { value: "a", label: "A", disabled: true },
+      { value: "b", label: "B", disabled: true },
+    ];
+    await el.updateComplete;
+    expect(tabs(el).map((t) => t.tabIndex)).toEqual([0, -1]);
+    expect(tabs(el).map((t) => t.getAttribute("aria-selected"))).toEqual(["false", "false"]);
+    expect(panel(el)).toBeNull();
+  });
 });

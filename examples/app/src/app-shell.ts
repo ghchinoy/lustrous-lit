@@ -1,10 +1,9 @@
-import { css, html, unsafeCSS } from "lit";
+import { css, html, nothing, unsafeCSS } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 import "@ghchinoy/lustrous-lit/components/lustrous-button";
 import "@ghchinoy/lustrous-lit/components/lustrous-icon";
 import type { LustrousIconName } from "@ghchinoy/lustrous-lit/components/lustrous-icon";
 import "@ghchinoy/lustrous-lit/components/lustrous-icon-button";
-import "@ghchinoy/lustrous-lit/components/lustrous-keyboard-shortcuts-modal";
 import type { LustrousKeyboardShortcutSection } from "@ghchinoy/lustrous-lit/components/lustrous-keyboard-shortcuts-modal";
 import "@ghchinoy/lustrous-lit/components/lustrous-menu";
 import type { LustrousMenuItem } from "@ghchinoy/lustrous-lit/components/lustrous-menu";
@@ -28,9 +27,6 @@ import {
   type LustrousThemePreference,
 } from "@ghchinoy/lustrous-lit/theme";
 import "./pages/overview-page.js";
-import "./pages/services-page.js";
-import "./pages/settings-page.js";
-import "./pages/theming-page.js";
 import {
   applyBrandCustomization,
   DEFAULT_BRAND_STATE,
@@ -229,12 +225,60 @@ export class MeridianAppShell extends LustrousElement {
   @state() private brandState: BrandCustomizationState = DEFAULT_BRAND_STATE;
 
   @query("#main-content") private mainEl?: HTMLElement;
+  @state() private shortcutsModalLoaded = false;
+  @state() private routeLoadError: MeridianRoute | null = null;
+  private routeLoadGen = 0;
+  private readonly loadedRoutes = new Set<MeridianRoute>(["overview"]);
+  private readonly routePromises = new Map<MeridianRoute, Promise<unknown>>();
+  private shortcutsModalPromise?: Promise<unknown>;
+
+  private ensureRouteLoaded(route: MeridianRoute): Promise<void> {
+    if (this.loadedRoutes.has(route)) return Promise.resolve();
+    let p = this.routePromises.get(route);
+    if (!p) {
+      if (route === "services") p = import("./pages/services-page.js");
+      else if (route === "theming") p = import("./pages/theming-page.js");
+      else if (route === "settings") p = import("./pages/settings-page.js");
+      else return Promise.resolve();
+      this.routePromises.set(route, p);
+    }
+    return p.then(
+      () => {
+        this.loadedRoutes.add(route);
+      },
+      (err) => {
+        this.routePromises.delete(route);
+        throw err;
+      },
+    );
+  }
+
+  private async openShortcutsModal(toggle = false): Promise<void> {
+    if (toggle && this.shortcutsOpen) {
+      this.shortcutsOpen = false;
+      return;
+    }
+    if (!this.shortcutsModalLoaded) {
+      try {
+        this.shortcutsModalPromise ??= import(
+          "@ghchinoy/lustrous-lit/components/lustrous-keyboard-shortcuts-modal"
+        );
+        await this.shortcutsModalPromise;
+        this.shortcutsModalLoaded = true;
+      } catch {
+        this.shortcutsModalPromise = undefined;
+        showSnack("Failed to load keyboard shortcuts modal. Try again.", { variant: "error" });
+        return;
+      }
+    }
+    this.shortcutsOpen = true;
+  }
 
   protected readonly openShortcutsShortcut = new LustrousShortcutController(this, {
     id: "meridian.shortcuts",
     keys: "Mod+/",
     onTrigger: () => {
-      this.shortcutsOpen = !this.shortcutsOpen;
+      void this.openShortcutsModal(true);
     },
   });
 
@@ -299,6 +343,7 @@ export class MeridianAppShell extends LustrousElement {
   ): void {
     const { pushHistory = false, focusMain = false, closeDrawer = false } = options;
     this.route = next;
+    this.routeLoadError = null;
     if (closeDrawer) {
       this.drawerOpen = false;
     }
@@ -313,11 +358,26 @@ export class MeridianAppShell extends LustrousElement {
       document.title = `${ROUTE_TITLES[next]} — Meridian Studio`;
     }
 
-    if (focusMain) {
-      void this.updateComplete.then(() => {
-        this.mainEl?.focus({ preventScroll: true });
-      });
-    }
+    const gen = ++this.routeLoadGen;
+    void this.ensureRouteLoaded(next).then(
+      () => {
+        if (gen !== this.routeLoadGen || !this.isConnected) return;
+        this.requestUpdate();
+        if (focusMain) {
+          void this.updateComplete.then(() => {
+            this.mainEl?.focus({ preventScroll: true });
+          });
+        }
+      },
+      () => {
+        if (gen !== this.routeLoadGen || !this.isConnected) return;
+        this.routeLoadError = next;
+        showSnack(`Failed to load ${ROUTE_TITLES[next]} view. Click to retry.`, {
+          variant: "error",
+          action: { label: "Retry", onClick: () => this.syncRoute(next, { focusMain: true }) },
+        });
+      },
+    );
   }
 
   private handleHashChange = (): void => {
@@ -507,7 +567,7 @@ export class MeridianAppShell extends LustrousElement {
             meta=${formatShortcut("Mod+/")}
             @click=${() => {
               this.drawerOpen = false;
-              this.shortcutsOpen = true;
+              void this.openShortcutsModal(false);
             }}
           ></lustrous-sidebar-item>
 
@@ -549,6 +609,15 @@ export class MeridianAppShell extends LustrousElement {
   }
 
   private renderActiveRoute() {
+    if (this.routeLoadError === this.route) {
+      return html`<lustrous-box padding="2xl">
+        <lustrous-text heading="2" variant="headline-small">Unable to load ${ROUTE_TITLES[this.route]}</lustrous-text>
+        <lustrous-text block variant="body-medium" muted>Check your network connection and retry.</lustrous-text>
+        <lustrous-button variant="tonal" @click=${() => this.syncRoute(this.route, { focusMain: true })}
+          >Retry</lustrous-button
+        >
+      </lustrous-box>`;
+    }
     if (this.route === "services") {
       return html`<meridian-services-page></meridian-services-page>`;
     }
@@ -632,17 +701,19 @@ export class MeridianAppShell extends LustrousElement {
         </main>
       </div>
 
-      <lustrous-keyboard-shortcuts-modal
-        dismissible
-        heading="Meridian Studio Shortcuts"
-        .open=${this.shortcutsOpen}
-        .sections=${SHORTCUT_SECTIONS}
-        @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
-          if (e.target === e.currentTarget) {
-            this.shortcutsOpen = e.detail.open;
-          }
-        }}
-      ></lustrous-keyboard-shortcuts-modal>
+      ${this.shortcutsModalLoaded
+        ? html`<lustrous-keyboard-shortcuts-modal
+            dismissible
+            heading="Meridian Studio Shortcuts"
+            .open=${this.shortcutsOpen}
+            .sections=${SHORTCUT_SECTIONS}
+            @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
+              if (e.target === e.currentTarget) {
+                this.shortcutsOpen = e.detail.open;
+              }
+            }}
+          ></lustrous-keyboard-shortcuts-modal>`
+        : nothing}
 
       <lustrous-snackbar position="bottom-end"></lustrous-snackbar>
     `;

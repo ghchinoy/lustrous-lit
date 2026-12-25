@@ -3762,7 +3762,7 @@
           "attribute": "label",
           "type": "string",
           "default": "\"\"",
-          "description": "Accessible name forwarded to `role=\"tablist\"`."
+          "description": "Accessible name forwarded to `role=\"group\"`."
         },
         {
           "name": "variant",

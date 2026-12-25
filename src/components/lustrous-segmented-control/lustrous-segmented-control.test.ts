@@ -18,17 +18,19 @@ async function make(value = "grid") {
   return el;
 }
 
-const tabs = (el: LustrousSegmentedControl) => [...el.shadowRoot!.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+const tabs = (el: LustrousSegmentedControl) => [...el.shadowRoot!.querySelectorAll<HTMLButtonElement>("button.seg")];
 const key = (target: HTMLElement, k: string) =>
   target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
 
 describe("lustrous-segmented-control", () => {
-  it("renders a named tablist with a single tab stop", async () => {
+  it("renders a named group of toggle buttons with a single tab stop", async () => {
     const el = await make();
-    const list = el.shadowRoot!.querySelector("[role=tablist]")!;
+    const list = el.shadowRoot!.querySelector("[role=group]")!;
     expect(list.getAttribute("aria-label")).toBe("View");
     expect(tabs(el).map((t) => t.tabIndex)).toEqual([0, -1, -1, -1]);
-    expect(tabs(el)[0].getAttribute("aria-selected")).toBe("true");
+    expect(tabs(el)[0].getAttribute("aria-pressed")).toBe("true");
+    expect(tabs(el)[1].getAttribute("aria-pressed")).toBe("false");
+    expect(tabs(el)[0].hasAttribute("role")).toBe(false);
   });
 
   it("emits lustrous-change on click", async () => {
@@ -101,8 +103,8 @@ describe("lustrous-segmented-control", () => {
     const rules = el.shadowRoot!.adoptedStyleSheets.flatMap((s) => [...s.cssRules].map((r) => r.cssText)).join("\n").toLowerCase();
     expect(rules).toContain("forced-colors: active");
     expect(rules).toContain("1px solid canvastext");
-    expect(rules).toMatch(/\.seg\[aria-selected="true"\]:hover::after/);
-    expect(rules).toMatch(/\.seg\[aria-selected="true"\]:active::after/);
+    expect(rules).toMatch(/\.seg\[aria-pressed="true"\]:hover::after/);
+    expect(rules).toMatch(/\.seg\[aria-pressed="true"\]:active::after/);
     const selected = tabs(el)[0]!;
     const after = getComputedStyle(selected, "::after");
     expect(after.content).toBe("none");
