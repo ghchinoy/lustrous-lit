@@ -84,6 +84,7 @@ describe("lustrous-banner", () => {
     const heading = el.shadowRoot!.querySelector<HTMLElement>("#heading")!;
     const desc = el.shadowRoot!.querySelector<HTMLElement>("#description")!;
     expect(surface.tagName).toBe("BUTTON");
+    expect(css(surface, "position")).toBe("absolute");
     expect(surface.contains(close)).toBe(false);
     expect(surface.contains(heading)).toBe(false);
     expect(surface.contains(desc)).toBe(false);

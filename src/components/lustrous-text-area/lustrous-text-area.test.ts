@@ -32,6 +32,8 @@ describe("lustrous-text-area", () => {
     expect(ta(el).style.height).toBe("90px");
     expect(ta(el).style.overflowY).toBe("auto");
 
+    // Let browser caret-scroll settle after transitioning overflow-y: hidden -> auto before synthetic scroll tests.
+    await new Promise((r) => requestAnimationFrame(r));
     ta(el).scrollTop = 0;
     ta(el).dispatchEvent(new Event("scroll"));
     await expect.poll(() => ta(el).classList.contains("scrim-y-end")).toBe(true);

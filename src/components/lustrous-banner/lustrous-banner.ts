@@ -219,12 +219,13 @@ export class LustrousBanner extends LustrousElement {
       .banner.clickable.row.dismissible {
         padding-inline-end: 52px;
       }
-      .surface-btn {
+      .banner.clickable > .surface-btn {
         all: unset;
         box-sizing: border-box;
         position: absolute;
         inset: 0;
         z-index: 0;
+        isolation: isolate;
         width: 100%;
         height: 100%;
         border-radius: inherit;
@@ -261,17 +262,7 @@ export class LustrousBanner extends LustrousElement {
           align-items: stretch;
           gap: var(--lustrous-space-l);
         }
-        .banner.clickable.responsive-row,
-        .banner.clickable.responsive-row.edges {
-          gap: 0;
-        }
-        .banner.clickable.responsive-row .surface-btn,
-        .banner.clickable.responsive-row.edges .surface-btn {
-          flex-direction: column;
-          align-items: stretch;
-          gap: var(--lustrous-space-l);
-        }
-        .banner.clickable.responsive-row.dismissible .surface-btn {
+        .banner.clickable.responsive-row.dismissible {
           padding-inline-end: var(--lustrous-space-xl);
         }
         .banner.responsive-row .top {
@@ -288,14 +279,20 @@ export class LustrousBanner extends LustrousElement {
           align-self: flex-end;
         }
         .banner.responsive-row > .close,
-        .banner.responsive-row.edges > .close,
+        .banner.responsive-row.edges > .close {
+          position: absolute;
+          top: var(--lustrous-space-m);
+          inset-inline-end: var(--lustrous-space-m);
+          transform: none;
+          z-index: 1;
+        }
         .banner.clickable.responsive-row > .close,
         .banner.clickable.responsive-row.edges > .close {
           position: absolute;
           top: var(--lustrous-space-m);
           inset-inline-end: var(--lustrous-space-m);
           transform: none;
-          z-index: 1;
+          z-index: 2;
         }
       }
       @media (forced-colors: active) {
