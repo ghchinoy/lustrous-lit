@@ -7,6 +7,7 @@ import {
   type TemplateResult,
 } from "lit";
 import { lustrousSrOnly } from "./a11y.js";
+import { AriaDescribedByMirror } from "./aria-describedby-mirror.js";
 
 /** Host ARIA description attributes observed and forwarded by `AccessibleDescriptionController`. */
 export const ACCESSIBLE_DESCRIPTION_OBSERVED_ATTRIBUTES = ["aria-description", "aria-describedby"] as const;
@@ -26,15 +27,13 @@ export const accessibleDescriptionStyles = lustrousSrOnly;
  */
 export class AccessibleDescriptionController implements ReactiveController {
   private readonly host: ReactiveControllerHost & HTMLElement;
+  private readonly mirror: AriaDescribedByMirror;
   readonly descriptionId: string;
-
-  private mirroredDescribedByText = "";
-  private observer?: MutationObserver;
-  private observedNodes: Element[] = [];
 
   constructor(host: ReactiveControllerHost & HTMLElement, descriptionId = "a11y-desc") {
     this.host = host;
     this.descriptionId = descriptionId;
+    this.mirror = new AriaDescribedByMirror(host);
     host.addController(this);
   }
 
@@ -43,21 +42,21 @@ export class AccessibleDescriptionController implements ReactiveController {
     if (name === "aria-description") {
       this.host.requestUpdate();
     } else if (name === "aria-describedby") {
-      this.sync(false);
+      this.mirror.handleAttributeChange();
       this.host.requestUpdate();
     }
   }
 
   hostConnected(): void {
-    this.sync(true);
+    this.mirror.connect();
   }
 
   hostUpdated(): void {
-    this.sync(true);
+    this.mirror.syncIfNeeded(true);
   }
 
   hostDisconnected(): void {
-    this.disconnectObserver();
+    this.mirror.disconnect();
   }
 
   /** Resolved combined description text from host `aria-description` and `aria-describedby`. */
@@ -66,8 +65,9 @@ export class AccessibleDescriptionController implements ReactiveController {
     const propVal = (this.host as HTMLElement & { ariaDescription?: string | null }).ariaDescription;
     const direct = (propVal ?? this.host.getAttribute("aria-description"))?.trim().replace(/\s+/g, " ") ?? "";
     if (direct) parts.push(direct);
-    if (this.mirroredDescribedByText && this.mirroredDescribedByText !== direct) {
-      parts.push(this.mirroredDescribedByText);
+    const mirrored = this.mirror.text;
+    if (mirrored && mirrored !== direct) {
+      parts.push(mirrored);
     }
     return parts.join(" ");
   }
@@ -100,68 +100,6 @@ export class AccessibleDescriptionController implements ReactiveController {
 
   /** Resolves host `aria-describedby` IDREFs and refreshes `MutationObserver` subscriptions. */
   sync(requestUpdateIfChanged = true): void {
-    if (isServer || !this.host.isConnected) return;
-
-    const raw = this.host.getAttribute("aria-describedby")?.trim() ?? "";
-    if (!raw) {
-      this.disconnectObserver();
-      if (this.mirroredDescribedByText !== "") {
-        this.mirroredDescribedByText = "";
-        if (requestUpdateIfChanged) this.host.requestUpdate();
-      }
-      return;
-    }
-
-    const root = this.host.getRootNode();
-    const getById =
-      root && "getElementById" in root && typeof (root as Document | ShadowRoot).getElementById === "function"
-        ? (id: string) => (root as Document | ShadowRoot).getElementById(id)
-        : null;
-
-    const seen = new Set<string>();
-    const resolved: Element[] = [];
-    const texts: string[] = [];
-
-    if (getById) {
-      for (const id of raw.split(/\s+/)) {
-        if (!id || seen.has(id)) continue;
-        seen.add(id);
-        const el = getById(id);
-        if (!el) continue;
-        resolved.push(el);
-        const text = (el.textContent ?? "").trim().replace(/\s+/g, " ");
-        if (text) texts.push(text);
-      }
-    }
-
-    this.updateObservedNodes(resolved);
-
-    const nextText = texts.join(" ");
-    if (nextText !== this.mirroredDescribedByText) {
-      this.mirroredDescribedByText = nextText;
-      if (requestUpdateIfChanged) this.host.requestUpdate();
-    }
-  }
-
-  private updateObservedNodes(nextNodes: Element[]): void {
-    const unchanged =
-      nextNodes.length === this.observedNodes.length &&
-      nextNodes.every((node, i) => node === this.observedNodes[i]);
-    if (unchanged) return;
-
-    this.disconnectObserver();
-    if (nextNodes.length === 0 || typeof MutationObserver === "undefined") return;
-
-    this.observer = new MutationObserver(() => this.sync(true));
-    for (const node of nextNodes) {
-      this.observer.observe(node, { childList: true, subtree: true, characterData: true });
-    }
-    this.observedNodes = nextNodes;
-  }
-
-  private disconnectObserver(): void {
-    this.observer?.disconnect();
-    this.observer = undefined;
-    this.observedNodes = [];
+    this.mirror.sync(requestUpdateIfChanged);
   }
 }

@@ -71,9 +71,9 @@ export class LustrousSegmentedControl extends LustrousElement {
           var(--lustrous-color-surface-bright),
           var(--lustrous-color-surface-container-highest)
         );
-        box-shadow: 0 1px 3px 0 light-dark(var(--lustrous-color-elevation1), transparent);
-        outline: 1px solid light-dark(var(--lustrous-color-outline-variant), var(--lustrous-color-on-surface-low));
-        outline-offset: -1px;
+        box-shadow:
+          0 1px 3px 0 light-dark(var(--lustrous-color-elevation1), transparent),
+          inset 0 0 0 2px var(--lustrous-color-selection-border);
         pointer-events: none;
         transition:
           left 260ms cubic-bezier(0.2, 0, 0, 1),

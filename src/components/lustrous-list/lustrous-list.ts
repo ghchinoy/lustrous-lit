@@ -12,6 +12,7 @@ import { LustrousElement } from "../../theme/lustrous-element.js";
 import {
   lustrousBase,
   lustrousFocusRing,
+  lustrousSelectionIndicator,
   lustrousStateLayer,
   lustrousTextWrap,
   lustrousType,
@@ -104,6 +105,7 @@ export class LustrousListItem extends LustrousElement {
       }
       .row.selected {
         background-color: light-dark(var(--lustrous-color-surface-dim), var(--lustrous-color-surface-container-high));
+        ${lustrousSelectionIndicator}
       }
       :host([disabled]) .row {
         opacity: 0.5;

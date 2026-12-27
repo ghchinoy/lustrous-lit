@@ -26,14 +26,13 @@ import {
   setLustrousTheme,
   type LustrousThemePreference,
 } from "@ghchinoy/lustrous-lit/theme";
-import "./pages/overview-page.js";
 import {
-  applyBrandCustomization,
+  BRAND_PRESET_SHORT_NAMES,
   DEFAULT_BRAND_STATE,
-  getBrandPreset,
+  isDefaultBrandState,
   readStoredBrandCustomization,
   type BrandCustomizationState,
-} from "./theme-presets.js";
+} from "./theme-brand-state.js";
 
 export type MeridianRoute = "overview" | "services" | "theming" | "settings";
 
@@ -228,15 +227,30 @@ export class MeridianAppShell extends LustrousElement {
   @state() private shortcutsModalLoaded = false;
   @state() private routeLoadError: MeridianRoute | null = null;
   private routeLoadGen = 0;
-  private readonly loadedRoutes = new Set<MeridianRoute>(["overview"]);
+  private readonly loadedRoutes = new Set<MeridianRoute>();
   private readonly routePromises = new Map<MeridianRoute, Promise<unknown>>();
   private shortcutsModalPromise?: Promise<unknown>;
+  private themePresetsPromise?: Promise<typeof import("./theme-presets.js")>;
+
+  private applyBrandLazy(state: BrandCustomizationState, persist: boolean): void {
+    if (!persist && isDefaultBrandState(state)) return;
+    this.themePresetsPromise ??= import("./theme-presets.js");
+    void this.themePresetsPromise.then(
+      ({ applyBrandCustomization }) => {
+        applyBrandCustomization(state, persist);
+      },
+      () => {
+        this.themePresetsPromise = undefined;
+      },
+    );
+  }
 
   private ensureRouteLoaded(route: MeridianRoute): Promise<void> {
     if (this.loadedRoutes.has(route)) return Promise.resolve();
     let p = this.routePromises.get(route);
     if (!p) {
-      if (route === "services") p = import("./pages/services-page.js");
+      if (route === "overview") p = import("./pages/overview-page.js");
+      else if (route === "services") p = import("./pages/services-page.js");
       else if (route === "theming") p = import("./pages/theming-page.js");
       else if (route === "settings") p = import("./pages/settings-page.js");
       else return Promise.resolve();
@@ -322,7 +336,7 @@ export class MeridianAppShell extends LustrousElement {
     super.connectedCallback();
     this.themePreference = readLustrousThemePreference(THEME_STORAGE_KEY);
     this.brandState = readStoredBrandCustomization();
-    applyBrandCustomization(this.brandState, false);
+    this.applyBrandLazy(this.brandState, false);
     this.sidebarCollapsed = readStoredSidebarCollapsed();
     if (typeof window !== "undefined") {
       this.syncRoute(parseHashRoute(window.location.hash));
@@ -431,7 +445,7 @@ export class MeridianAppShell extends LustrousElement {
 
   private handleBrandChange(e: CustomEvent<BrandCustomizationState>): void {
     this.brandState = e.detail;
-    applyBrandCustomization(this.brandState, true);
+    this.applyBrandLazy(this.brandState, true);
   }
 
   private handleThemeModeChange(e: CustomEvent<{ preference: LustrousThemePreference }>): void {
@@ -494,7 +508,7 @@ export class MeridianAppShell extends LustrousElement {
             <lustrous-sidebar-item
               icon="palette"
               label="Theme Studio"
-              meta=${this.brandState.preset === "default" ? "" : getBrandPreset(this.brandState.preset).name.split(" ")[0]!}
+              meta=${this.brandState.preset === "default" ? "" : BRAND_PRESET_SHORT_NAMES[this.brandState.preset]}
               .active=${this.route === "theming"}
               @click=${() => this.navigate("theming", true)}
             ></lustrous-sidebar-item>

@@ -1,5 +1,6 @@
-import { html, isServer, nothing, type ReactiveController, type ReactiveControllerHost, type TemplateResult } from "lit";
+import { html, nothing, type ReactiveController, type ReactiveControllerHost, type TemplateResult } from "lit";
 import { lustrousSrOnly } from "./a11y.js";
+import { AriaDescribedByMirror } from "./aria-describedby-mirror.js";
 
 /** Host ARIA attributes observed and forwarded by `FormAriaController`. */
 export const FORM_ARIA_OBSERVED_ATTRIBUTES = ["aria-invalid", "aria-describedby"] as const;
@@ -20,15 +21,13 @@ export const formAriaStyles = lustrousSrOnly;
  */
 export class FormAriaController implements ReactiveController {
   private readonly host: ReactiveControllerHost & HTMLElement;
+  private readonly mirror: AriaDescribedByMirror;
   readonly descriptionId: string;
-
-  private mirroredText = "";
-  private observer?: MutationObserver;
-  private observedNodes: Element[] = [];
 
   constructor(host: ReactiveControllerHost & HTMLElement, descriptionId: string) {
     this.host = host;
     this.descriptionId = descriptionId;
+    this.mirror = new AriaDescribedByMirror(host);
     host.addController(this);
   }
 
@@ -37,26 +36,26 @@ export class FormAriaController implements ReactiveController {
     if (name === "aria-invalid") {
       this.host.requestUpdate();
     } else if (name === "aria-describedby") {
-      this.sync(false);
+      this.mirror.handleAttributeChange();
       this.host.requestUpdate();
     }
   }
 
   hostConnected(): void {
-    this.sync(true);
+    this.mirror.connect();
   }
 
   hostUpdated(): void {
-    this.sync(true);
+    this.mirror.syncIfNeeded(true);
   }
 
   hostDisconnected(): void {
-    this.disconnectObserver();
+    this.mirror.disconnect();
   }
 
   /** Current mirrored text resolved from host `aria-describedby` IDREFs. */
   get hostDescriptionText(): string {
-    return this.mirroredText;
+    return this.mirror.text;
   }
 
   /**
@@ -80,7 +79,7 @@ export class FormAriaController implements ReactiveController {
     for (const id of internalIds) {
       if (id && !ids.includes(id)) ids.push(id);
     }
-    if (this.mirroredText && !ids.includes(this.descriptionId)) {
+    if (this.mirror.text && !ids.includes(this.descriptionId)) {
       ids.push(this.descriptionId);
     }
     return ids.length > 0 ? ids.join(" ") : undefined;
@@ -88,74 +87,13 @@ export class FormAriaController implements ReactiveController {
 
   /** Renders the visually hidden Shadow DOM node mirroring host `aria-describedby` text. */
   renderMirroredDescription(): TemplateResult | typeof nothing {
-    if (!this.mirroredText) return nothing;
-    return html`<span id=${this.descriptionId} class="sr-only">${this.mirroredText}</span>`;
+    const text = this.mirror.text;
+    if (!text) return nothing;
+    return html`<span id=${this.descriptionId} class="sr-only">${text}</span>`;
   }
 
   /** Resolves host `aria-describedby` IDREFs and refreshes `MutationObserver` subscriptions. */
   sync(requestUpdateIfChanged = true): void {
-    if (isServer || !this.host.isConnected) return;
-
-    const raw = this.host.getAttribute("aria-describedby")?.trim() ?? "";
-    if (!raw) {
-      this.disconnectObserver();
-      if (this.mirroredText !== "") {
-        this.mirroredText = "";
-        if (requestUpdateIfChanged) this.host.requestUpdate();
-      }
-      return;
-    }
-
-    const root = this.host.getRootNode();
-    const getById =
-      root && "getElementById" in root && typeof (root as Document | ShadowRoot).getElementById === "function"
-        ? (id: string) => (root as Document | ShadowRoot).getElementById(id)
-        : null;
-
-    const seen = new Set<string>();
-    const resolved: Element[] = [];
-    const texts: string[] = [];
-
-    if (getById) {
-      for (const id of raw.split(/\s+/)) {
-        if (!id || seen.has(id)) continue;
-        seen.add(id);
-        const el = getById(id);
-        if (!el) continue;
-        resolved.push(el);
-        const text = (el.textContent ?? "").trim().replace(/\s+/g, " ");
-        if (text) texts.push(text);
-      }
-    }
-
-    this.updateObservedNodes(resolved);
-
-    const nextText = texts.join(" ");
-    if (nextText !== this.mirroredText) {
-      this.mirroredText = nextText;
-      if (requestUpdateIfChanged) this.host.requestUpdate();
-    }
-  }
-
-  private updateObservedNodes(nextNodes: Element[]): void {
-    const unchanged =
-      nextNodes.length === this.observedNodes.length &&
-      nextNodes.every((node, i) => node === this.observedNodes[i]);
-    if (unchanged) return;
-
-    this.disconnectObserver();
-    if (nextNodes.length === 0 || typeof MutationObserver === "undefined") return;
-
-    this.observer = new MutationObserver(() => this.sync(true));
-    for (const node of nextNodes) {
-      this.observer.observe(node, { childList: true, subtree: true, characterData: true });
-    }
-    this.observedNodes = nextNodes;
-  }
-
-  private disconnectObserver(): void {
-    this.observer?.disconnect();
-    this.observer = undefined;
-    this.observedNodes = [];
+    this.mirror.sync(requestUpdateIfChanged);
   }
 }

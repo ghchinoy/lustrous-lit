@@ -6,6 +6,81 @@ import { observeResize } from "../../internal/resize-observer.js";
 import { lustrousType } from "../../theme/theme.js";
 import { LustrousTextInput } from "../lustrous-text-input/lustrous-text-input.js";
 
+const pendingAutoGrow = new Set<LustrousTextArea>();
+let autoGrowBatchRaf = 0;
+
+function scheduleAutoGrowBatch(el: LustrousTextArea): void {
+  pendingAutoGrow.add(el);
+  if (autoGrowBatchRaf || typeof requestAnimationFrame !== "function") return;
+  autoGrowBatchRaf = requestAnimationFrame(() => {
+    autoGrowBatchRaf = 0;
+    flushAutoGrowBatch();
+  });
+}
+
+function cancelAutoGrowBatch(el: LustrousTextArea): void {
+  pendingAutoGrow.delete(el);
+  if (pendingAutoGrow.size === 0 && autoGrowBatchRaf && typeof cancelAnimationFrame === "function") {
+    cancelAnimationFrame(autoGrowBatchRaf);
+    autoGrowBatchRaf = 0;
+  }
+}
+
+interface AutoGrowBatchItem {
+  readonly el: LustrousTextArea;
+  readonly ta: HTMLTextAreaElement;
+  readonly prevScroll: number;
+  readonly prevHeight: string;
+  readonly min: number;
+  readonly max: number;
+  scrollHeight: number;
+  target: number;
+  overflows: boolean;
+}
+
+function flushAutoGrowBatch(): void {
+  if (pendingAutoGrow.size === 0) return;
+  const queued = [...pendingAutoGrow];
+  pendingAutoGrow.clear();
+
+  // Phase 1: Read scrollTop & compute bounds for all queued instances before any style write
+  const items: AutoGrowBatchItem[] = [];
+  for (const el of queued) {
+    if (!el.isConnected || !el.autoGrow) continue;
+    const item = el.prepareAutoGrowRead();
+    if (item) items.push(item);
+  }
+  if (items.length === 0) return;
+
+  // Phase 2: Collapse all queued textareas to 0px so Phase 3 shares a single layout pass
+  for (const item of items) {
+    item.ta.style.setProperty("height", "0px");
+  }
+
+  // Phase 3: Read scrollHeight for all queued textareas in one batch
+  for (const item of items) {
+    item.scrollHeight = item.ta.scrollHeight;
+  }
+
+  // Phase 4: Write final height, overflow-y, and zero-read scrim metrics
+  for (const item of items) {
+    const target = Math.min(Math.max(item.scrollHeight, item.min), item.max);
+    const overflows = item.scrollHeight > item.max;
+    item.target = target;
+    item.overflows = overflows;
+    item.ta.style.setProperty("height", `${target}px`);
+    item.ta.style.setProperty("overflow-y", overflows ? "auto" : "hidden");
+    item.el.finishAutoGrowWrite(item);
+  }
+
+  // Phase 5: Restore scrollTop only for overflowing textareas with non-zero scroll
+  for (const item of items) {
+    if (item.overflows && item.prevScroll > 0) {
+      item.ta.scrollTop = item.prevScroll;
+    }
+  }
+}
+
 /**
  * `<lustrous-text-area>` — Form-associated multi-line outlined textarea extending `LustrousTextInput`.
  *
@@ -128,8 +203,9 @@ export class LustrousTextArea extends LustrousTextInput {
   @property() resize: "none" | "vertical" | "horizontal" | "both" = "none";
 
   private unobserveHost?: () => void;
-  private resizeRaf = 0;
   private lastWidth = 0;
+  private lastTargetHeight?: number;
+  private lastMeasuredValue?: string;
 
   protected override rootClasses(): string {
     return `multiline ${!this.autoGrow && this.resize !== "none" ? `resize-${this.resize}` : ""}`;
@@ -147,13 +223,7 @@ export class LustrousTextArea extends LustrousTextInput {
         if (width === this.lastWidth) return;
         this.lastWidth = width;
         if (!this.autoGrow || typeof requestAnimationFrame !== "function") return;
-        if (this.resizeRaf) cancelAnimationFrame(this.resizeRaf);
-        this.resizeRaf = requestAnimationFrame(() => {
-          this.resizeRaf = 0;
-          if (!this.isConnected) return;
-          this.adjustHeight();
-          this.updateOverflow();
-        });
+        scheduleAutoGrowBatch(this);
       });
     }
   }
@@ -162,10 +232,7 @@ export class LustrousTextArea extends LustrousTextInput {
     super.disconnectedCallback();
     this.unobserveHost?.();
     this.unobserveHost = undefined;
-    if (this.resizeRaf && typeof cancelAnimationFrame === "function") {
-      cancelAnimationFrame(this.resizeRaf);
-    }
-    this.resizeRaf = 0;
+    cancelAutoGrowBatch(this);
   }
 
   protected override syncLayout(changed: PropertyValues): boolean {
@@ -176,36 +243,95 @@ export class LustrousTextArea extends LustrousTextInput {
       changed.has("autoGrow") ||
       changed.has("size");
     if (layoutChanged || (this.autoGrow && changed.has("value"))) {
-      this.adjustHeight();
+      this.adjustHeight(!layoutChanged);
       return true;
     }
     return false;
   }
 
-  private adjustHeight(): void {
+  private getHeightBounds(): { readonly min: number; readonly max: number } {
+    const lineHeight = this.size === "s" ? 18 : 22;
+    const padding = 24;
+    const min = (this.minRows ?? this.rows) * lineHeight + padding;
+    const max = this.maxRows !== undefined ? this.maxRows * lineHeight + padding : Infinity;
+    return { min, max };
+  }
+
+  /** @internal Phase 1 helper for `flushAutoGrowBatch()`. */
+  prepareAutoGrowRead(): AutoGrowBatchItem | null {
+    const ta = this.input as HTMLTextAreaElement | undefined;
+    if (!ta?.style) return null;
+    const { min, max } = this.getHeightBounds();
+    return {
+      el: this,
+      ta,
+      prevScroll: ta.scrollTop,
+      prevHeight: ta.style.height,
+      min,
+      max,
+      scrollHeight: 0,
+      target: min,
+      overflows: false,
+    };
+  }
+
+  /** @internal Phase 4 helper for `flushAutoGrowBatch()`. */
+  finishAutoGrowWrite(item: AutoGrowBatchItem): void {
+    this.lastTargetHeight = item.target;
+    this.lastMeasuredValue = this.value;
+    if (item.ta.style.height !== item.prevHeight) {
+      this.suppressNextScrimResize();
+    }
+    const maxScroll = item.overflows ? Math.max(0, item.scrollHeight - item.target) : 0;
+    const offset = item.overflows ? Math.min(item.prevScroll, maxScroll) : 0;
+    this.updateOverflow({ offset, max: maxScroll });
+  }
+
+  private adjustHeight(valueOnly = false): void {
     const ta = this.input as HTMLTextAreaElement | undefined;
     if (!ta?.style) return;
     const prevHeight = ta.style.height;
     if (!this.autoGrow) {
+      this.lastTargetHeight = undefined;
+      this.lastMeasuredValue = undefined;
+      this.pendingOverflowMetrics = undefined;
       ta.style.removeProperty("height");
       ta.style.removeProperty("overflow-y");
       if (ta.style.height !== prevHeight) this.suppressNextScrimResize();
       return;
     }
-    const lineHeight = this.size === "s" ? 18 : 22;
-    const padding = 24;
-    const min = (this.minRows ?? this.rows) * lineHeight + padding;
-    const max = this.maxRows !== undefined ? this.maxRows * lineHeight + padding : Infinity;
+    const { min, max } = this.getHeightBounds();
     const prevScroll = ta.scrollTop;
-    ta.style.setProperty("height", "0px");
+    const prevValue = this.lastMeasuredValue;
+    const isAppend = prevValue !== undefined && this.value.startsWith(prevValue);
+    const atMinHeight = this.lastTargetHeight !== undefined && this.lastTargetHeight <= min;
+    const canSkipCollapse = valueOnly && this.lastTargetHeight !== undefined && (isAppend || atMinHeight);
+
+    if (!canSkipCollapse) {
+      ta.style.setProperty("height", "0px");
+    }
     const scrollHeight = ta.scrollHeight;
     const target = Math.min(Math.max(scrollHeight, min), max);
-    ta.style.setProperty("height", `${target}px`);
-    ta.style.setProperty("overflow-y", scrollHeight > max ? "auto" : "hidden");
-    ta.scrollTop = prevScroll;
+    const overflows = scrollHeight > max;
+    const targetCss = `${target}px`;
+    if (ta.style.height !== targetCss) {
+      ta.style.setProperty("height", targetCss);
+    }
+    const nextOverflow = overflows ? "auto" : "hidden";
+    if (ta.style.overflowY !== nextOverflow) {
+      ta.style.setProperty("overflow-y", nextOverflow);
+    }
+    if (overflows && prevScroll > 0) {
+      ta.scrollTop = prevScroll;
+    }
+    this.lastTargetHeight = target;
+    this.lastMeasuredValue = this.value;
     if (ta.style.height !== prevHeight) {
       this.suppressNextScrimResize();
     }
+    const maxScroll = overflows ? Math.max(0, scrollHeight - target) : 0;
+    const offset = overflows ? Math.min(prevScroll, maxScroll) : 0;
+    this.pendingOverflowMetrics = { offset, max: maxScroll };
   }
 
   protected override renderControl(msg: string) {

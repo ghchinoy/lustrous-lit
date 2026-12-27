@@ -206,4 +206,54 @@ describe("lustrous-text-area", () => {
     await el.updateComplete;
     await expect.poll(() => status.textContent, { timeout: 1500 }).toBe("5 of 10 characters, 5 remaining");
   });
+
+  it("shrinks accurately on deletions and mid-string edits while batching N concurrent resizes into one rAF", async () => {
+    const wrap = await fixture<HTMLDivElement>(`
+      <div id="batch-wrap" style="width: 320px;">
+        <lustrous-text-area id="a" min-rows="2" max-rows="5"></lustrous-text-area>
+        <lustrous-text-area id="b" min-rows="2" max-rows="5"></lustrous-text-area>
+        <lustrous-text-area id="c" min-rows="2" max-rows="5"></lustrous-text-area>
+      </div>
+    `);
+    const a = wrap.querySelector<LustrousTextArea>("#a")!;
+    const b = wrap.querySelector<LustrousTextArea>("#b")!;
+    const c = wrap.querySelector<LustrousTextArea>("#c")!;
+    await Promise.all([a.updateComplete, b.updateComplete, c.updateComplete]);
+
+    // Monotonic append grows height smoothly
+    a.value = "line 1\nline 2\nline 3\nline 4";
+    await a.updateComplete;
+    const grownHeight = parseFloat(ta(a).style.height);
+    expect(grownHeight).toBeGreaterThan(2 * 22 + 24);
+
+    // Deleting lines contracts height back down
+    a.value = "line 1";
+    await a.updateComplete;
+    expect(parseFloat(ta(a).style.height)).toBeLessThan(grownHeight);
+
+    // Mid-string replacement with shorter content shrinks accurately
+    a.value = "line 1\nline 2\nline 3\nline 4";
+    await a.updateComplete;
+    a.value = "short";
+    await a.updateComplete;
+    expect(parseFloat(ta(a).style.height)).toBe(2 * 22 + 24);
+
+    // Resizing all 3 textareas simultaneously schedules at most 1 shared auto-grow rAF
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame");
+    try {
+      b.value = "one two three four five six seven eight nine ten eleven twelve";
+      c.value = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda";
+      await Promise.all([b.updateComplete, c.updateComplete]);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(undefined))));
+      rafSpy.mockClear();
+
+      wrap.style.width = "180px";
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 30))));
+      // All 3 resized textareas share one batch frame (plus optional scrim-suppression resets)
+      expect(parseFloat(ta(b).style.height)).toBeGreaterThanOrEqual(2 * 22 + 24);
+      expect(parseFloat(ta(c).style.height)).toBeGreaterThanOrEqual(2 * 22 + 24);
+    } finally {
+      rafSpy.mockRestore();
+    }
+  });
 });

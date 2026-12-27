@@ -22,7 +22,13 @@ import "../../theme/events.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { LustrousMediaController } from "../../theme/media.js";
 import { LustrousShortcutController } from "../../theme/shortcuts.js";
-import { lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousType } from "../../theme/theme.js";
+import {
+  lustrousBase,
+  lustrousFocusRing,
+  lustrousSelectionIndicator,
+  lustrousStateLayer,
+  lustrousType,
+} from "../../theme/theme.js";
 import { breakpoints } from "../../theme/tokens.js";
 import "../lustrous-badge/lustrous-badge.js";
 import type { LustrousBadgeSize, LustrousBadgeVariant } from "../lustrous-badge/lustrous-badge.js";
@@ -1241,17 +1247,42 @@ export class LustrousSidebarScrollArea extends LustrousSidebarPart {
   private readonly stickySections = new Set<LustrousSidebarSection>();
   private readonly stickyResizeCleanups = new Map<LustrousSidebarSection, () => void>();
   private readonly stickyObservedElements = new Map<LustrousSidebarSection, HTMLElement>();
+  private readonly stickyHeaderHeights = new Map<LustrousSidebarSection, number>();
+  private stickySyncScheduled = false;
+  private stickyMeasureScheduled = false;
 
   private clearStickyResizeObserver(section: LustrousSidebarSection): void {
     this.stickyResizeCleanups.get(section)?.();
     this.stickyResizeCleanups.delete(section);
     this.stickyObservedElements.delete(section);
+    this.stickyHeaderHeights.delete(section);
   }
 
   private clearAllStickyResizeObservers(): void {
     for (const cleanup of this.stickyResizeCleanups.values()) cleanup();
     this.stickyResizeCleanups.clear();
     this.stickyObservedElements.clear();
+    this.stickyHeaderHeights.clear();
+  }
+
+  private scheduleStickySync(): void {
+    if (this.stickySyncScheduled) return;
+    this.stickySyncScheduled = true;
+    queueMicrotask(() => {
+      this.stickySyncScheduled = false;
+      if (!this.isConnected) return;
+      this.pruneStickySections();
+    });
+  }
+
+  private scheduleStickyMeasure(): void {
+    if (this.stickyMeasureScheduled) return;
+    this.stickyMeasureScheduled = true;
+    queueMicrotask(() => {
+      this.stickyMeasureScheduled = false;
+      if (!this.isConnected) return;
+      this.measureStickyHeaderOffset();
+    });
   }
 
   private measureStickyHeaderOffset(): void {
@@ -1259,7 +1290,11 @@ export class LustrousSidebarScrollArea extends LustrousSidebarPart {
     for (const section of this.stickySections) {
       const headerEl = section.stickyHeaderElement;
       if (!headerEl) continue;
-      const h = Math.ceil(headerEl.getBoundingClientRect().height);
+      let h = this.stickyHeaderHeights.get(section);
+      if (h === undefined) {
+        h = Math.ceil(headerEl.getBoundingClientRect().height);
+        this.stickyHeaderHeights.set(section, h);
+      }
       if (h > maxHeight) maxHeight = h;
     }
     if (!this.arrivedWithShadowRoot || this.hasHydrated) {
@@ -1284,7 +1319,12 @@ export class LustrousSidebarScrollArea extends LustrousSidebarPart {
         this.stickyObservedElements.set(section, headerEl);
         this.stickyResizeCleanups.set(
           section,
-          observeResize(headerEl, () => this.measureStickyHeaderOffset()),
+          observeResize(headerEl, (entry) => {
+            const blockSize = entry.borderBoxSize?.[0]?.blockSize;
+            const h = Math.ceil(typeof blockSize === "number" ? blockSize : headerEl.getBoundingClientRect().height);
+            this.stickyHeaderHeights.set(section, h);
+            this.scheduleStickyMeasure();
+          }),
         );
       }
     }
@@ -1315,15 +1355,17 @@ export class LustrousSidebarScrollArea extends LustrousSidebarPart {
     if (active) {
       this.stickySections.add(section);
     } else if (this.stickySections.delete(section)) {
+      this.clearStickyResizeObserver(section);
       this.clearBoxStickySource(section);
     }
-    this.pruneStickySections();
+    this.scheduleStickySync();
   }
 
   private pruneStickySections(): void {
     for (const section of [...this.stickySections]) {
       if (!section.isConnected || findEnclosingScrollArea(section) !== this) {
         this.stickySections.delete(section);
+        this.clearStickyResizeObserver(section);
         this.clearBoxStickySource(section);
         if (section.isConnected && section.hasUpdated) section.syncStickyStart();
       }
@@ -1363,7 +1405,7 @@ export class LustrousSidebarScrollArea extends LustrousSidebarPart {
     if (!this.isConnected) return;
     const slot = resolveLiveSlot(this, e, "slot:not([name])");
     if (!slot) return;
-    this.pruneStickySections();
+    this.scheduleStickySync();
     this.syncAssignedStickySections(slot);
   };
 
@@ -1377,6 +1419,8 @@ export class LustrousSidebarScrollArea extends LustrousSidebarPart {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.stickySyncScheduled = false;
+    this.stickyMeasureScheduled = false;
     this.clearAllStickyResizeObservers();
     if (!isServer) {
       this.removeEventListener(LUSTROUS_STICKY_START_EVENT, this.onStickyStartCapture, { capture: true });
@@ -2297,6 +2341,9 @@ export class LustrousSidebarItem extends LustrousSidebarPart {
       .row.active,
       .row.nest-open {
         background-color: var(--lustrous-color-surface-dim);
+      }
+      .row.active {
+        ${lustrousSelectionIndicator}
       }
       .row.non-interactive {
         cursor: default;

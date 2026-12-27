@@ -19,7 +19,7 @@ Audit frontend codebases, Lit 3 templates, HTML/JSX/Vue/Svelte views, and styles
   ./scripts/audit-lustrous.mjs src/
   ./scripts/audit-lustrous.mjs src/ --allow-custom-icons webhook,pipelineStep --json
   ```
-- [`references/review-checklist.md`](references/review-checklist.md) — Complete rule catalog (`CSP-01`, `TOK-01`–`TOK-03`, `ICO-01`, `A11Y-01`–`A11Y-03`, `OVR-01`–`OVR-02`, `SSR-01`) with bad/good examples and remediation steps.
+- [`references/review-checklist.md`](references/review-checklist.md) — Complete rule catalog (`CSP-01`, `TOK-01`–`TOK-03`, `ICO-01`, `A11Y-01`–`A11Y-04`, `OVR-01`–`OVR-02`, `SSR-01`) with bad/good examples and remediation steps.
 - **Companion skills:** Pair with `lustrous-lit` for idiomatic primitive composition and `lustrous-component-author` when refactoring custom `LustrousElement` classes. When Chrome's [Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance) is also installed, run `lustrous-reviewer` as the final design-system gate so platform patterns still satisfy `CSP-01` (zero inline `style=`), `TOK-01`–`TOK-03` (`--lustrous-*` tokens), `SSR-01`, and existing `<lustrous-*>` component preference.
 
 ---
@@ -60,5 +60,5 @@ Present findings grouped by severity with exact `file:line` locations and drop-i
 | Severity | Rule IDs | Meaning |
 | :-- | :-- | :-- |
 | **FAIL (Blocker)** | `CSP-01`, `TOK-02`, `A11Y-01`, `OVR-01`, `SSR-01` | Breaks `style-src 'self'` CSP, references a non-existent `--lustrous-*` token, omits accessible name on icon button, drops clicks at startup, or crashes `@lit-labs/ssr`. |
-| **WARN (Actionable)** | `TOK-01`, `TOK-03`, `ICO-01`, `A11Y-02`, `OVR-02` | Masks theme drift via `var()` fallbacks or raw hex colors, uses unregistered icon name, nests interactive controls without `static`, or lacks `e.target === e.currentTarget` event guard. |
+| **WARN (Actionable)** | `TOK-01`, `TOK-03`, `ICO-01`, `A11Y-02`, `A11Y-04`, `OVR-02` | Masks theme drift via `var()` fallbacks or raw hex colors, uses unregistered icon name, nests interactive controls without `static`, removes link underlines outside `<nav>`, or lacks `e.target === e.currentTarget` event guard. |
 | **PASS** | — | Zero blockers and all verified axes conform. |

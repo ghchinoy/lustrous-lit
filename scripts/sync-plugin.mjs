@@ -76,6 +76,11 @@ const tokens = [
     category: "derived",
     value: "var(--lustrous-color-on-surface)",
   },
+  {
+    name: "--lustrous-color-selection-border",
+    category: "derived",
+    value: "var(--lustrous-color-primary)",
+  },
   ...Object.entries(spacing).map(([k, v]) => ({ name: `--lustrous-space-${k}`, category: "spacing", value: v })),
   ...Object.entries(radius).map(([k, v]) => ({ name: `--lustrous-radius-${k}`, category: "radius", value: v })),
   ...Object.entries(zIndex).map(([k, v]) => ({ name: `--lustrous-z-${k}`, category: "z-index", value: v })),

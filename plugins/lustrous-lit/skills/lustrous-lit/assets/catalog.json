@@ -2275,7 +2275,7 @@
           "type": "LustrousLinkUnderline",
           "default": "\"always\"",
           "reflects": true,
-          "description": "Text underline behavior."
+          "description": "Text underline behavior. Use `\"always\"` (default) or `\"hover\"` for inline links in prose; reserve `\"none\"` strictly for standalone navigation lists (WCAG 2.2 SC 1.4.1 / G182)."
         },
         {
           "name": "disabled",
@@ -3331,6 +3331,10 @@
         {
           "name": "--lustrous-text-muted",
           "description": "Secondary text color (automatically adapted by `<lustrous-box background>`)."
+        },
+        {
+          "name": "--lustrous-text-shimmer-color",
+          "description": "Highlight sweep color used when `shimmer` is active (defaults to `--lustrous-color-on-surface-variant` on default text and `--lustrous-color-on-surface` on muted or toned text)."
         }
       ]
     },
@@ -5458,7 +5462,7 @@
           "type": "boolean",
           "default": "false",
           "reflects": true,
-          "description": "Sweeps an RTL-aware `mask-image` alpha shimmer across active/loading text. Automatically disabled under `prefers-reduced-motion` and `forced-colors`."
+          "description": "Sweeps an RTL-aware token-grounded `background-clip: text` highlight shimmer across active/loading text while maintaining WCAG AA (>= 4.5:1) contrast across every animation frame. Automatically disabled under `prefers-reduced-motion` and `forced-colors`."
         },
         {
           "name": "wrap",
@@ -5536,6 +5540,10 @@
         {
           "name": "--lustrous-text-muted",
           "description": "Secondary text color (automatically adapted by `<lustrous-box background>`)."
+        },
+        {
+          "name": "--lustrous-text-shimmer-color",
+          "description": "Highlight sweep color used when `shimmer` is active (defaults to `--lustrous-color-on-surface-variant` on default text and `--lustrous-color-on-surface` on muted or toned text)."
         }
       ]
     },
@@ -6807,6 +6815,11 @@
       "name": "--lustrous-focus-ring-color",
       "category": "derived",
       "value": "var(--lustrous-color-on-surface)"
+    },
+    {
+      "name": "--lustrous-color-selection-border",
+      "category": "derived",
+      "value": "var(--lustrous-color-primary)"
     },
     {
       "name": "--lustrous-space-xs",

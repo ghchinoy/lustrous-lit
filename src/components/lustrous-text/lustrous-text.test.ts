@@ -95,7 +95,7 @@ describe("lustrous-text", () => {
     await expect.element(page.getByRole("heading", { level: 3, name: "Multilingual Section" })).toBeVisible();
   });
 
-  it("applies RTL-aware mask-image shimmer and disables it under reduced-motion and forced-colors", async () => {
+  it("applies RTL-aware background-clip shimmer and disables it under reduced-motion and forced-colors", async () => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const wrap = await fixture<HTMLElement>(
       `<div><lustrous-text id="ltr" shimmer>Thinking…</lustrous-text><lustrous-text id="rtl" dir="rtl" shimmer>חושב…</lustrous-text></div>`,
@@ -106,21 +106,27 @@ describe("lustrous-text", () => {
 
     expect(ltr.shimmer).toBe(true);
     expect(ltr.hasAttribute("shimmer")).toBe(true);
+    const ltrInner = ltr.shadowRoot!.querySelector<HTMLElement>(".shimmer-inner")!;
+    const rtlInner = rtl.shadowRoot!.querySelector<HTMLElement>(".shimmer-inner")!;
+    expect(ltrInner).toBeTruthy();
+    expect(rtlInner).toBeTruthy();
+
     if (!reduced) {
-      expect(css(ltr, "animation-name")).toBe("lustrous-text-shimmer-sweep");
-      expect(css(ltr, "animation-duration")).toBe("2s");
-      expect(css(ltr, "animation-delay")).toBe("-0.4s");
-      expect(css(ltr, "animation-iteration-count")).toBe("infinite");
-      expect(css(ltr, "mask-image")).toContain("linear-gradient");
-      expect(css(ltr, "mask-size")).toBe("260% 100%");
-      expect(css(ltr, "mask-repeat")).toBe("no-repeat");
-      expect(css(rtl, "animation-name")).toBe("lustrous-text-shimmer-sweep-rtl");
+      expect(css(ltrInner, "animation-name")).toBe("lustrous-text-shimmer-sweep");
+      expect(css(ltrInner, "animation-duration")).toBe("2s");
+      expect(css(ltrInner, "animation-delay")).toBe("-0.4s");
+      expect(css(ltrInner, "animation-iteration-count")).toBe("infinite");
+      expect(css(ltrInner, "background-image")).toContain("linear-gradient");
+      expect(css(ltrInner, "background-size")).toBe("260% 100%");
+      expect(css(ltrInner, "background-repeat")).toBe("no-repeat");
+      expect(css(ltrInner, "background-clip")).toBe("text");
+      expect(css(rtlInner, "animation-name")).toBe("lustrous-text-shimmer-sweep-rtl");
     } else {
-      expect(css(ltr, "animation-name")).toBe("none");
-      expect(css(ltr, "mask-image")).toBe("none");
+      expect(css(ltrInner, "animation-name")).toBe("none");
+      expect(css(ltrInner, "background-image")).toBe("none");
     }
 
-    // Verify both reduced-motion and forced-colors media blocks explicitly disable animation and mask-image.
+    // Verify both reduced-motion and forced-colors media blocks explicitly reset animation, gradient, and clip.
     for (const query of ["prefers-reduced-motion: reduce", "forced-colors: active"]) {
       const mediaRules = ltr.shadowRoot!.adoptedStyleSheets
         .flatMap((sheet) => [...sheet.cssRules])
@@ -130,18 +136,18 @@ describe("lustrous-text", () => {
         )
         .flatMap((m) => [...m.cssRules])
         .filter((r): r is CSSStyleRule => r instanceof CSSStyleRule);
-      const shimmerGuard = mediaRules.find((r) => r.selectorText.includes(":host([shimmer])"));
+      const shimmerGuard = mediaRules.find((r) => r.selectorText.includes(".shimmer-inner"));
       expect(shimmerGuard, query).toBeTruthy();
       expect(shimmerGuard!.style.animationName.toLowerCase(), query).toBe("none");
-      expect(shimmerGuard!.style.maskImage.toLowerCase(), query).toBe("none");
+      expect(shimmerGuard!.style.backgroundImage.toLowerCase(), query).toBe("none");
+      expect(shimmerGuard!.cssText.toLowerCase(), query).toContain("background-clip: border-box");
     }
 
-    // Turning off shimmer removes the attribute and resets mask/animation.
+    // Turning off shimmer removes the attribute and inner wrapper.
     ltr.shimmer = false;
     await ltr.updateComplete;
     expect(ltr.hasAttribute("shimmer")).toBe(false);
-    expect(css(ltr, "animation-name")).toBe("none");
-    expect(css(ltr, "mask-image")).toBe("none");
+    expect(ltr.shadowRoot!.querySelector(".shimmer-inner")).toBeNull();
   });
 
   it("exports lustrousTextShimmer CSS helper for non-<lustrous-text> hosts", async () => {
@@ -154,7 +160,8 @@ describe("lustrous-text", () => {
     const b = shadow.querySelector<HTMLElement>("#b")!;
     if (!reduced) {
       expect(css(a, "animation-name")).toBe("lustrous-text-shimmer-sweep");
-      expect(css(a, "mask-image")).toContain("linear-gradient");
+      expect(css(a, "background-image")).toContain("linear-gradient");
+      expect(css(a, "background-clip")).toBe("text");
       expect(css(b, "animation-name")).toBe("lustrous-text-shimmer-sweep-rtl");
     }
     const cssText = [...lustrousTextShimmer.styleSheet!.cssRules]
@@ -163,7 +170,8 @@ describe("lustrous-text", () => {
       .toLowerCase();
     expect(cssText).toContain("prefers-reduced-motion: reduce");
     expect(cssText).toContain("forced-colors: active");
-    expect(cssText).toContain("mask-image: none");
+    expect(cssText).toContain("background-image: none");
+    expect(cssText).toContain("background-clip: border-box");
   });
 
   it("persists --lustrous-type-scale-display-large-size override at mobile viewport (<= 768px)", async () => {

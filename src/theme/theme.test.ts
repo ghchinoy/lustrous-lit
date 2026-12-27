@@ -161,6 +161,67 @@ describe("Lustrous theme & tokens", () => {
     expect(contrastRatio(lightColors.outline, lightColors.surface)).toBeGreaterThanOrEqual(3);
     expect(contrastRatio(darkColors.outline!, darkColors.surface!)).toBeGreaterThanOrEqual(3);
 
+    // WCAG 1.4.3 >= 4.5:1 text contrast across every interpolated sRGB stop of lustrous-text shimmer
+    const mixHex = (a: string, b: string, t: number): string => {
+      const parse = (h: string) => {
+        const c = h.replace("#", "");
+        return [
+          Number.parseInt(c.slice(0, 2), 16),
+          Number.parseInt(c.slice(2, 4), 16),
+          Number.parseInt(c.slice(4, 6), 16),
+        ];
+      };
+      const [ar, ag, ab] = parse(a);
+      const [br, bg, bb] = parse(b);
+      const hex = (n: number) => Math.round(n).toString(16).padStart(2, "0");
+      return `#${hex(ar + (br - ar) * t)}${hex(ag + (bg - ag) * t)}${hex(ab + (bb - ab) * t)}`;
+    };
+
+    const shimmerForegrounds: Array<[LustrousColorToken, LustrousColorToken]> = [
+      ["on-surface", "on-surface-variant"],
+      ["on-surface-variant", "on-surface"],
+      ["primary", "on-surface"],
+      ["accent", "on-surface"],
+      ["tertiary", "on-surface"],
+      ["positive", "on-surface"],
+      ["warning", "on-surface"],
+      ["error", "on-surface"],
+    ];
+    const shimmerSurfaces: LustrousColorToken[] = [
+      "background",
+      "surface",
+      "surface-dim",
+      "surface-bright",
+      "surface-background",
+      "surface-container-low",
+      "surface-container",
+      "surface-container-high",
+      "surface-container-highest",
+      "user-bubble",
+    ];
+
+    for (const [fgKey, peakKey] of shimmerForegrounds) {
+      for (const bgKey of shimmerSurfaces) {
+        for (let step = 0; step <= 20; step++) {
+          const t = step / 20;
+          const lColor = mixHex(lightColors[fgKey], lightColors[peakKey], t);
+          expect(contrastRatio(lColor, lightColors[bgKey]), `light shimmer ${fgKey}->${peakKey} t=${t} on ${bgKey}`).toBeGreaterThanOrEqual(4.5);
+
+          const dFg = darkColors[fgKey] ?? lightColors[fgKey];
+          const dPeak = darkColors[peakKey] ?? lightColors[peakKey];
+          const dBg = darkColors[bgKey] ?? lightColors[bgKey];
+          const dColor = mixHex(dFg, dPeak, t);
+          expect(contrastRatio(dColor, dBg), `dark shimmer ${fgKey}->${peakKey} t=${t} on ${bgKey}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+
+    // WCAG 1.4.11 >= 3:1 non-text contrast for --lustrous-color-selection-border (primary) against neutral & active surfaces
+    for (const bgKey of ["surface", "surface-dim", "surface-container", "surface-container-high", "surface-container-highest"] as LustrousColorToken[]) {
+      expect(contrastRatio(lightColors.primary, lightColors[bgKey]), `light selection border on ${bgKey}`).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(darkColors.primary!, darkColors[bgKey] ?? lightColors[bgKey]), `dark selection border on ${bgKey}`).toBeGreaterThanOrEqual(3);
+    }
+
     // Adjacent neutral surface tiers & hairline borders stay distinct in both themes
     expect(lightColors["surface-container-low"]).not.toBe(lightColors.background);
     expect(lightColors["surface-container-low"]).not.toBe(lightColors.surface);

@@ -1,5 +1,6 @@
 import { css, html, isServer, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
+import { ModalTriggerController } from "../../internal/modal-trigger.js";
 import { LustrousScrollFocusController, scrollFocusRingCss } from "../../internal/scroll-focus.js";
 import { toCss } from "../../internal/style-gen.js";
 import { getLustrousLabels } from "../../theme/labels.js";
@@ -254,11 +255,20 @@ export class LustrousDialog extends LustrousElement {
       body: () => this.bodyEl,
     },
   });
+  private readonly triggerController = new ModalTriggerController(this, () => {
+    this.open = true;
+  });
   private readonly arrivedWithShadowRoot = Boolean(this.shadowRoot);
+  @state() private keepingMounted = false;
   @state() private hasCustomActions = false;
   @state() private hasHeaderBanner = false;
   @state() private hasHeadingSlot = false;
   @state() private slottedHeadingText = "";
+
+  /**
+   * @internal Fallback focus target forwarded from wrapper components (`<lustrous-keyboard-shortcuts-modal>`).
+   */
+  @property({ attribute: false }) fallbackReturnFocus?: HTMLElement;
 
   /** The rendered `<h2>` heading element (useful for programmatic focus management). */
   get headingElement(): HTMLHeadingElement | null {
@@ -329,8 +339,28 @@ export class LustrousDialog extends LustrousElement {
     }
   }
 
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.keepingMounted = false;
+  }
+
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    if (changed.has("modal") && !this.modal) {
+      this.keepingMounted = false;
+    }
+    if (this.modal && changed.has("open")) {
+      if (this.open) {
+        this.keepingMounted = true;
+        if (typeof this.querySelector === "function") {
+          this.hasCustomActions = !!this.querySelector(":scope > [slot=actions]");
+        }
+        this.syncHeaderBannerSlot();
+        this.syncHeadingSlot();
+      } else if (changed.get("open") === true) {
+        this.keepingMounted = true;
+      }
+    }
     if (!isServer && !this.hasUpdated && !this.arrivedWithShadowRoot && this.isConnected) {
       this.syncHeaderBannerSlot();
       this.syncHeadingSlot();
@@ -386,6 +416,9 @@ export class LustrousDialog extends LustrousElement {
   private onModalOpenChangeComplete(e: CustomEvent<{ open: boolean }>): void {
     if (e.target !== e.currentTarget) return;
     e.stopPropagation();
+    if (!e.detail.open && !this.open) {
+      this.keepingMounted = false;
+    }
     this.dispatchEvent(
       new CustomEvent("lustrous-open-change-complete", {
         detail: { open: e.detail.open },
@@ -503,39 +536,44 @@ export class LustrousDialog extends LustrousElement {
 
   protected override render() {
     if (!this.modal) return this.renderCard();
+    const triggerSlot = html`<slot name="trigger" @slotchange=${this.triggerController.handleSlotChange}></slot>`;
+    if (!this.open && !this.keepingMounted) {
+      return triggerSlot;
+    }
     const initialFocus = this.initialFocus ?? (this.focusHeading ? () => this.headingElement : undefined);
     const modalLabel = this.heading || this.slottedHeadingText || this.label || this.getAttribute("aria-label") || "";
+    const fallbackFocus = this.triggerController.trigger ?? this.fallbackReturnFocus;
     if (this.mobileDrawer && this.mobile.matches) {
-      return html`<lustrous-bottom-sheet
+      return html`${triggerSlot}<lustrous-bottom-sheet
+          .open=${this.open}
+          default-snap-point="1"
+          ?scrim-blur=${this.scrimBlur}
+          .dialogRole=${this.dialogRole}
+          .returnFocus=${this.returnFocus}
+          .fallbackReturnFocus=${fallbackFocus}
+          .initialFocus=${initialFocus}
+          label=${modalLabel}
+          @lustrous-toggle=${this.onModalToggle}
+          @lustrous-open-change-complete=${this.onModalOpenChangeComplete}
+        >
+          <div part="drawer" class="drawer-content" data-lustrous-prose-direction-reset="">
+            ${this.renderDialogInner()}
+          </div>
+        </lustrous-bottom-sheet>`;
+    }
+    return html`${triggerSlot}<lustrous-modal
         .open=${this.open}
-        default-snap-point="1"
         ?scrim-blur=${this.scrimBlur}
         .dialogRole=${this.dialogRole}
         .returnFocus=${this.returnFocus}
+        .fallbackReturnFocus=${fallbackFocus}
         .initialFocus=${initialFocus}
         label=${modalLabel}
         @lustrous-toggle=${this.onModalToggle}
         @lustrous-open-change-complete=${this.onModalOpenChangeComplete}
       >
-        <slot name="trigger" slot="trigger"></slot>
-        <div part="drawer" class="drawer-content" data-lustrous-prose-direction-reset="">
-          ${this.renderDialogInner()}
-        </div>
-      </lustrous-bottom-sheet>`;
-    }
-    return html`<lustrous-modal
-      .open=${this.open}
-      ?scrim-blur=${this.scrimBlur}
-      .dialogRole=${this.dialogRole}
-      .returnFocus=${this.returnFocus}
-      .initialFocus=${initialFocus}
-      label=${modalLabel}
-      @lustrous-toggle=${this.onModalToggle}
-      @lustrous-open-change-complete=${this.onModalOpenChangeComplete}
-    >
-      <slot name="trigger" slot="trigger"></slot>
-      ${this.renderCard()}
-    </lustrous-modal>`;
+        ${this.renderCard()}
+      </lustrous-modal>`;
   }
 }
 

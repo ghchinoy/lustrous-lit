@@ -18,7 +18,7 @@ import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { LustrousMediaController } from "../../theme/media.js";
 import { LustrousShortcutScopeController } from "../../internal/shortcut-scope.js";
-import { lustrousBase, lustrousType } from "../../theme/theme.js";
+import { lustrousBase, lustrousSelectionIndicator, lustrousType } from "../../theme/theme.js";
 import { breakpoints } from "../../theme/tokens.js";
 import "../lustrous-badge/lustrous-badge.js";
 import type { LustrousBackground } from "../lustrous-box/lustrous-box.js";
@@ -695,6 +695,9 @@ export class LustrousMenu extends LustrousElement {
       .item.selected:not([data-bg]),
       .item.sub-open:not([data-bg]) {
         background-color: var(--lustrous-color-surface-dim);
+      }
+      .item.selected:not([data-bg]) {
+        ${lustrousSelectionIndicator}
       }
       .mobile-sub-header .label {
         ${lustrousType("body-small-emphasized")}

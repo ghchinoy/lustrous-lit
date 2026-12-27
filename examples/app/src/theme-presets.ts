@@ -6,14 +6,25 @@
  * without `!important`.
  */
 
-export type BrandPresetId = "default" | "emerald" | "copper" | "amethyst" | "oceanic";
-export type RadiusProfileId = "preset" | "sharp" | "architectural" | "soft";
+import {
+  BRAND_STORAGE_KEY,
+  DEFAULT_BRAND_STATE,
+  isDefaultBrandState,
+  readStoredBrandCustomization,
+  type BrandCustomizationState,
+  type BrandPresetId,
+  type RadiusProfileId,
+} from "./theme-brand-state.js";
 
-export interface BrandCustomizationState {
-  readonly preset: BrandPresetId;
-  readonly radius: RadiusProfileId;
-  readonly monoDisplay: boolean;
-}
+export {
+  BRAND_STORAGE_KEY,
+  DEFAULT_BRAND_STATE,
+  isDefaultBrandState,
+  readStoredBrandCustomization,
+  type BrandCustomizationState,
+  type BrandPresetId,
+  type RadiusProfileId,
+};
 
 export interface BrandPresetSpec {
   readonly id: BrandPresetId;
@@ -296,14 +307,6 @@ export const BRAND_PRESETS: readonly BrandPresetSpec[] = [
   },
 ];
 
-export const DEFAULT_BRAND_STATE: BrandCustomizationState = {
-  preset: "default",
-  radius: "preset",
-  monoDisplay: false,
-};
-
-const BRAND_STORAGE_KEY = "meridian.brand";
-
 export function getBrandPreset(id: BrandPresetId): BrandPresetSpec {
   return BRAND_PRESETS.find((p) => p.id === id) ?? BRAND_PRESETS[0]!;
 }
@@ -390,25 +393,5 @@ export function applyBrandCustomization(state: BrandCustomizationState, persist 
     } catch {
       /* ignore storage errors in restricted contexts */
     }
-  }
-}
-
-export function readStoredBrandCustomization(): BrandCustomizationState {
-  try {
-    const raw = globalThis.localStorage?.getItem(BRAND_STORAGE_KEY);
-    if (!raw) return DEFAULT_BRAND_STATE;
-    const parsed = JSON.parse(raw) as Partial<BrandCustomizationState>;
-    const validPreset = BRAND_PRESETS.some((p) => p.id === parsed.preset) ? parsed.preset! : "default";
-    const validRadius: RadiusProfileId =
-      parsed.radius === "sharp" || parsed.radius === "architectural" || parsed.radius === "soft"
-        ? parsed.radius
-        : "preset";
-    return {
-      preset: validPreset,
-      radius: validRadius,
-      monoDisplay: Boolean(parsed.monoDisplay),
-    };
-  } catch {
-    return DEFAULT_BRAND_STATE;
   }
 }

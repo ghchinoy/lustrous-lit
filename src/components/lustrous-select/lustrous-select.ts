@@ -391,7 +391,10 @@ export class LustrousSelect extends LustrousElement {
   @state() private slottedOptions: LustrousSelectOption[] = [];
   @state() private hasCaptionSlot = false;
   @state() private formDisabled = false;
-  @state() private activeIndex = -1;
+  private activeIndex = -1;
+  private activeOptionEl: HTMLElement | null = null;
+  private hasSyncedForm = false;
+  private listboxPointerAttached = false;
 
   @query("#combobox") private combobox!: HTMLButtonElement;
   @query(".listbox") private listbox!: HTMLDivElement;
@@ -446,13 +449,86 @@ export class LustrousSelect extends LustrousElement {
     this.parseLightDomOptions();
     this.documentListeners.setActive(this.open);
     this.shortcutScope.setActive(this.open);
+    this.attachListboxPointerListener();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.cleanupPosition?.();
     this.cleanupPosition = undefined;
+    this.detachListboxPointerListener();
+    this.activeOptionEl = null;
     clearTimeout(this.typeaheadTimer);
+  }
+
+  protected override firstUpdated(changed: PropertyValues): void {
+    super.firstUpdated(changed);
+    this.attachListboxPointerListener();
+  }
+
+  private attachListboxPointerListener(): void {
+    if (this.listboxPointerAttached || !this.listbox) return;
+    this.listbox.addEventListener("pointerenter", this.onListboxPointerEnter, { capture: true });
+    this.listboxPointerAttached = true;
+  }
+
+  private detachListboxPointerListener(): void {
+    if (!this.listboxPointerAttached || !this.listbox) return;
+    this.listbox.removeEventListener("pointerenter", this.onListboxPointerEnter, { capture: true });
+    this.listboxPointerAttached = false;
+  }
+
+  private parseOptionIndex(target: EventTarget | null): number {
+    if (!(target instanceof Element)) return -1;
+    const optEl = target.closest<HTMLElement>("[role=option][data-index]");
+    if (!optEl || !this.listbox?.contains(optEl)) return -1;
+    const idx = Number.parseInt(optEl.dataset.index ?? "", 10);
+    return Number.isNaN(idx) ? -1 : idx;
+  }
+
+  private onListboxMouseDown = (e: MouseEvent): void => {
+    if (this.parseOptionIndex(e.target) >= 0) {
+      e.preventDefault();
+    }
+  };
+
+  private onListboxClick = (e: MouseEvent): void => {
+    const idx = this.parseOptionIndex(e.target);
+    if (idx < 0) return;
+    e.stopPropagation();
+    const opt = this.effectiveOptions[idx];
+    if (opt && !opt.disabled) this.commitSelection(idx);
+  };
+
+  private onListboxPointerEnter = (e: Event): void => {
+    const target = e.target;
+    if (!(target instanceof HTMLElement) || target.getAttribute("role") !== "option") return;
+    const idx = Number.parseInt(target.dataset.index ?? "", 10);
+    if (Number.isNaN(idx) || idx === this.activeIndex) return;
+    const opt = this.effectiveOptions[idx];
+    if (!opt || opt.disabled) return;
+    this.activeIndex = idx;
+    this.syncActiveDom();
+  };
+
+  private syncActiveDom(): void {
+    const opts = this.effectiveOptions;
+    const activeOpt = this.open && this.activeIndex >= 0 ? opts[this.activeIndex] : undefined;
+    const nextEl =
+      activeOpt && !activeOpt.disabled
+        ? this.shadowRoot?.getElementById(`${this.uid}-opt-${this.activeIndex}`) ?? null
+        : null;
+
+    if (this.activeOptionEl && this.activeOptionEl !== nextEl) {
+      this.activeOptionEl.classList.remove("active");
+    }
+    if (nextEl) {
+      nextEl.classList.add("active");
+      this.combobox?.setAttribute("aria-activedescendant", nextEl.id);
+    } else {
+      this.combobox?.removeAttribute("aria-activedescendant");
+    }
+    this.activeOptionEl = nextEl;
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -463,11 +539,11 @@ export class LustrousSelect extends LustrousElement {
       }
       this.documentListeners.setActive(this.open);
       this.shortcutScope.setActive(this.open);
-      if (this.open) {
-        const current = this.effectiveOptions[this.activeIndex];
-        if (this.activeIndex < 0 || !current || current.disabled) {
-          this.activeIndex = this.resolveInitialActiveIndex("selected-or-first");
-        }
+    }
+    if (this.open && (changed.has("open") || changed.has("options") || changed.has("slottedOptions"))) {
+      const current = this.effectiveOptions[this.activeIndex];
+      if (this.activeIndex < 0 || !current || current.disabled) {
+        this.activeIndex = this.resolveInitialActiveIndex("selected-or-first");
       }
     }
   }
@@ -522,30 +598,35 @@ export class LustrousSelect extends LustrousElement {
     if (!this.isDisabled) this.open = !this.open;
   }
 
-  private getEnabledIndices(): number[] {
-    const out: number[] = [];
+  private findFirstEnabledIndex(): number {
     const opts = this.effectiveOptions;
     for (let i = 0; i < opts.length; i += 1) {
-      if (!opts[i]?.disabled) out.push(i);
+      if (!opts[i]?.disabled) return i;
     }
-    return out;
+    return -1;
+  }
+
+  private findLastEnabledIndex(): number {
+    const opts = this.effectiveOptions;
+    for (let i = opts.length - 1; i >= 0; i -= 1) {
+      if (!opts[i]?.disabled) return i;
+    }
+    return -1;
   }
 
   private resolveInitialActiveIndex(prefer: "selected-or-first" | "selected-or-last" | "first" | "last"): number {
-    const enabled = this.getEnabledIndices();
-    if (enabled.length === 0) return -1;
-    if (prefer === "first") return enabled[0]!;
-    if (prefer === "last") return enabled[enabled.length - 1]!;
+    if (prefer === "first") return this.findFirstEnabledIndex();
+    if (prefer === "last") return this.findLastEnabledIndex();
     const selectedIdx = this.effectiveOptions.findIndex((o) => o.value === this.value && !o.disabled);
     if (selectedIdx >= 0) return selectedIdx;
-    return prefer === "selected-or-last" ? enabled[enabled.length - 1]! : enabled[0]!;
+    return prefer === "selected-or-last" ? this.findLastEnabledIndex() : this.findFirstEnabledIndex();
   }
 
   private focusOptionAtIndex(idx: number): void {
     if (idx < 0) return;
     this.activeIndex = idx;
-    const optEl = this.renderRoot.querySelector<HTMLElement>(`#${this.uid}-opt-${idx}`);
-    optEl?.scrollIntoView?.({ block: "nearest" });
+    this.syncActiveDom();
+    this.activeOptionEl?.scrollIntoView?.({ block: "nearest" });
   }
 
   private openWithHighlight(prefer: "selected-or-first" | "selected-or-last" | "first" | "last"): void {
@@ -560,37 +641,45 @@ export class LustrousSelect extends LustrousElement {
   }
 
   private moveActive(delta: 1 | -1): void {
-    const enabled = this.getEnabledIndices();
-    if (enabled.length === 0) return;
-    const pos = enabled.indexOf(this.activeIndex);
-    let nextPos: number;
-    if (pos < 0) {
-      nextPos = delta > 0 ? 0 : enabled.length - 1;
-    } else {
-      nextPos = (pos + delta + enabled.length) % enabled.length;
+    const opts = this.effectiveOptions;
+    const len = opts.length;
+    if (len === 0) return;
+    const start = this.activeIndex >= 0 && this.activeIndex < len ? this.activeIndex : delta > 0 ? -1 : len;
+    for (let step = 1; step <= len; step += 1) {
+      const idx = (start + delta * step + len * 2) % len;
+      if (!opts[idx]?.disabled) {
+        this.focusOptionAtIndex(idx);
+        return;
+      }
     }
-    this.focusOptionAtIndex(enabled[nextPos]!);
   }
 
   private handleTypeahead(char: string): void {
-    const enabled = this.getEnabledIndices();
-    if (enabled.length === 0) return;
+    const opts = this.effectiveOptions;
+    const len = opts.length;
+    if (len === 0) return;
     clearTimeout(this.typeaheadTimer);
     this.typeaheadBuffer += char.toLowerCase();
     this.typeaheadTimer = setTimeout(() => {
       this.typeaheadBuffer = "";
     }, 500);
 
-    const opts = this.effectiveOptions;
     const repeatedSingleChar =
       this.typeaheadBuffer.length > 1 &&
       [...this.typeaheadBuffer].every((c) => c === this.typeaheadBuffer[0]);
     const needle = repeatedSingleChar ? this.typeaheadBuffer[0]! : this.typeaheadBuffer;
-    const currentPos = enabled.indexOf(this.activeIndex);
-    const startPos = repeatedSingleChar && currentPos >= 0 ? (currentPos + 1) % enabled.length : Math.max(0, currentPos);
-    const ordered = [...enabled.slice(startPos), ...enabled.slice(0, startPos)];
-    const match = ordered.find((idx) => opts[idx]?.label.toLowerCase().startsWith(needle));
-    if (match !== undefined) {
+    const base = this.activeIndex >= 0 && this.activeIndex < len ? this.activeIndex : 0;
+    const startIdx = repeatedSingleChar && this.activeIndex >= 0 ? (base + 1) % len : base;
+    let match = -1;
+    for (let offset = 0; offset < len; offset += 1) {
+      const idx = (startIdx + offset) % len;
+      const opt = opts[idx];
+      if (opt && !opt.disabled && opt.label.toLowerCase().startsWith(needle)) {
+        match = idx;
+        break;
+      }
+    }
+    if (match >= 0) {
       if (this.open) this.focusOptionAtIndex(match);
       else {
         this.activeIndex = match;
@@ -708,16 +797,16 @@ export class LustrousSelect extends LustrousElement {
         e.preventDefault();
         e.stopPropagation();
         {
-          const enabled = this.getEnabledIndices();
-          if (enabled.length > 0) this.focusOptionAtIndex(enabled[0]!);
+          const first = this.findFirstEnabledIndex();
+          if (first >= 0) this.focusOptionAtIndex(first);
         }
         return;
       case "End":
         e.preventDefault();
         e.stopPropagation();
         {
-          const enabled = this.getEnabledIndices();
-          if (enabled.length > 0) this.focusOptionAtIndex(enabled[enabled.length - 1]!);
+          const last = this.findLastEnabledIndex();
+          if (last >= 0) this.focusOptionAtIndex(last);
         }
         return;
       case "Enter":
@@ -795,11 +884,21 @@ export class LustrousSelect extends LustrousElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    this.syncFormValueAndValidity();
+    if (
+      !this.hasSyncedForm ||
+      changed.has("value") ||
+      changed.has("required") ||
+      changed.has("disabled") ||
+      changed.has("formDisabled")
+    ) {
+      this.hasSyncedForm = true;
+      this.syncFormValueAndValidity();
+    }
 
     if (changed.has("open")) {
       if (this.open && this.isDisabled) {
         this.open = false;
+        this.syncActiveDom();
         return;
       }
       if (this.open && this.listbox && this.combobox) {
@@ -821,12 +920,10 @@ export class LustrousSelect extends LustrousElement {
             }
           },
         );
-        this.updateComplete.then(() => {
-          if (this.open && this.activeIndex >= 0) {
-            this.focusOptionAtIndex(this.activeIndex);
-          }
-        });
+        this.syncActiveDom();
+        this.activeOptionEl?.scrollIntoView?.({ block: "nearest" });
       } else if (!this.open) {
+        this.syncActiveDom();
         this.cleanupPosition?.();
         this.cleanupPosition = undefined;
         const restore = this.shouldRestoreFocus;
@@ -838,6 +935,8 @@ export class LustrousSelect extends LustrousElement {
           this.combobox?.focus({ preventScroll: true });
         }
       }
+    } else if (this.open && (changed.has("options") || changed.has("slottedOptions") || changed.has("value"))) {
+      this.syncActiveDom();
     }
   }
 
@@ -875,27 +974,15 @@ export class LustrousSelect extends LustrousElement {
 
   private renderOptionRow(opt: LustrousSelectOption, idx: number, iconSize: "xs" | "s"): TemplateResult {
     const isSelected = opt.value === this.value && this.value !== "";
-    const isActive = idx === this.activeIndex;
     return html`<div
       part="option"
       id="${this.uid}-opt-${idx}"
-      class="option ${isActive ? "active" : ""}"
+      data-index=${idx}
+      class="option"
       role="option"
       tabindex="-1"
       aria-selected=${isSelected ? "true" : "false"}
       aria-disabled=${opt.disabled ? "true" : nothing}
-      @mousedown=${(e: MouseEvent) => {
-        e.preventDefault();
-      }}
-      @pointerenter=${() => {
-        if (!opt.disabled) {
-          this.activeIndex = idx;
-        }
-      }}
-      @click=${(e: Event) => {
-        e.stopPropagation();
-        if (!opt.disabled) this.commitSelection(idx);
-      }}
     >
       ${opt.icon ? html`<span class="opt-icon" aria-hidden="true">${renderIcon(opt.icon, iconSize)}</span>` : nothing}
       <span class="opt-text">
@@ -962,9 +1049,6 @@ export class LustrousSelect extends LustrousElement {
           : hostAriaLabel
         : undefined;
     const listboxAriaLabel = !this.label ? hostAriaLabel || this.placeholder || "Select" : undefined;
-    const activeOpt = this.activeIndex >= 0 ? opts[this.activeIndex] : undefined;
-    const activeDescendantId =
-      this.open && activeOpt && !activeOpt.disabled ? `${this.uid}-opt-${this.activeIndex}` : undefined;
     const hasEmptyOption = opts.some((o) => o.value === "");
 
     const rootClasses = [
@@ -1001,7 +1085,6 @@ export class LustrousSelect extends LustrousElement {
         aria-haspopup="listbox"
         aria-expanded=${this.open ? "true" : "false"}
         aria-controls=${this.listboxId}
-        aria-activedescendant=${activeDescendantId ?? nothing}
         aria-labelledby=${comboboxAriaLabelledBy ?? nothing}
         aria-label=${comboboxAriaLabel ?? nothing}
         aria-required=${this.required ? "true" : nothing}
@@ -1062,6 +1145,8 @@ export class LustrousSelect extends LustrousElement {
         aria-label=${listboxAriaLabel ?? nothing}
         @beforetoggle=${this.onBeforeToggle}
         @toggle=${this.onToggle}
+        @mousedown=${this.onListboxMouseDown}
+        @click=${this.onListboxClick}
         @keydown=${this.onOpenKeydown}
       >
         ${this.open ? this.renderOptionsList(iconSize) : nothing}

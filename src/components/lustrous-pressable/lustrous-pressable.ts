@@ -8,7 +8,7 @@ import {
 } from "../../internal/accessible-description.js";
 import { spacingRules, toCss } from "../../internal/style-gen.js";
 import { resolveLinkRel, sanitizeHref } from "../../internal/url.js";
-import { lustrousFocusRing, lustrousStateLayer } from "../../theme/theme.js";
+import { lustrousFocusRing, lustrousSelectionIndicator, lustrousStateLayer } from "../../theme/theme.js";
 import { LustrousBox, lustrousBoxStyles } from "../lustrous-box/lustrous-box.js";
 
 const defaultTrue = {
@@ -59,7 +59,7 @@ export class LustrousPressable extends LustrousBox {
       }
       :host([selected]) {
         background-color: light-dark(var(--lustrous-color-surface-dim), var(--lustrous-color-surface-container-high));
-        box-shadow: inset 0 0 0 2px var(--lustrous-color-primary);
+        ${lustrousSelectionIndicator}
       }
       :host([disabled]),
       :host([aria-disabled="true"]) {

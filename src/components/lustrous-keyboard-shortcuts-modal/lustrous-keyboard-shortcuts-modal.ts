@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
+import { ModalTriggerController } from "../../internal/modal-trigger.js";
 import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import type { LustrousShortcutKeyInput } from "../../theme/shortcuts.js";
@@ -93,6 +94,14 @@ export class LustrousKeyboardShortcutsModal extends LustrousElement {
   @property({ attribute: false }) initialFocus?: HTMLElement | null;
 
   @state() private keepingBodyMounted = false;
+  private readonly triggerController = new ModalTriggerController(this, () => {
+    this.open = true;
+  });
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.keepingBodyMounted = false;
+  }
 
   show(): void {
     this.open = true;
@@ -141,43 +150,45 @@ export class LustrousKeyboardShortcutsModal extends LustrousElement {
   }
 
   protected override render() {
+    const triggerSlot = html`<slot name="trigger" @slotchange=${this.triggerController.handleSlotChange}></slot>`;
+    if (!this.open && !this.keepingBodyMounted) {
+      return triggerSlot;
+    }
     const resolvedCloseLabel = this.closeLabel || getLustrousLabels().close;
     const visibleSections = this.sections.filter((section) => section.rows.length > 0);
 
-    return html`<lustrous-dialog
-      part="dialog"
-      modal
-      .open=${this.open}
-      heading=${this.heading}
-      size=${this.size}
-      ?dismissible=${this.dismissible}
-      close-label=${resolvedCloseLabel}
-      secondary-action=${resolvedCloseLabel}
-      .returnFocus=${this.returnFocus}
-      .initialFocus=${this.initialFocus}
-      @lustrous-toggle=${this.onDialogToggle}
-      @lustrous-open-change-complete=${this.onDialogOpenChangeComplete}
-    >
-      <slot name="trigger" slot="trigger"></slot>
-      ${this.open || this.keepingBodyMounted
-        ? html`<div part="sections" class="sections">
-            ${visibleSections.map(
-              (section) => html`<section part="section" class="section">
-                <h3 part="section-title" class="section-title">${section.title}</h3>
-                <dl class="list">
-                  ${section.rows.map(
-                    (row) => html`<div part="row" class="row">
-                      <dt class="term">${row.description}</dt>
-                      <dd class="keys" dir="ltr"><lustrous-kbd size="m" .keys=${row.keys}></lustrous-kbd></dd>
-                    </div>`,
-                  )}
-                </dl>
-              </section>`,
-            )}
-          </div>`
-        : nothing}
-      <slot></slot>
-    </lustrous-dialog>`;
+    return html`${triggerSlot}<lustrous-dialog
+        part="dialog"
+        modal
+        .open=${this.open}
+        heading=${this.heading}
+        size=${this.size}
+        ?dismissible=${this.dismissible}
+        close-label=${resolvedCloseLabel}
+        secondary-action=${resolvedCloseLabel}
+        .returnFocus=${this.returnFocus}
+        .fallbackReturnFocus=${this.triggerController.trigger}
+        .initialFocus=${this.initialFocus}
+        @lustrous-toggle=${this.onDialogToggle}
+        @lustrous-open-change-complete=${this.onDialogOpenChangeComplete}
+      >
+        <div part="sections" class="sections">
+          ${visibleSections.map(
+            (section) => html`<section part="section" class="section">
+              <h3 part="section-title" class="section-title">${section.title}</h3>
+              <dl class="list">
+                ${section.rows.map(
+                  (row) => html`<div part="row" class="row">
+                    <dt class="term">${row.description}</dt>
+                    <dd class="keys" dir="ltr"><lustrous-kbd size="m" .keys=${row.keys}></lustrous-kbd></dd>
+                  </div>`,
+                )}
+              </dl>
+            </section>`,
+          )}
+        </div>
+        <slot></slot>
+      </lustrous-dialog>`;
   }
 }
 

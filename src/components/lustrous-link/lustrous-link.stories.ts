@@ -28,11 +28,11 @@ export const UnderlineModes: StoryObj = {
         Inline links keep <lustrous-link href="#tokens">always-on underlines</lustrous-link> inside body prose so they remain
         distinguishable independent of color.
       </p>
-      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px;">
+      <nav aria-label="Link underline examples" style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px;">
         <lustrous-link href="#always" underline="always">Underline always</lustrous-link>
         <lustrous-link href="#hover" underline="hover">Underline on hover</lustrous-link>
-        <lustrous-link href="#none" underline="none">No underline</lustrous-link>
-      </div>
+        <lustrous-link href="#none" underline="none">No underline (nav only)</lustrous-link>
+      </nav>
     </div>
   `,
 };

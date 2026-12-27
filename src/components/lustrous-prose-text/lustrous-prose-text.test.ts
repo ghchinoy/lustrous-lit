@@ -613,4 +613,74 @@ describe("lustrous-prose-text and lustrous-prose-direction-scope", () => {
     const validRanges = findTechnicalLtrRanges(valid).map((r) => valid.slice(r.start, r.end));
     expect(validRanges).toEqual(["@bar --amend ${HOME}"]);
   });
+
+  it("matches single-shot BiDi isolation and direction parity when streaming RTL chunks incrementally", async () => {
+    const chunks = [
+      "פיתוח ",
+      "ב-C++ ",
+      "ושימוש ",
+      "ב-foo() ",
+      "עם /usr/local/bin ",
+      "וגם <Outlet /> ",
+      "ומשתנה $HOME ",
+      "במערכות ",
+      "מבוזרות.\n",
+      "שורה שניה עם --amend ",
+      "ו-PostgreSQL 17 ",
+      "בענן.",
+    ];
+    const fullText = chunks.join("");
+
+    const wrap = await fixture<HTMLDivElement>(`
+      <div>
+        <lustrous-prose-direction-scope id="stream-scope">
+          <div id="stream-box">
+            <lustrous-prose-text id="streamed" block></lustrous-prose-text>
+          </div>
+        </lustrous-prose-direction-scope>
+        <lustrous-prose-direction-scope id="shot-scope">
+          <div id="shot-box">
+            <lustrous-prose-text id="oneshot" block></lustrous-prose-text>
+          </div>
+        </lustrous-prose-direction-scope>
+      </div>
+    `);
+    const streamed = wrap.querySelector<LustrousProseText>("#streamed")!;
+    const oneshot = wrap.querySelector<LustrousProseText>("#oneshot")!;
+    oneshot.textContent = fullText;
+    const streamBox = wrap.querySelector<HTMLElement>("#stream-box")!;
+    const shotBox = wrap.querySelector<HTMLElement>("#shot-box")!;
+    await Promise.resolve();
+    await Promise.all([streamed.updateComplete, oneshot.updateComplete]);
+
+    const countSpy = vi.mocked(bidi.countProseWords);
+    countSpy.mockClear();
+
+    const textNode = document.createTextNode("");
+    streamed.append(textNode);
+    for (const chunk of chunks) {
+      textNode.data += chunk;
+      await Promise.resolve();
+      await streamed.updateComplete;
+    }
+
+    const totalScannedChars = countSpy.mock.calls.reduce((sum, [arg]) => sum + arg.length, 0);
+    // Incremental scanning stays near O(L) instead of O(M * L)
+    expect(totalScannedChars).toBeLessThan(fullText.length * 3);
+
+    expect(streamed.getAttribute("dir")).toBe(oneshot.getAttribute("dir"));
+    expect(streamBox.getAttribute("dir")).toBe(shotBox.getAttribute("dir"));
+
+    const streamedBdis = [...streamed.shadowRoot!.querySelectorAll("bdi")].map((b) => b.textContent);
+    const oneshotBdis = [...oneshot.shadowRoot!.querySelectorAll("bdi")].map((b) => b.textContent);
+    expect(streamedBdis).toEqual(oneshotBdis);
+    expect(streamedBdis.length).toBeGreaterThan(0);
+
+    // Mid-string edit resets incremental state cleanly and updates direction
+    textNode.data = "Completely replaced with plain English prose.";
+    await Promise.resolve();
+    await streamed.updateComplete;
+    expect(streamed.getAttribute("dir")).toBe("ltr");
+    expect(streamBox.getAttribute("dir")).toBe("ltr");
+  });
 });

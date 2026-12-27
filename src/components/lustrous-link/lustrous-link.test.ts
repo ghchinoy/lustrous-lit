@@ -58,6 +58,8 @@ describe("lustrous-link", () => {
     expect(rules).toContain("forced-colors: active");
     expect(rules).toContain("color: linktext");
     expect(rules).toContain("text-decoration-color: linktext");
+    expect(rules).toMatch(/:host\(\[underline="none"\]\)\s*\.link:hover:not\(\.disabled\)/);
+    expect(rules).toMatch(/:host\(\[underline="none"\]\)\s*\.link:not\(\.disabled\)\s*\{[^}]*text-decoration-line:\s*underline/);
   });
 
   it("keeps display: inline on both host and inner button in button mode", async () => {

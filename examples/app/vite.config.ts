@@ -1,7 +1,24 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig, type HtmlTagDescriptor, type Plugin } from "vite";
+import { minifyLitTemplates } from "../../scripts/minify-lit-templates.mjs";
 
 const repoPath = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
+
+/** Production-only Vite plugin minifying Lit `css`/`html`/`svg` tagged templates in aliased `src/` and app pages. */
+function minifyLitTemplatesPlugin(): Plugin {
+  return {
+    name: "meridian-minify-lit-templates",
+    apply: "build",
+    transform(code, id) {
+      const cleanId = id.split("?")[0] ?? id;
+      if (!/\.[cm]?[jt]s$/.test(cleanId) || cleanId.includes("node_modules")) return null;
+      if (!code.includes("lit")) return null;
+      const result = minifyLitTemplates(code, cleanId);
+      if (!result.stats.changed) return null;
+      return { code: result.code, map: result.map };
+    },
+  };
+}
 
 /**
  * Injects `<link rel="preload" as="font" type="font/woff2" crossorigin>` tags for the
@@ -104,7 +121,7 @@ const COMPONENTS = [
 ] as const;
 
 export default defineConfig({
-  plugins: [preloadPrimaryLatinFontsPlugin()],
+  plugins: [minifyLitTemplatesPlugin(), preloadPrimaryLatinFontsPlugin()],
   resolve: {
     alias: [
       {

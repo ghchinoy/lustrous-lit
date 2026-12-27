@@ -58,6 +58,11 @@ Canonical rule definitions enforced by `scripts/audit-lustrous.mjs` and manual r
 ### `A11Y-03` — Touch Target, `forced-colors` & Logical CSS (**WARN**)
 - Ensure custom interactive elements maintain `min-height: 44px` / `min-width: 44px`, include `@media (forced-colors: active)` `ButtonBorder` / `Highlight` rules, and use logical CSS (`padding-inline`, `inset-inline-end`, `text-align: start`).
 
+### `A11Y-04` — Ununderlined `<lustrous-link underline="none">` Outside Navigation (**WARN**)
+- **Why:** Removing resting underlines on inline links inside body prose (`<p>`, `<lustrous-text>`, `<lustrous-prose-text>`) fails WCAG 2.2 SC 1.4.1 (Use of Color) and Failure F73 because link color alone has `< 3:1` contrast against surrounding `on-surface` text. Reserve `underline="none"` strictly for standalone `<nav>` lists (Technique G182).
+- **Bad:** `<p>Read the <lustrous-link href="/docs" underline="none">documentation</lustrous-link>.</p>`
+- **Good:** `<p>Read the <lustrous-link href="/docs">documentation</lustrous-link>.</p>` or `<nav aria-label="Footer"><lustrous-link href="/docs" underline="none">Docs</lustrous-link></nav>`
+
 ---
 
 ## 5. Overlays & SSR (`OVR-*`, `SSR-*`)

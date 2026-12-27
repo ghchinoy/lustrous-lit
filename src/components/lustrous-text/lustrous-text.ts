@@ -16,45 +16,46 @@ import type { LustrousMarginValue, LustrousPaddingValue } from "../lustrous-box/
 export type LustrousTextTone = "default" | "error" | "positive" | "warning" | "primary" | "tertiary";
 export type LustrousTextWrap = "wrap" | "nowrap" | "pre-wrap" | "truncate";
 
-const SHIMMER_MASK_IMAGE =
-  "linear-gradient(90deg, #000 0%, #000 38%, rgba(0, 0, 0, 0.78) 44%, rgba(0, 0, 0, 0.62) 50%, rgba(0, 0, 0, 0.78) 56%, #000 62%, #000 100%)";
+function shimmerGradient(peakColor: string): string {
+  return `linear-gradient(90deg, currentColor 0%, currentColor 38%, ${peakColor} 50%, currentColor 62%, currentColor 100%)`;
+}
 
 const shimmerKeyframes = `
 @keyframes lustrous-text-shimmer-sweep {
   0% {
-    mask-position: 100% 0;
+    background-position: 100% 0;
   }
   20% {
     animation-timing-function: cubic-bezier(0.5, 0, 0.701732, 0.495819);
-    mask-position: 100% 0;
+    background-position: 100% 0;
   }
   59.15% {
     animation-timing-function: cubic-bezier(0.302435, 0.381352, 0.55, 0.956352);
-    mask-position: 50% 0;
+    background-position: 50% 0;
   }
   100% {
-    mask-position: 0% 0;
+    background-position: 0% 0;
   }
 }
 @keyframes lustrous-text-shimmer-sweep-rtl {
   0% {
-    mask-position: 0% 0;
+    background-position: 0% 0;
   }
   20% {
     animation-timing-function: cubic-bezier(0.5, 0, 0.701732, 0.495819);
-    mask-position: 0% 0;
+    background-position: 0% 0;
   }
   59.15% {
     animation-timing-function: cubic-bezier(0.302435, 0.381352, 0.55, 0.956352);
-    mask-position: 50% 0;
+    background-position: 50% 0;
   }
   100% {
-    mask-position: 100% 0;
+    background-position: 100% 0;
   }
 }
 `;
 
-function shimmerRulesFor(selector: string, rtlSelector: string): string {
+function shimmerRulesFor(selector: string, rtlSelector: string, peakColor: string): string {
   return `${shimmerKeyframes}
 ${selector} {
   animation-name: lustrous-text-shimmer-sweep;
@@ -62,43 +63,70 @@ ${selector} {
   animation-timing-function: var(--lustrous-easing-linear);
   animation-delay: -400ms;
   animation-iteration-count: infinite;
-  mask-image: ${SHIMMER_MASK_IMAGE};
-  mask-position: 100% 0;
-  mask-repeat: no-repeat;
-  mask-size: 260% 100%;
+  background-image: ${shimmerGradient(peakColor)};
+  background-position: 100% 0;
+  background-repeat: no-repeat;
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 ${rtlSelector} {
   animation-name: lustrous-text-shimmer-sweep-rtl;
-  mask-position: 0% 0;
+  background-position: 0% 0;
 }
 @media ${breakpoints.reducedMotion} {
   ${selector},
   ${rtlSelector} {
     animation: none;
-    mask-image: none;
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
   }
 }
 @media ${breakpoints.forcedColors} {
   ${selector},
   ${rtlSelector} {
     animation: none;
-    mask-image: none;
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
   }
 }
 `;
 }
 
 /**
- * Alpha-mask shimmer stylesheet for non-`<lustrous-text>` hosts.
+ * Token-grounded `background-clip: text` shimmer stylesheet for non-`<lustrous-text>` hosts.
  * Add `lustrousTextShimmer` to `static styles` and apply the `lustrous-text-shimmer` class
- * to sweep an RTL-aware shimmer across active/loading text; automatically disabled under
+ * to sweep an RTL-aware highlight across active/loading text while preserving WCAG AA contrast;
+ * customize the highlight peak with `--lustrous-text-shimmer-color`. Automatically disabled under
  * `prefers-reduced-motion` and `forced-colors`.
  */
 export const lustrousTextShimmer: CSSResult = unsafeCSS(
-  shimmerRulesFor(".lustrous-text-shimmer", ".lustrous-text-shimmer:dir(rtl)"),
+  shimmerRulesFor(
+    ".lustrous-text-shimmer",
+    ".lustrous-text-shimmer:dir(rtl)",
+    "var(--lustrous-text-shimmer-color, var(--lustrous-color-on-surface-variant))",
+  ),
 );
 
-const hostShimmerRules = shimmerRulesFor(":host([shimmer])", ":host([shimmer]:dir(rtl))");
+const hostShimmerRules = `
+:host([shimmer]) {
+  --_lustrous-shimmer-color: var(--lustrous-text-shimmer-color, var(--lustrous-color-on-surface-variant));
+}
+:host([shimmer][muted]),
+:host([shimmer][tone="primary"]),
+:host([shimmer][tone="error"]),
+:host([shimmer][tone="positive"]),
+:host([shimmer][tone="warning"]),
+:host([shimmer][tone="tertiary"]) {
+  --_lustrous-shimmer-color: var(--lustrous-text-shimmer-color, var(--lustrous-color-on-surface));
+}
+${shimmerRulesFor(":host([shimmer]) .shimmer-inner", ":host([shimmer]:dir(rtl)) .shimmer-inner", "var(--_lustrous-shimmer-color)")}
+`;
 
 function mobileStepDeclarations(to: LustrousTextVariant): string {
   const step: TypographyVariantSpec = typography[to];
@@ -130,6 +158,7 @@ const toneRules = attrRules("tone", {
  *
  * @slot - Text content.
  * @cssprop --lustrous-text-muted - Secondary text color (automatically adapted by `<lustrous-box background>`).
+ * @cssprop --lustrous-text-shimmer-color - Highlight sweep color used when `shimmer` is active (defaults to `--lustrous-color-on-surface-variant` on default text and `--lustrous-color-on-surface` on muted or toned text).
  */
 @customElement("lustrous-text")
 export class LustrousText extends LustrousElement {
@@ -172,7 +201,8 @@ export class LustrousText extends LustrousElement {
   @property({ reflect: true }) tone?: LustrousTextTone;
   @property({ type: Boolean, reflect: true }) muted = false;
   /**
-   * Sweeps an RTL-aware `mask-image` alpha shimmer across active/loading text.
+   * Sweeps an RTL-aware token-grounded `background-clip: text` highlight shimmer across active/loading text
+   * while maintaining WCAG AA (>= 4.5:1) contrast across every animation frame.
    * Automatically disabled under `prefers-reduced-motion` and `forced-colors`.
    */
   @property({ type: Boolean, reflect: true }) shimmer = false;
@@ -245,7 +275,7 @@ export class LustrousText extends LustrousElement {
   }
 
   protected override render() {
-    return html`<slot></slot>`;
+    return this.shimmer ? html`<span class="shimmer-inner"><slot></slot></span>` : html`<slot></slot>`;
   }
 }
 

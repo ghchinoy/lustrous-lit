@@ -331,6 +331,7 @@ export class LustrousTextInput extends LustrousElement {
   private suppressResetRaf = 0;
   private counterTimer?: ReturnType<typeof setTimeout>;
   private lastCounterThreshold = -1;
+  protected pendingOverflowMetrics?: { readonly offset: number; readonly max: number };
 
   static override get observedAttributes(): string[] {
     return [...super.observedAttributes, "aria-label", "dir", ...FORM_ARIA_OBSERVED_ATTRIBUTES];
@@ -436,16 +437,25 @@ export class LustrousTextInput extends LustrousElement {
     });
   }
 
-  protected updateOverflow(): void {
+  protected updateOverflow(metrics?: { readonly offset: number; readonly max: number }): void {
     if (this.scrollRaf && typeof cancelAnimationFrame === "function") {
       cancelAnimationFrame(this.scrollRaf);
       this.scrollRaf = 0;
     }
-    const el = this.input;
-    if (!el) return;
-    const y = this.scrimAxis === "y";
-    const offset = y ? el.scrollTop : Math.abs(el.scrollLeft);
-    const max = y ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
+    const pending = metrics ?? this.pendingOverflowMetrics;
+    this.pendingOverflowMetrics = undefined;
+    let offset: number;
+    let max: number;
+    if (pending) {
+      offset = pending.offset;
+      max = pending.max;
+    } else {
+      const el = this.input;
+      if (!el) return;
+      const y = this.scrimAxis === "y";
+      offset = y ? el.scrollTop : Math.abs(el.scrollLeft);
+      max = y ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
+    }
     const start = max > 1 && offset > 1;
     const end = max > 1 && max - offset > 1;
     const next = start && end ? "both" : start ? "start" : end ? "end" : "";

@@ -2,7 +2,13 @@ import { css, html, nothing, unsafeCSS } from "lit";
 import { customElement, property, queryAll, state } from "lit/decorators.js";
 import "../../theme/events.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
-import { lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousType } from "../../theme/theme.js";
+import {
+  lustrousBase,
+  lustrousFocusRing,
+  lustrousSelectionIndicator,
+  lustrousStateLayer,
+  lustrousType,
+} from "../../theme/theme.js";
 import { breakpoints } from "../../theme/tokens.js";
 import { renderIcon, type LustrousIconName } from "../../icons/runtime.js";
 
@@ -92,6 +98,7 @@ export class LustrousTabs extends LustrousElement {
       .tab[aria-selected="true"] {
         background-color: light-dark(var(--lustrous-color-surface-dim), var(--lustrous-color-surface-container-high));
         color: var(--lustrous-color-on-surface);
+        ${lustrousSelectionIndicator}
       }
       :host([variant="underline"]) .list {
         gap: var(--lustrous-space-l);

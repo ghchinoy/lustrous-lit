@@ -80,6 +80,7 @@
     "--lustrous-color-primary-container",
     "--lustrous-color-scrim",
     "--lustrous-color-scrim-immersive",
+    "--lustrous-color-selection-border",
     "--lustrous-color-state-disabled",
     "--lustrous-color-state-disabled-label",
     "--lustrous-color-state-focus",
@@ -175,6 +176,7 @@
     "--lustrous-snackbar-bottom-offset",
     "--lustrous-snackbar-top-offset",
     "--lustrous-text-muted",
+    "--lustrous-text-shimmer-color",
     "--lustrous-tooltip-max-width"
   ],
   "icons": [

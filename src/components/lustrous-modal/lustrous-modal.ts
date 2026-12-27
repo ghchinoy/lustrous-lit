@@ -1,7 +1,8 @@
 import { css, html, nothing, type PropertyValues } from "lit";
-import { customElement, property, query } from "lit/decorators.js";
+import { customElement, property, query, state } from "lit/decorators.js";
 import { DocumentListenersController } from "../../internal/document-listeners.js";
 import { composedContains, firstFocusable } from "../../internal/floating.js";
+import { ModalTriggerController } from "../../internal/modal-trigger.js";
 import { registerOpenModal, unregisterOpenModal } from "../../internal/modal-registry.js";
 import { prefersReducedMotion } from "../../internal/motion.js";
 import { spacingRules, toCss } from "../../internal/style-gen.js";
@@ -260,14 +261,32 @@ export class LustrousModal extends LustrousElement {
    */
   @property({ attribute: false }) initialFocus?: HTMLElement | (() => HTMLElement | null | undefined) | null;
 
+  /**
+   * @internal Fallback focus target supplied by wrapper components (`<lustrous-dialog modal>`)
+   * whose `<slot name="trigger">` is hosted outside `<lustrous-modal>`.
+   */
+  @property({ attribute: false }) fallbackReturnFocus?: HTMLElement;
+
   @query("dialog") protected dialog!: HTMLDialogElement;
   /** True while the modal is running its exit transition prior to calling `dialog.close()`. */
   protected exiting = false;
+  @state() private surfaceMounted = false;
+  /**
+   * Reactive lifecycle flag for subclasses (`LustrousBottomSheet`, `LustrousLightboxBase`)
+   * that defer heavy shadow subtrees while closed. Stays `true` while `open`, during exit
+   * transitions, or when `keepMounted` is `true`, and resets after closing completes.
+   */
+  protected get isSurfaceMounted(): boolean {
+    return this.open || this.surfaceMounted || this.keepMounted;
+  }
   /** Whether opening this modal pushes an active `ShortcutScope` (false on `<lustrous-sidebar-drawer>`). */
   protected static managesShortcutScope = true;
   protected readonly shortcutScope = new LustrousShortcutScopeController(this, {
     active: false,
     ignoreScopeRegistrations: !(this.constructor as typeof LustrousModal).managesShortcutScope,
+  });
+  protected readonly triggerController = new ModalTriggerController(this, () => {
+    this.open = true;
   });
   private readonly documentListeners = new DocumentListenersController(this, {
     active: false,
@@ -280,7 +299,6 @@ export class LustrousModal extends LustrousElement {
   });
   private returnTo: HTMLElement | null = null;
   private pointerDownOnScrim = false;
-  private trigger?: HTMLElement;
   private locked = false;
   private transitionGen = 0;
   private transitionTimer?: ReturnType<typeof setTimeout>;
@@ -354,6 +372,7 @@ export class LustrousModal extends LustrousElement {
     this.clearTransitionTimer();
     this.transitionGen += 1;
     this.exiting = false;
+    this.surfaceMounted = false;
     this.expectedNativeCloses = 0;
     this.pointerDownOnScrim = false;
     this.dialog?.removeAttribute("data-ending-style");
@@ -396,10 +415,11 @@ export class LustrousModal extends LustrousElement {
     const prev = this.returnTo;
     this.returnTo = null;
     if (!lost) return;
+    const triggerEl = this.triggerController.trigger ?? this.fallbackReturnFocus;
     const restoredByBrowser =
       activeAfter &&
       activeAfter !== document.body &&
-      (activeAfter === prev || (this.trigger !== undefined && composedContains(this.trigger, activeAfter)))
+      (activeAfter === prev || (triggerEl !== undefined && composedContains(triggerEl, activeAfter)))
         ? activeAfter
         : null;
     if (typeof spec === "function") {
@@ -408,7 +428,7 @@ export class LustrousModal extends LustrousElement {
       if (restoredByBrowser) restoredByBrowser.blur();
       const raw = spec();
       if (raw === false || raw === undefined) return;
-      const target = usable(raw) ? raw : [prev, this.trigger].find(usable);
+      const target = usable(raw) ? raw : [prev, triggerEl].find(usable);
       if (target && LustrousModal.deepActive() !== target) target.focus({ preventScroll: true });
       return;
     }
@@ -418,7 +438,7 @@ export class LustrousModal extends LustrousElement {
       }
       return;
     }
-    const target = usable(spec) ? spec : [prev, this.trigger].find(usable);
+    const target = usable(spec) ? spec : [prev, triggerEl].find(usable);
     if (target && LustrousModal.deepActive() !== target) target.focus({ preventScroll: true });
   }
 
@@ -426,14 +446,17 @@ export class LustrousModal extends LustrousElement {
     if (gen !== this.transitionGen) return;
     const d = this.dialog;
     const activeBefore = LustrousModal.deepActive();
+    const triggerEl = this.triggerController.trigger ?? this.fallbackReturnFocus;
     const returnedToOpener =
       !d?.open &&
       activeBefore !== null &&
-      (activeBefore === this.returnTo ||
-        (this.trigger !== undefined && composedContains(this.trigger, activeBefore)));
+      (activeBefore === this.returnTo || (triggerEl !== undefined && composedContains(triggerEl, activeBefore)));
     const focusWasInside =
       !activeBefore || activeBefore === document.body || composedContains(this, activeBefore) || returnedToOpener;
     this.exiting = false;
+    if (!this.open) {
+      this.surfaceMounted = false;
+    }
     unregisterOpenModal(this);
     d?.removeAttribute("data-ending-style");
     if (d?.open) {
@@ -564,13 +587,7 @@ export class LustrousModal extends LustrousElement {
   }
 
   protected onTriggerSlotChange(e: Event): void {
-    const slot = e.currentTarget as HTMLSlotElement | null;
-    const el = slot?.assignedElements({ flatten: true })[0] as HTMLElement | undefined;
-    if (el === this.trigger) return;
-    this.trigger?.removeEventListener("click", this.onTriggerClick);
-    this.trigger = el;
-    el?.addEventListener("click", this.onTriggerClick);
-    el?.setAttribute("aria-haspopup", "dialog");
+    this.triggerController.handleSlotChange(e);
   }
 
   protected onDefaultSlotChange = (e: Event): void => {
@@ -579,13 +596,16 @@ export class LustrousModal extends LustrousElement {
     reconnectProseScopes(slot.assignedElements({ flatten: true }));
   };
 
-  private onTriggerClick = (): void => {
-    if (!(this.trigger as HTMLElement & { disabled?: boolean })?.disabled) this.open = true;
-  };
-
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (changed.has("open")) {
+      if (this.open) {
+        this.surfaceMounted = true;
+      } else if (changed.get("open") === true && (this.dialog?.open || this.exiting)) {
+        this.surfaceMounted = true;
+      } else if (!this.exiting) {
+        this.surfaceMounted = false;
+      }
       this.documentListeners.setActive(this.open);
       this.shortcutScope.setActive((this.constructor as typeof LustrousModal).managesShortcutScope && this.open);
     }

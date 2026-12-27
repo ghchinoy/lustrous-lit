@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fixture } from "../test/fixture.js";
 import "../components/lustrous-button/lustrous-button.js";
 import "../components/lustrous-link/lustrous-link.js";
@@ -94,5 +94,28 @@ describe("AccessibleDescriptionController", () => {
       .toBe("Inspect live topology");
     await expect.poll(() => link.shadowRoot!.getElementById("a11y-desc")?.textContent).toBe("External reference");
     await expect.poll(() => item.shadowRoot!.getElementById("a11y-desc")?.textContent).toBe("Switch environment");
+  });
+
+  it("skips redundant getElementById lookups on steady-state reactive updates", async () => {
+    const wrap = await fixture<HTMLDivElement>(`
+      <div>
+        <p id="steady-desc">Steady description</p>
+        <lustrous-button aria-describedby="steady-desc">Action</lustrous-button>
+      </div>
+    `);
+    const button = wrap.querySelector<LustrousButton>("lustrous-button")!;
+    await button.updateComplete;
+    expect(button.shadowRoot!.getElementById("btn-desc")?.textContent).toBe("Steady description");
+
+    const spy = vi.spyOn(document, "getElementById");
+    try {
+      button.variant = "tonal";
+      await button.updateComplete;
+      button.size = "s";
+      await button.updateComplete;
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

@@ -64,10 +64,17 @@ describe("lustrous-bottom-sheet", () => {
     expect(el.expanded).toBe(true);
     expect(sheetY(el)).toBe(0);
 
+    const expandedHandleRect = handle(el).getBoundingClientRect();
+    expect(expandedHandleRect.height).toBeGreaterThanOrEqual(24);
+    expect(expandedHandleRect.width).toBeGreaterThanOrEqual(24);
+
     drag(el, 120);
     await el.updateComplete;
     expect(el.expanded).toBe(false);
     expect(el.open).toBe(true);
+    const peekHandleRect = handle(el).getBoundingClientRect();
+    expect(peekHandleRect.height).toBeGreaterThanOrEqual(24);
+    expect(peekHandleRect.width).toBeGreaterThanOrEqual(24);
     el.open = false;
     await el.updateComplete;
   });

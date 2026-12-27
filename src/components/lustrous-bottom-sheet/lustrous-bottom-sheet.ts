@@ -8,7 +8,7 @@ import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousModal } from "../lustrous-modal/lustrous-modal.js";
 import { reconnectProseScopes } from "../../internal/prose-scope.js";
 import "../lustrous-scrollable-box/lustrous-scrollable-box.js";
-import type { LustrousScrollableBoxScrim } from "../lustrous-scrollable-box/lustrous-scrollable-box.js";
+import type { LustrousScrollableBox, LustrousScrollableBoxScrim } from "../lustrous-scrollable-box/lustrous-scrollable-box.js";
 
 /** Initial peek fraction of viewport height when content exceeds half the viewport. */
 const PEEK_FRACTION = 0.5;
@@ -107,17 +107,19 @@ export class LustrousBottomSheet extends LustrousModal {
       }
       .handle {
         appearance: none;
+        box-sizing: border-box;
         margin: 0;
         border: 0;
         background: transparent;
         color: inherit;
         font: inherit;
         width: 100%;
+        min-height: 24px;
         display: flex;
         flex-shrink: 0;
         justify-content: center;
         align-items: center;
-        padding: var(--lustrous-space-m) 0 var(--lustrous-space-xs);
+        padding: var(--lustrous-space-m) 0 var(--lustrous-space-s);
         border-radius: var(--lustrous-radius-2xl) var(--lustrous-radius-2xl) 0 0;
         touch-action: none;
         cursor: grab;
@@ -352,6 +354,10 @@ export class LustrousBottomSheet extends LustrousModal {
     if (changed.has("open") && this.open) {
       this.entering = true;
       if (this.defaultSnapPoint === 1) this.expanded = true;
+      if (typeof this.querySelector === "function") {
+        this.hasHeader = Boolean(this.querySelector(":scope > [slot=header]"));
+        this.hasFooter = Boolean(this.querySelector(":scope > [slot=footer]"));
+      }
     }
     // Each open resets to its default snap point in onCloseComplete() once the exit finishes.
     if (changed.has("open") && !this.open && changed.get("open")) {
@@ -365,6 +371,10 @@ export class LustrousBottomSheet extends LustrousModal {
 
   protected override updated(changed: PropertyValues): void {
     const opening = changed.has("open") && this.open;
+    if (opening) {
+      const sb = this.renderRoot.querySelector<LustrousScrollableBox>("lustrous-scrollable-box");
+      if (sb && !sb.hasUpdated) (sb as LustrousScrollableBox & { performUpdate(): void }).performUpdate();
+    }
     super.updated(changed);
     if (opening) {
       this.clearEnterTimer();
@@ -490,49 +500,51 @@ export class LustrousBottomSheet extends LustrousModal {
         @pointerdown=${this.onPointerDown}
         @click=${this.onClick}
       >
-        <div part="viewport" class="viewport">
-          <div part="sheet" class=${cls}>
-            <button
-              type="button"
-              part="handle"
-              class="handle"
-              aria-expanded=${String(this.expanded)}
-              aria-label=${handleLabel}
-              @click=${this.onClickHandle}
-              @pointerdown=${this.onPointerDownHandle}
-              @pointermove=${this.onPointerMoveHandle}
-              @pointerup=${this.onPointerUpHandle}
-              @pointercancel=${this.onPointerUpHandle}
-            >
-              <span aria-hidden="true"></span>
-            </button>
-            <div class="sheet-scroll ${shortScroll}" tabindex=${this.scrollFocus.tabIndex("sheetScroll")}>
-              <div part="header" class="header" ?hidden=${!this.hasHeader}>
-                <slot name="header" @slotchange=${this.onHeaderSlotChange}></slot>
+        ${this.isSurfaceMounted
+          ? html`<div part="viewport" class="viewport">
+              <div part="sheet" class=${cls}>
+                <button
+                  type="button"
+                  part="handle"
+                  class="handle"
+                  aria-expanded=${String(this.expanded)}
+                  aria-label=${handleLabel}
+                  @click=${this.onClickHandle}
+                  @pointerdown=${this.onPointerDownHandle}
+                  @pointermove=${this.onPointerMoveHandle}
+                  @pointerup=${this.onPointerUpHandle}
+                  @pointercancel=${this.onPointerUpHandle}
+                >
+                  <span aria-hidden="true"></span>
+                </button>
+                <div class="sheet-scroll ${shortScroll}" tabindex=${this.scrollFocus.tabIndex("sheetScroll")}>
+                  <div part="header" class="header" ?hidden=${!this.hasHeader}>
+                    <slot name="header" @slotchange=${this.onHeaderSlotChange}></slot>
+                  </div>
+                  <div class="content ${shortScroll}">
+                    ${this.scrollable
+                      ? html`<lustrous-scrollable-box
+                          part="body"
+                          class="body ${shortScroll}"
+                          ?data-scroll-inactive=${!this.open}
+                          scrim=${this.bodyScrim}
+                          overflow-y="auto"
+                          overflow-x="hidden"
+                          padding-inline="l"
+                          padding-bottom=${this.hasFooter ? "none" : "l"}
+                          ><slot @slotchange=${this.onSheetDefaultSlotChange}></slot
+                        ></lustrous-scrollable-box>`
+                      : html`<div part="body" class="body body-custom">
+                          <slot @slotchange=${this.onSheetDefaultSlotChange}></slot>
+                        </div>`}
+                  </div>
+                  <div part="footer" class="footer" ?hidden=${!this.hasFooter}>
+                    <slot name="footer" @slotchange=${this.onFooterSlotChange}></slot>
+                  </div>
+                </div>
               </div>
-              <div class="content ${shortScroll}">
-                ${this.scrollable
-                  ? html`<lustrous-scrollable-box
-                      part="body"
-                      class="body ${shortScroll}"
-                      ?data-scroll-inactive=${!this.open}
-                      scrim=${this.bodyScrim}
-                      overflow-y="auto"
-                      overflow-x="hidden"
-                      padding-inline="l"
-                      padding-bottom=${this.hasFooter ? "none" : "l"}
-                      ><slot @slotchange=${this.onSheetDefaultSlotChange}></slot
-                    ></lustrous-scrollable-box>`
-                  : html`<div part="body" class="body body-custom">
-                      <slot @slotchange=${this.onSheetDefaultSlotChange}></slot>
-                    </div>`}
-              </div>
-              <div part="footer" class="footer" ?hidden=${!this.hasFooter}>
-                <slot name="footer" @slotchange=${this.onFooterSlotChange}></slot>
-              </div>
-            </div>
-          </div>
-        </div>
+            </div>`
+          : nothing}
       </dialog>`;
   }
 }

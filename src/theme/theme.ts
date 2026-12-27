@@ -53,6 +53,7 @@ const derivedDecls = `
 --lustrous-button-accent-foreground: var(--lustrous-color-on-accent);
 --lustrous-button-accent-muted-foreground: var(--lustrous-color-on-accent);
 --lustrous-focus-ring-color: var(--lustrous-color-on-surface);
+--lustrous-color-selection-border: var(--lustrous-color-primary);
 `;
 
 const platterLightDecls = [
@@ -237,6 +238,21 @@ const installed = new WeakSet<Document | ShadowRoot>();
 export function installLustrousTheme(root: Document | ShadowRoot | undefined = globalThis.document): void {
   if (!root || installed.has(root)) return;
   installed.add(root);
+  if (
+    typeof Document !== "undefined" &&
+    root instanceof Document &&
+    root.documentElement &&
+    typeof globalThis.getComputedStyle === "function"
+  ) {
+    const cs = globalThis.getComputedStyle(root.documentElement);
+    if (
+      cs.getPropertyValue("--lustrous-color-surface").trim() !== "" &&
+      cs.getPropertyValue("--lustrous-space-m").trim() !== "" &&
+      cs.getPropertyValue("--lustrous-elevation-level1").trim() !== ""
+    ) {
+      return;
+    }
+  }
   const sheet = lustrousTheme.styleSheet;
   if (sheet && "adoptedStyleSheets" in root) {
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
@@ -423,6 +439,15 @@ export const lustrousFocusRing = css`
       outline-color: Highlight;
     }
   }
+`;
+
+/**
+ * Shared 2px inset selection border for active navigation items, pill tabs, list rows,
+ * menu items, and selectable surfaces (WCAG 2.2 SC 1.4.11 >= 3:1 non-text contrast without
+ * layout shift or focus-ring collision). Interpolate inside a CSS rule block.
+ */
+export const lustrousSelectionIndicator = css`
+  box-shadow: inset 0 0 0 2px var(--lustrous-color-selection-border);
 `;
 
 /**

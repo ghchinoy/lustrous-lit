@@ -94,16 +94,21 @@ describe("lustrous-keyboard-shortcuts-modal", () => {
     }
   });
 
-  it("defers rendering shortcut sections and <lustrous-kbd> elements while closed", async () => {
+  it("defers rendering shortcut sections, <lustrous-dialog>, and <lustrous-kbd> elements while closed", async () => {
     const el = await fixture<LustrousKeyboardShortcutsModal>(
-      `<lustrous-keyboard-shortcuts-modal heading="Shortcuts"></lustrous-keyboard-shortcuts-modal>`,
+      `<lustrous-keyboard-shortcuts-modal heading="Shortcuts"><button slot="trigger">Open shortcuts</button></lustrous-keyboard-shortcuts-modal>`,
     );
     el.sections = [{ title: "General", rows: [{ description: "Search", keys: ["⌘", "K"] }] }];
     await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("lustrous-dialog")).toBeNull();
     expect(el.shadowRoot!.querySelectorAll("lustrous-kbd")).toHaveLength(0);
+    const trigger = el.querySelector<HTMLButtonElement>("[slot=trigger]")!;
+    expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
 
-    el.open = true;
+    trigger.click();
     await el.updateComplete;
+    expect(el.open).toBe(true);
+    expect(el.shadowRoot!.querySelector("lustrous-dialog")).not.toBeNull();
     expect(el.shadowRoot!.querySelectorAll("lustrous-kbd")).toHaveLength(1);
   });
 });

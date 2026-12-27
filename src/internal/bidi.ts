@@ -693,6 +693,58 @@ export function findTechnicalLtrRanges(text: string): readonly TextRange[] {
   return findTechnicalLtrRangesWithDepth(text, 0);
 }
 
+/**
+ * Returns the index immediately after the last whitespace character in `text`,
+ * or `0` if `text` contains no whitespace. Because `countProseWords()` and
+ * `stripNonProseTokens()` never match across whitespace, word counts are strictly
+ * additive across this boundary.
+ */
+export function findLastSafeWordBoundary(text: string): number {
+  for (let i = text.length - 1; i >= 0; i -= 1) {
+    const ch = text[i]!;
+    if (ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === "\f" || ch === "\v" || /\s/u.test(ch)) {
+      return i + 1;
+    }
+  }
+  return 0;
+}
+
+/**
+ * Returns the index immediately after the last boundary where both bracket state
+ * (`precomputeBracketMatches`) and prefix boundary state (`isBoundaryBeforePrefix`)
+ * reset completely: after `\n` or `\r`, or after a strong RTL character (plus any
+ * trailing combining marks) followed by a horizontal space (`" "` or `"\t"`).
+ */
+export function findLastSafeIsolationBoundary(text: string): number {
+  for (let i = text.length - 1; i >= 0; i -= 1) {
+    const ch = text[i]!;
+    if (ch === "\n" || ch === "\r") {
+      return i + 1;
+    }
+    if (ch === " " || ch === "\t") {
+      let j = i - 1;
+      while (j >= 0) {
+        let cpStart = j;
+        const code = text.charCodeAt(j);
+        if (code >= 0xdc00 && code <= 0xdfff && j > 0) {
+          const hi = text.charCodeAt(j - 1);
+          if (hi >= 0xd800 && hi <= 0xdbff) cpStart = j - 1;
+        }
+        const cp = readCodePointAt(text, cpStart);
+        if (COMBINING_MARK_RE.test(cp)) {
+          j = cpStart - 1;
+          continue;
+        }
+        if (STRONG_RTL_CHAR_RE.test(cp)) {
+          return i + 1;
+        }
+        break;
+      }
+    }
+  }
+  return 0;
+}
+
 /** Wraps technical LTR tokens in `<bdi dir="ltr">` inside RTL prose, leaving plain words unwrapped. */
 export function renderIsolatedTechnicalTokens(
   text: string,

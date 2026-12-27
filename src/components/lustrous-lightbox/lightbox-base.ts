@@ -541,6 +541,7 @@ export class LustrousLightboxBase extends LustrousModal {
   }
 
   protected override render() {
+    const surfaceMounted = this.isSurfaceMounted || this.mediaMounted;
     const showMedia = this.open || this.exiting || this.mediaMounted;
     const media = showMedia ? this.renderMedia() : nothing;
     const ambient = showMedia ? this.ambientSrc : undefined;
@@ -562,62 +563,64 @@ export class LustrousLightboxBase extends LustrousModal {
         @pointerdown=${this.onPointerDown}
         @click=${this.onClick}
       >
-        ${ambient
-          ? html`<div class="ambient-layer">
-              <img
-                class="ambient"
-                src=${ambient}
-                crossorigin=${ambientCrossOrigin ?? nothing}
-                alt=""
-                aria-hidden="true"
-                referrerpolicy="no-referrer"
-              />
-            </div>`
-          : nothing}
-        <div class="popup" ?inert=${!this.open}>
-          <lustrous-icon-button
-            class="back"
-            size="s"
-            variant="tonal"
-            icon="arrowBack"
-            aria-label=${this.closeLabel || getLustrousLabels().close}
-            @click=${() => this.requestClose("dismiss")}
-          ></lustrous-icon-button>
-          <div part="viewport" class="viewport">
-            <div part="stage" class=${stageCls}>
-              ${showMedia
-                ? html`${this.isLoading
-                    ? html`<div class="loading"><lustrous-skeleton shape="rect" border-radius="m"></lustrous-skeleton></div>`
-                    : nothing}${media === nothing
-                    ? html`<div class="missing" role="img" aria-label="Media unavailable">${renderIcon("hideImage", "xl")}</div>`
-                    : media}`
+        ${surfaceMounted
+          ? html`${ambient
+                ? html`<div class="ambient-layer">
+                    <img
+                      class="ambient"
+                      src=${ambient}
+                      crossorigin=${ambientCrossOrigin ?? nothing}
+                      alt=""
+                      aria-hidden="true"
+                      referrerpolicy="no-referrer"
+                    />
+                  </div>`
                 : nothing}
-            </div>
-            <div part="actions" class="actions"><slot name="actions"></slot></div>
-          </div>
-          ${this.navigation
-            ? html`<lustrous-icon-button
-                  part="previous-button"
-                  class="nav nav-prev"
-                  icon="chevronLeft"
-                  size="m"
-                  variant="tonal"
-                  ?disabled=${!this.navigation.onPrevious}
-                  aria-label=${this.navigation.previousLabel}
-                  @click=${() => this.navigation?.onPrevious?.()}
-                ></lustrous-icon-button>
+              <div class="popup" ?inert=${!this.open}>
                 <lustrous-icon-button
-                  part="next-button"
-                  class="nav nav-next"
-                  icon="chevronRight"
-                  size="m"
+                  class="back"
+                  size="s"
                   variant="tonal"
-                  ?disabled=${!this.navigation.onNext}
-                  aria-label=${this.navigation.nextLabel}
-                  @click=${() => this.navigation?.onNext?.()}
-                ></lustrous-icon-button>`
-            : nothing}
-        </div>
+                  icon="arrowBack"
+                  aria-label=${this.closeLabel || getLustrousLabels().close}
+                  @click=${() => this.requestClose("dismiss")}
+                ></lustrous-icon-button>
+                <div part="viewport" class="viewport">
+                  <div part="stage" class=${stageCls}>
+                    ${showMedia
+                      ? html`${this.isLoading
+                          ? html`<div class="loading"><lustrous-skeleton shape="rect" border-radius="m"></lustrous-skeleton></div>`
+                          : nothing}${media === nothing
+                          ? html`<div class="missing" role="img" aria-label="Media unavailable">${renderIcon("hideImage", "xl")}</div>`
+                          : media}`
+                      : nothing}
+                  </div>
+                  <div part="actions" class="actions"><slot name="actions"></slot></div>
+                </div>
+                ${this.navigation
+                  ? html`<lustrous-icon-button
+                        part="previous-button"
+                        class="nav nav-prev"
+                        icon="chevronLeft"
+                        size="m"
+                        variant="tonal"
+                        ?disabled=${!this.navigation.onPrevious}
+                        aria-label=${this.navigation.previousLabel}
+                        @click=${() => this.navigation?.onPrevious?.()}
+                      ></lustrous-icon-button>
+                      <lustrous-icon-button
+                        part="next-button"
+                        class="nav nav-next"
+                        icon="chevronRight"
+                        size="m"
+                        variant="tonal"
+                        ?disabled=${!this.navigation.onNext}
+                        aria-label=${this.navigation.nextLabel}
+                        @click=${() => this.navigation?.onNext?.()}
+                      ></lustrous-icon-button>`
+                  : nothing}
+              </div>`
+          : nothing}
       </dialog>`;
   }
 }

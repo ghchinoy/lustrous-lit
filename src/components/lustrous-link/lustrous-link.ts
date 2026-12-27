@@ -85,6 +85,7 @@ export class LustrousLink extends LustrousElement {
       :host([underline="none"]) .link {
         text-decoration-line: none;
       }
+      :host([underline="none"]) .link:hover:not(.disabled),
       :host([underline="none"]) .link:focus-visible {
         text-decoration-line: underline;
       }
@@ -115,6 +116,9 @@ export class LustrousLink extends LustrousElement {
           color: LinkText;
           text-decoration-color: LinkText;
         }
+        :host([underline="none"]) .link:not(.disabled) {
+          text-decoration-line: underline;
+        }
         :host([disabled]) .link,
         .link.disabled {
           color: GrayText;
@@ -132,7 +136,11 @@ export class LustrousLink extends LustrousElement {
   @property({ reflect: true }) download?: string;
   /** Color treatment. @default "primary" */
   @property({ reflect: true }) variant: LustrousLinkVariant = "primary";
-  /** Text underline behavior. @default "always" */
+  /**
+   * Text underline behavior. Use `"always"` (default) or `"hover"` for inline links in prose;
+   * reserve `"none"` strictly for standalone navigation lists (WCAG 2.2 SC 1.4.1 / G182).
+   * @default "always"
+   */
   @property({ reflect: true }) underline: LustrousLinkUnderline = "always";
   /** Disables navigation and click activation. @default false */
   @property({ type: Boolean, reflect: true }) disabled = false;

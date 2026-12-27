@@ -239,6 +239,23 @@ const FREE_VALUES = [
   ["inset", "inset", "x"],
 ] as const;
 
+interface FreeValueEntry {
+  readonly cssVar: string;
+  readonly axis: "x" | "y";
+  readonly resolve: (value: string | number | undefined, axis: "x" | "y") => string | undefined;
+}
+
+const FREE_VALUE_MAP = new Map<PropertyKey, FreeValueEntry>(
+  FREE_VALUES.map(([attr, , axis]) => [
+    attr.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()),
+    {
+      cssVar: `--_lustrous-${attr}`,
+      axis,
+      resolve: POSITION_ATTRS.has(attr) ? resolvePosition : resolveDimension,
+    },
+  ]),
+);
+
 const DISPLAY = ["block", "flex", "inline-block", "inline-flex", "none", "grid", "inline-grid", "inline"] as const;
 const MOBILE_WIDTH: Record<LustrousMobileWidth, string> = {
   full: "100%",
@@ -504,16 +521,12 @@ export class LustrousBox extends LustrousElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
-    for (const [attr, , axis] of FREE_VALUES) {
-      const prop = attr.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()) as keyof this;
-      if (changed.has(prop)) {
-        const value = this[prop] as string | number | undefined;
-        setHostVar(
-          this,
-          `--_lustrous-${attr}`,
-          POSITION_ATTRS.has(attr) ? resolvePosition(value, axis) : resolveDimension(value, axis),
-        );
-      }
+    if (!this.style || changed.size === 0) return;
+    for (const prop of changed.keys()) {
+      const entry = FREE_VALUE_MAP.get(prop);
+      if (!entry) continue;
+      const value = (this as unknown as Record<PropertyKey, string | number | undefined>)[prop];
+      setHostVar(this, entry.cssVar, entry.resolve(value, entry.axis));
     }
   }
 

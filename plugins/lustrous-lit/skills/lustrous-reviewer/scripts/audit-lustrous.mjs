@@ -280,6 +280,41 @@ function scanFile(fullPath) {
     }
   }
 
+  // Multi-line check A11Y-04: <lustrous-link ... underline="none"> inside prose containers or outside <nav>
+  for (const m of cleanContent.matchAll(/(?<!["'])<lustrous-link\b([\s\S]*?)>/g)) {
+    const attrs = m[1];
+    if (!/\bunderline\s*=\s*["']none["']/.test(attrs)) continue;
+    const before = cleanContent.slice(0, m.index);
+    const isInside = (tag) => {
+      const openRe = new RegExp(`<${tag}\\b[^>]*>`, "gi");
+      const closeRe = new RegExp(`</${tag}\\s*>`, "gi");
+      let depth = 0;
+      const tokens = [];
+      for (const o of before.matchAll(openRe)) {
+        if (!o[0].endsWith("/>")) tokens.push({ idx: o.index, delta: 1 });
+      }
+      for (const c of before.matchAll(closeRe)) tokens.push({ idx: c.index, delta: -1 });
+      tokens.sort((a, b) => a.idx - b.idx);
+      for (const t of tokens) depth = Math.max(0, depth + t.delta);
+      return depth > 0;
+    };
+    const inProse = isInside("p") || isInside("lustrous-text") || isInside("lustrous-prose-text");
+    const inNav =
+      isInside("nav") ||
+      /<[a-zA-Z0-9-]+\b[^>]*\brole\s*=\s*["']navigation["'][^>]*>(?:(?!<\/[a-zA-Z0-9-]+\s*>).)*$/s.test(before);
+    if (inProse || !inNav) {
+      findings.push({
+        severity: "WARN",
+        rule: "A11Y-04",
+        file: rel,
+        line: lineAt(cleanContent, m.index),
+        message: inProse
+          ? '<lustrous-link underline="none"> used inside body prose; inline links must retain underlines (use underline="always" or "hover", WCAG 2.2 SC 1.4.1 / F73).'
+          : '<lustrous-link underline="none"> used outside a <nav> landmark; reserve underline="none" for standalone navigation lists (WCAG 2.2 SC 1.4.1 / G182).',
+      });
+    }
+  }
+
   // TOK-03: raw hex colors inside Lit css`...` blocks (excluding `--lustrous-*:` theme override declarations)
   if (!isTokensSource && (ext === ".ts" || ext === ".js")) {
     for (const block of cleanContent.matchAll(/\bcss`([\s\S]*?)`/g)) {

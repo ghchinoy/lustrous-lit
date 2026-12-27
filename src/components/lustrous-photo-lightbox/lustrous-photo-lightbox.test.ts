@@ -273,9 +273,9 @@ describe("lustrous-photo-lightbox", () => {
     await Promise.all(items.map((el) => el.updateComplete));
 
     for (const el of items) {
-      expect(stage(el).querySelector("img")).toBeNull();
-      expect(stage(el).querySelector(".loading")).toBeNull();
-      expect(stage(el).querySelector(".missing")).toBeNull();
+      expect(stage(el)).toBeNull();
+      expect(el.shadowRoot!.querySelector(".popup")).toBeNull();
+      expect(el.shadowRoot!.querySelector("lustrous-icon-button")).toBeNull();
       expect(el.shadowRoot!.querySelector(".ambient-layer")).toBeNull();
       expect(el.shadowRoot!.querySelector(".ambient")).toBeNull();
     }
@@ -284,7 +284,7 @@ describe("lustrous-photo-lightbox", () => {
     items[0].src = `/media/${runId}-updated.png`;
     items[0].ambientSrcProp = `/media/${runId}-ambient-updated.png`;
     await items[0].updateComplete;
-    expect(stage(items[0]).querySelector("img")).toBeNull();
+    expect(stage(items[0])).toBeNull();
     expect(items[0].shadowRoot!.querySelector(".ambient")).toBeNull();
 
     // Give the browser a tick to ensure no deferred resource requests were queued.
@@ -297,7 +297,7 @@ describe("lustrous-photo-lightbox", () => {
 
   it("keeps media mounted during exit transition, unmounts after close completes, and reloads cleanly on reopen", async () => {
     const { el } = await make(`src="${SVG}" heading="Reopen test"`);
-    expect(stage(el).querySelector("img")).toBeNull();
+    expect(stage(el)).toBeNull();
     expect(el.shadowRoot!.querySelector(".ambient")).toBeNull();
 
     const firstLoad = new Promise((r) => el.addEventListener("load", r, { once: true }));
@@ -327,9 +327,8 @@ describe("lustrous-photo-lightbox", () => {
     await closeDone;
     await el.updateComplete;
     expect(dlg(el).open).toBe(false);
-    expect(stage(el).querySelector("img")).toBeNull();
-    expect(stage(el).querySelector(".loading")).toBeNull();
-    expect(stage(el).querySelector(".missing")).toBeNull();
+    expect(stage(el)).toBeNull();
+    expect(el.shadowRoot!.querySelector(".popup")).toBeNull();
     expect(el.shadowRoot!.querySelector(".ambient-layer")).toBeNull();
 
     // Reopening must re-run the load and ambient lifecycle cleanly.
@@ -355,7 +354,7 @@ describe("lustrous-photo-lightbox", () => {
     const el = wrap.querySelector<LustrousPhotoLightbox>("lustrous-photo-lightbox")!;
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector(".ambient")).toBeNull();
-    expect(stage(el).querySelector("slot")).toBeNull();
+    expect(stage(el)).toBeNull();
 
     el.open = true;
     await el.updateComplete;

@@ -5,6 +5,8 @@ import {
   type EstimatedDirection,
   estimateDirectionFromWordCounts,
   estimateProseDirection,
+  findLastSafeIsolationBoundary,
+  findLastSafeWordBoundary,
   findTechnicalLtrRanges,
   getDocumentDirection,
   hasStrongLtrText,
@@ -239,7 +241,8 @@ export class LustrousProseDirectionScope extends LustrousElement {
     return true;
   }
 
-  private applyDelta(deltaRtl: number, deltaLtr: number): void {
+  /** @internal Applies a single in-place word-count delta and syncs direction once. */
+  applyDelta(deltaRtl: number, deltaLtr: number): void {
     if (deltaRtl === 0 && deltaLtr === 0) return;
     const prevRtl = this.rtlTotal;
     const prevLtr = this.ltrTotal;
@@ -422,25 +425,113 @@ export class LustrousProseText extends LustrousText {
   private selfStampedDir = false;
   hasConnected = false;
   private parentScope: LustrousProseDirectionScope | null = null;
-  private unregisterSample?: () => void;
+  private registeredScope: LustrousProseDirectionScope | null = null;
   private unsubscribeScope?: () => void;
   private lastRegisteredRtl = 0;
   private lastRegisteredLtr = 0;
   private cachedWordCountsText?: string;
   private cachedWordCounts?: ProseWordCounts;
+  private wordCountCommittedEnd = 0;
+  private wordCountCommittedRtl = 0;
+  private wordCountCommittedLtr = 0;
   private cachedIsolatedText?: string;
   private cachedIsolatedDir?: TextDirection;
   private cachedIsolatedTokens?: ReturnType<typeof renderIsolatedTechnicalTokens>;
+  private isolatedCommittedEnd = 0;
+  private isolatedCommittedParts: Array<string | import("lit").TemplateResult> | null = null;
+  private lightDomReadScheduled = false;
   private observer?: MutationObserver;
+
+  private appendIsolatedParts(
+    prefix: Array<string | import("lit").TemplateResult> | null,
+    prefixText: string,
+    addition: ReturnType<typeof renderIsolatedTechnicalTokens>,
+  ): Array<string | import("lit").TemplateResult> | null {
+    if (typeof addition === "string") {
+      if (!addition) return prefix;
+      if (!prefix) return null;
+      const out = prefix.slice();
+      if (out.length > 0 && typeof out[out.length - 1] === "string") {
+        out[out.length - 1] = `${out[out.length - 1] as string}${addition}`;
+      } else {
+        out.push(addition);
+      }
+      return out;
+    }
+    if (!Array.isArray(addition)) return prefix;
+    const out: Array<string | import("lit").TemplateResult> = prefix
+      ? prefix.slice()
+      : prefixText
+        ? [prefixText]
+        : [];
+    for (const part of addition) {
+      if (typeof part === "string" && out.length > 0 && typeof out[out.length - 1] === "string") {
+        out[out.length - 1] = `${out[out.length - 1] as string}${part}`;
+      } else {
+        out.push(part);
+      }
+    }
+    return out;
+  }
 
   private getIsolatedTokens(text: string, dir: TextDirection): ReturnType<typeof renderIsolatedTechnicalTokens> {
     if (this.cachedIsolatedText === text && this.cachedIsolatedDir === dir) {
       return this.cachedIsolatedTokens!;
     }
+    if (dir !== "rtl" || !text) {
+      const result = renderIsolatedTechnicalTokens(text, dir);
+      this.cachedIsolatedText = text;
+      this.cachedIsolatedDir = dir;
+      this.cachedIsolatedTokens = result;
+      this.isolatedCommittedEnd = 0;
+      this.isolatedCommittedParts = null;
+      return result;
+    }
+
+    const canAppend =
+      this.cachedIsolatedDir === "rtl" &&
+      this.cachedIsolatedText !== undefined &&
+      text.length >= this.isolatedCommittedEnd &&
+      text.startsWith(this.cachedIsolatedText);
+
+    if (canAppend) {
+      const uncommitted = text.slice(this.isolatedCommittedEnd);
+      const relBoundary = findLastSafeIsolationBoundary(uncommitted);
+      if (relBoundary > 0) {
+        const newlyCommitted = uncommitted.slice(0, relBoundary);
+        const committedResult = renderIsolatedTechnicalTokens(newlyCommitted, "rtl");
+        this.isolatedCommittedParts = this.appendIsolatedParts(
+          this.isolatedCommittedParts,
+          text.slice(0, this.isolatedCommittedEnd),
+          committedResult,
+        );
+        this.isolatedCommittedEnd += relBoundary;
+      }
+      const tail = text.slice(this.isolatedCommittedEnd);
+      const tailResult = tail ? renderIsolatedTechnicalTokens(tail, "rtl") : "";
+      const combined = this.appendIsolatedParts(
+        this.isolatedCommittedParts,
+        text.slice(0, this.isolatedCommittedEnd),
+        tailResult,
+      );
+      const result: ReturnType<typeof renderIsolatedTechnicalTokens> = combined ?? text;
+      this.cachedIsolatedText = text;
+      this.cachedIsolatedDir = dir;
+      this.cachedIsolatedTokens = result;
+      return result;
+    }
+
     const result = renderIsolatedTechnicalTokens(text, dir);
     this.cachedIsolatedText = text;
     this.cachedIsolatedDir = dir;
     this.cachedIsolatedTokens = result;
+    if (findLastSafeIsolationBoundary(text) === text.length) {
+      this.isolatedCommittedEnd = text.length;
+      this.isolatedCommittedParts = Array.isArray(result) ? result : null;
+    } else {
+      this.isolatedCommittedEnd = 0;
+      this.isolatedCommittedParts = null;
+    }
     return result;
   }
 
@@ -466,7 +557,7 @@ export class LustrousProseText extends LustrousText {
     this.readLightDom();
     if (typeof MutationObserver !== "undefined") {
       this.observer = new MutationObserver(() => {
-        this.readLightDom();
+        this.scheduleLightDomRead();
       });
       this.observer.observe(this, {
         childList: true,
@@ -479,16 +570,33 @@ export class LustrousProseText extends LustrousText {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.hasConnected = false;
+    this.lightDomReadScheduled = false;
     this.observer?.disconnect();
     this.observer = undefined;
-    this.unregisterSample?.();
-    this.unregisterSample = undefined;
-    this.lastRegisteredRtl = 0;
-    this.lastRegisteredLtr = 0;
+    this.clearRegisteredScope();
     this.unsubscribeScope?.();
     this.unsubscribeScope = undefined;
     this.parentScope = null;
     currentParentScope.delete(this);
+  }
+
+  private clearRegisteredScope(): void {
+    if (this.registeredScope && (this.lastRegisteredRtl !== 0 || this.lastRegisteredLtr !== 0)) {
+      this.registeredScope.applyDelta(-this.lastRegisteredRtl, -this.lastRegisteredLtr);
+    }
+    this.registeredScope = null;
+    this.lastRegisteredRtl = 0;
+    this.lastRegisteredLtr = 0;
+  }
+
+  private scheduleLightDomRead(): void {
+    if (this.lightDomReadScheduled) return;
+    this.lightDomReadScheduled = true;
+    queueMicrotask(() => {
+      this.lightDomReadScheduled = false;
+      if (!this.isConnected) return;
+      this.readLightDom();
+    });
   }
 
   /** Called by ancestor scopes or overlay slots when flat-tree ancestry changes. */
@@ -503,10 +611,7 @@ export class LustrousProseText extends LustrousText {
   private connectScope(): boolean {
     const nextScope = findParentScope(this);
     if (nextScope === this.parentScope) return false;
-    this.unregisterSample?.();
-    this.unregisterSample = undefined;
-    this.lastRegisteredRtl = 0;
-    this.lastRegisteredLtr = 0;
+    this.clearRegisteredScope();
     this.unsubscribeScope?.();
     this.unsubscribeScope = undefined;
     this.parentScope = nextScope;
@@ -521,23 +626,58 @@ export class LustrousProseText extends LustrousText {
   }
 
   private getCachedWordCounts(): ProseWordCounts {
-    if (this.cachedWordCounts !== undefined && this.cachedWordCountsText === this.slottedText) {
+    const text = this.slottedText;
+    if (this.cachedWordCounts !== undefined && this.cachedWordCountsText === text) {
       return this.cachedWordCounts;
     }
-    const counts = countProseWords(this.slottedText);
-    this.cachedWordCountsText = this.slottedText;
+
+    if (
+      this.cachedWordCountsText !== undefined &&
+      text.length >= this.wordCountCommittedEnd &&
+      text.startsWith(this.cachedWordCountsText)
+    ) {
+      const uncommitted = text.slice(this.wordCountCommittedEnd);
+      const relBoundary = findLastSafeWordBoundary(uncommitted);
+      if (relBoundary > 0) {
+        const committed = countProseWords(uncommitted.slice(0, relBoundary));
+        this.wordCountCommittedRtl += committed.rtlWords;
+        this.wordCountCommittedLtr += committed.ltrWords;
+        this.wordCountCommittedEnd += relBoundary;
+      }
+      const tail = text.slice(this.wordCountCommittedEnd);
+      const tailCounts = tail ? countProseWords(tail) : { rtlWords: 0, ltrWords: 0 };
+      const total: ProseWordCounts = {
+        rtlWords: this.wordCountCommittedRtl + tailCounts.rtlWords,
+        ltrWords: this.wordCountCommittedLtr + tailCounts.ltrWords,
+      };
+      this.cachedWordCountsText = text;
+      this.cachedWordCounts = total;
+      return total;
+    }
+
+    const counts = countProseWords(text);
+    this.cachedWordCountsText = text;
     this.cachedWordCounts = counts;
+    if (findLastSafeWordBoundary(text) === text.length) {
+      this.wordCountCommittedEnd = text.length;
+      this.wordCountCommittedRtl = counts.rtlWords;
+      this.wordCountCommittedLtr = counts.ltrWords;
+    } else {
+      this.wordCountCommittedEnd = 0;
+      this.wordCountCommittedRtl = 0;
+      this.wordCountCommittedLtr = 0;
+    }
     return counts;
   }
 
   private readLightDom(): void {
     if (typeof this.childNodes === "undefined") return;
     const text = this.textContent ?? "";
-    const hasElements = [...this.childNodes].some((n) => n.nodeType === 1);
+    const hasElements = this.firstElementChild !== null;
     const textChanged = text !== this.slottedText;
     this.slottedText = text;
     this.hasElementChildren = hasElements;
-    if (textChanged || !this.unregisterSample) {
+    if (textChanged || this.registeredScope !== this.parentScope) {
       this.updateScopeRegistration(false);
     }
     this.syncHostAttributes();
@@ -545,20 +685,23 @@ export class LustrousProseText extends LustrousText {
 
   private updateScopeRegistration(force: boolean): void {
     const { rtlWords, ltrWords } = this.getCachedWordCounts();
-    if (
-      !force &&
-      rtlWords === this.lastRegisteredRtl &&
-      ltrWords === this.lastRegisteredLtr &&
-      (this.unregisterSample !== undefined || (rtlWords === 0 && ltrWords === 0))
-    ) {
+    if (this.registeredScope !== this.parentScope) {
+      this.clearRegisteredScope();
+      this.registeredScope = this.parentScope;
+      this.lastRegisteredRtl = rtlWords;
+      this.lastRegisteredLtr = ltrWords;
+      if (this.parentScope && (rtlWords > 0 || ltrWords > 0)) {
+        this.parentScope.applyDelta(rtlWords, ltrWords);
+      }
       return;
     }
-    this.unregisterSample?.();
-    this.unregisterSample = undefined;
+    const deltaRtl = rtlWords - this.lastRegisteredRtl;
+    const deltaLtr = ltrWords - this.lastRegisteredLtr;
+    if (!force && deltaRtl === 0 && deltaLtr === 0) return;
     this.lastRegisteredRtl = rtlWords;
     this.lastRegisteredLtr = ltrWords;
-    if (this.parentScope && (rtlWords > 0 || ltrWords > 0)) {
-      this.unregisterSample = this.parentScope.registerSample(rtlWords, ltrWords);
+    if (this.parentScope && (deltaRtl !== 0 || deltaLtr !== 0)) {
+      this.parentScope.applyDelta(deltaRtl, deltaLtr);
     }
   }
 
@@ -639,7 +782,7 @@ export class LustrousProseText extends LustrousText {
   }
 
   private onSlotChange = () => {
-    this.readLightDom();
+    this.scheduleLightDomRead();
   };
 
   protected override render() {

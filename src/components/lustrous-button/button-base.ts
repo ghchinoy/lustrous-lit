@@ -110,7 +110,7 @@ export const lustrousButtonStyles = [
     .btn.selected {
       background-color: var(--lustrous-color-accent-container);
       color: var(--lustrous-color-on-accent-container);
-      box-shadow: inset 0 0 0 2px var(--lustrous-color-primary);
+      box-shadow: inset 0 0 0 2px var(--lustrous-color-selection-border);
     }
 
     .btn.muted:not(.disabled):not(.aria-disabled) {

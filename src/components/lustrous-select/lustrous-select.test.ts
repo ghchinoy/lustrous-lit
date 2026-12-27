@@ -376,4 +376,38 @@ describe("lustrous-select", () => {
     expect(onInput).toHaveBeenCalledTimes(1);
     expect(new FormData(form).getAll("country")).toEqual(["CA"]);
   });
+
+  it("updates active option highlight imperatively on keyboard and pointerenter without invoking render()", async () => {
+    const el = await fixture<LustrousSelect>(`<lustrous-select label="Cluster"></lustrous-select>`);
+    el.options = SAMPLE_OPTIONS;
+    await el.updateComplete;
+
+    const btn = combobox(el);
+    btn.click();
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    expect(btn.getAttribute("aria-activedescendant")).toBe(options(el)[0]!.id);
+
+    const renderSpy = vi.spyOn(el as unknown as { render: () => unknown }, "render");
+    try {
+      await userEvent.keyboard("{ArrowDown}");
+      expect(btn.getAttribute("aria-activedescendant")).toBe(options(el)[1]!.id);
+      expect(options(el)[1]!.classList.contains("active")).toBe(true);
+      expect(options(el)[0]!.classList.contains("active")).toBe(false);
+
+      await userEvent.keyboard("{End}");
+      expect(btn.getAttribute("aria-activedescendant")).toBe(options(el)[3]!.id);
+
+      await userEvent.keyboard("{Home}");
+      expect(btn.getAttribute("aria-activedescendant")).toBe(options(el)[0]!.id);
+
+      options(el)[1]!.dispatchEvent(new PointerEvent("pointerenter", { bubbles: false }));
+      expect(btn.getAttribute("aria-activedescendant")).toBe(options(el)[1]!.id);
+
+      await el.updateComplete;
+      expect(renderSpy).not.toHaveBeenCalled();
+    } finally {
+      renderSpy.mockRestore();
+    }
+  });
 });

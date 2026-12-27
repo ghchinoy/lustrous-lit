@@ -221,4 +221,34 @@ describe("lustrous-box", () => {
     expect(css(codeInset, "outline-style")).toBe("solid");
     expect(css(codeInset, "outline-color")).toBe(codeTextColor);
   });
+
+  it("updates and clears all 13 free dimension/position custom properties via FREE_VALUE_MAP without touching unrelated vars", async () => {
+    const el = await fixture<LustrousBox>(`<lustrous-box width="120" top="s"></lustrous-box>`);
+    await el.updateComplete;
+    expect(el.style.getPropertyValue("--_lustrous-width")).toBe("120px");
+    expect(el.style.getPropertyValue("--_lustrous-top")).toBe("var(--lustrous-space-s)");
+
+    // Unrelated property change preserves existing custom properties
+    el.padding = "l";
+    await el.updateComplete;
+    expect(el.style.getPropertyValue("--_lustrous-width")).toBe("120px");
+    expect(el.style.getPropertyValue("--_lustrous-top")).toBe("var(--lustrous-space-s)");
+
+    // Setting and clearing every free-value property works identically
+    el.minWidth = 80;
+    el.maxHeight = "50%";
+    el.start = "m";
+    el.inset = "none";
+    await el.updateComplete;
+    expect(el.style.getPropertyValue("--_lustrous-min-width")).toBe("80px");
+    expect(el.style.getPropertyValue("--_lustrous-max-height")).toBe("50%");
+    expect(el.style.getPropertyValue("--_lustrous-start")).toBe("var(--lustrous-space-m)");
+    expect(el.style.getPropertyValue("--_lustrous-inset")).toBe("0");
+
+    el.width = undefined;
+    el.top = undefined;
+    await el.updateComplete;
+    expect(el.style.getPropertyValue("--_lustrous-width")).toBe("");
+    expect(el.style.getPropertyValue("--_lustrous-top")).toBe("");
+  });
 });

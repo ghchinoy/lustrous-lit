@@ -3591,6 +3591,33 @@
             },
             {
               "kind": "field",
+              "name": "surfaceMounted",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "isSurfaceMounted",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Reactive lifecycle flag for subclasses (`LustrousBottomSheet`, `LustrousLightboxBase`)\nthat defer heavy shadow subtrees while closed. Stays `true` while `open`, during exit\ntransitions, or when `keepMounted` is `true`, and resets after closing completes.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "managesShortcutScope",
               "type": {
                 "text": "boolean"
@@ -3610,6 +3637,17 @@
               "privacy": "protected",
               "readonly": true,
               "default": "new LustrousShortcutScopeController(this, { active: false, ignoreScopeRegistrations: !(this.constructor as typeof LustrousModal).managesShortcutScope, })",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "triggerController",
+              "privacy": "protected",
+              "readonly": true,
+              "default": "new ModalTriggerController(this, () => { this.open = true; })",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -3647,18 +3685,6 @@
               },
               "privacy": "private",
               "default": "false",
-              "inheritedFrom": {
-                "name": "LustrousModal",
-                "module": "src/components/lustrous-modal/lustrous-modal.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "trigger",
-              "type": {
-                "text": "HTMLElement | undefined"
-              },
-              "privacy": "private",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -4113,15 +4139,6 @@
               "kind": "field",
               "name": "onDefaultSlotChange",
               "privacy": "protected",
-              "inheritedFrom": {
-                "name": "LustrousModal",
-                "module": "src/components/lustrous-modal/lustrous-modal.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "onTriggerClick",
-              "privacy": "private",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -5353,7 +5370,7 @@
           "type": {
             "text": "array"
           },
-          "default": "[ lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousSrOnly, css` :host { display: inline-flex; vertical-align: middle; } .btn { all: unset; box-sizing: border-box; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: var(--lustrous-space-s); width: 100%; min-width: 0; border-radius: var(--lustrous-radius-m); cursor: pointer; user-select: none; white-space: nowrap; text-decoration: none; transition: border-radius 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease; ${lustrousType(\"body-medium-emphasized\")} } .btn ::slotted(*) { min-width: 0; } .shape-pill { border-radius: var(--lustrous-radius-full); } .variant-primary { --lustrous-text-muted: color-mix(in srgb, var(--lustrous-color-on-primary) 80%, transparent); background-color: var(--lustrous-color-primary); color: var(--lustrous-color-on-primary); } .variant-accent { --lustrous-text-muted: var(--lustrous-button-accent-muted-foreground); background-color: var(--lustrous-button-accent-background); color: var(--lustrous-button-accent-foreground); } .variant-tonal { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: var(--lustrous-surface-control); color: var(--lustrous-color-on-surface); } .variant-outline { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: transparent; border: 1px solid var(--lustrous-color-outline); color: var(--lustrous-color-on-surface); } .variant-bright { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: var(--lustrous-color-surface-bright); color: var(--lustrous-color-on-surface); box-shadow: var(--lustrous-elevation-level1); } .variant-on-surface { background-color: transparent; color: inherit; } .variant-on-surface-variant { background-color: transparent; color: var(--lustrous-color-on-surface-variant); } .variant-translucent { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: color-mix(in srgb, var(--lustrous-color-surface) 65%, transparent); color: var(--lustrous-color-on-surface); backdrop-filter: blur(32px); } .btn.selected { background-color: var(--lustrous-color-accent-container); color: var(--lustrous-color-on-accent-container); box-shadow: inset 0 0 0 2px var(--lustrous-color-primary); } .btn.muted:not(.disabled):not(.aria-disabled) { color: var(--lustrous-text-muted); } .btn:is(.disabled, .aria-disabled) { --lustrous-text-muted: var(--lustrous-color-state-disabled-label); cursor: default; color: var(--lustrous-color-state-disabled-label); box-shadow: none; } .btn.disabled { pointer-events: none; } .btn.aria-disabled:not(:disabled):focus-visible::after { background-color: var(--lustrous-color-state-focus); opacity: 1; } .btn:is(.disabled, .aria-disabled):is(.variant-primary, .variant-accent, .variant-tonal, .variant-bright, .selected) { background-color: var(--lustrous-color-state-disabled); } .btn:is(.disabled, .aria-disabled).variant-outline { border-color: var(--lustrous-color-state-disabled); } @media (forced-colors: active) { .btn::before { content: \"\"; position: absolute; inset: 0; border: 1px solid currentColor; border-radius: inherit; pointer-events: none; } .btn.selected { background-color: Highlight; color: HighlightText; forced-color-adjust: none; } .btn.selected::before { border-color: Highlight; } .btn:is(.disabled, .aria-disabled), .btn:is(.disabled, .aria-disabled).selected { background-color: Canvas; color: GrayText; } .btn:is(.disabled, .aria-disabled)::before { border-color: GrayText; } } `, lustrousChevronStyles, ]",
+          "default": "[ lustrousBase, lustrousFocusRing, lustrousStateLayer, lustrousSrOnly, css` :host { display: inline-flex; vertical-align: middle; } .btn { all: unset; box-sizing: border-box; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: var(--lustrous-space-s); width: 100%; min-width: 0; border-radius: var(--lustrous-radius-m); cursor: pointer; user-select: none; white-space: nowrap; text-decoration: none; transition: border-radius 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease; ${lustrousType(\"body-medium-emphasized\")} } .btn ::slotted(*) { min-width: 0; } .shape-pill { border-radius: var(--lustrous-radius-full); } .variant-primary { --lustrous-text-muted: color-mix(in srgb, var(--lustrous-color-on-primary) 80%, transparent); background-color: var(--lustrous-color-primary); color: var(--lustrous-color-on-primary); } .variant-accent { --lustrous-text-muted: var(--lustrous-button-accent-muted-foreground); background-color: var(--lustrous-button-accent-background); color: var(--lustrous-button-accent-foreground); } .variant-tonal { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: var(--lustrous-surface-control); color: var(--lustrous-color-on-surface); } .variant-outline { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: transparent; border: 1px solid var(--lustrous-color-outline); color: var(--lustrous-color-on-surface); } .variant-bright { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: var(--lustrous-color-surface-bright); color: var(--lustrous-color-on-surface); box-shadow: var(--lustrous-elevation-level1); } .variant-on-surface { background-color: transparent; color: inherit; } .variant-on-surface-variant { background-color: transparent; color: var(--lustrous-color-on-surface-variant); } .variant-translucent { --lustrous-text-muted: var(--lustrous-color-on-surface-variant); background-color: color-mix(in srgb, var(--lustrous-color-surface) 65%, transparent); color: var(--lustrous-color-on-surface); backdrop-filter: blur(32px); } .btn.selected { background-color: var(--lustrous-color-accent-container); color: var(--lustrous-color-on-accent-container); box-shadow: inset 0 0 0 2px var(--lustrous-color-selection-border); } .btn.muted:not(.disabled):not(.aria-disabled) { color: var(--lustrous-text-muted); } .btn:is(.disabled, .aria-disabled) { --lustrous-text-muted: var(--lustrous-color-state-disabled-label); cursor: default; color: var(--lustrous-color-state-disabled-label); box-shadow: none; } .btn.disabled { pointer-events: none; } .btn.aria-disabled:not(:disabled):focus-visible::after { background-color: var(--lustrous-color-state-focus); opacity: 1; } .btn:is(.disabled, .aria-disabled):is(.variant-primary, .variant-accent, .variant-tonal, .variant-bright, .selected) { background-color: var(--lustrous-color-state-disabled); } .btn:is(.disabled, .aria-disabled).variant-outline { border-color: var(--lustrous-color-state-disabled); } @media (forced-colors: active) { .btn::before { content: \"\"; position: absolute; inset: 0; border: 1px solid currentColor; border-radius: inherit; pointer-events: none; } .btn.selected { background-color: Highlight; color: HighlightText; forced-color-adjust: none; } .btn.selected::before { border-color: Highlight; } .btn:is(.disabled, .aria-disabled), .btn:is(.disabled, .aria-disabled).selected { background-color: Canvas; color: GrayText; } .btn:is(.disabled, .aria-disabled)::before { border-color: GrayText; } } `, lustrousChevronStyles, ]",
           "description": "Shared styles for button-like elements (`lustrous-button`, `lustrous-icon-button`, togglable buttons)."
         },
         {
@@ -8705,9 +8722,25 @@
             },
             {
               "kind": "field",
+              "name": "triggerController",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new ModalTriggerController(this, () => { this.open = true; })"
+            },
+            {
+              "kind": "field",
               "name": "arrivedWithShadowRoot",
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "keepingMounted",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
             },
             {
               "kind": "field",
@@ -18681,6 +18714,13 @@
               "default": "false"
             },
             {
+              "kind": "field",
+              "name": "triggerController",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new ModalTriggerController(this, () => { this.open = true; })"
+            },
+            {
               "kind": "method",
               "name": "show",
               "return": {
@@ -19342,6 +19382,33 @@
             },
             {
               "kind": "field",
+              "name": "surfaceMounted",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "isSurfaceMounted",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Reactive lifecycle flag for subclasses (`LustrousBottomSheet`, `LustrousLightboxBase`)\nthat defer heavy shadow subtrees while closed. Stays `true` while `open`, during exit\ntransitions, or when `keepMounted` is `true`, and resets after closing completes.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "managesShortcutScope",
               "type": {
                 "text": "boolean"
@@ -19361,6 +19428,17 @@
               "privacy": "protected",
               "readonly": true,
               "default": "new LustrousShortcutScopeController(this, { active: false, ignoreScopeRegistrations: !(this.constructor as typeof LustrousModal).managesShortcutScope, })",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "triggerController",
+              "privacy": "protected",
+              "readonly": true,
+              "default": "new ModalTriggerController(this, () => { this.open = true; })",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -19398,18 +19476,6 @@
               },
               "privacy": "private",
               "default": "false",
-              "inheritedFrom": {
-                "name": "LustrousModal",
-                "module": "src/components/lustrous-modal/lustrous-modal.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "trigger",
-              "type": {
-                "text": "HTMLElement | undefined"
-              },
-              "privacy": "private",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -19864,15 +19930,6 @@
               "kind": "field",
               "name": "onDefaultSlotChange",
               "privacy": "protected",
-              "inheritedFrom": {
-                "name": "LustrousModal",
-                "module": "src/components/lustrous-modal/lustrous-modal.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "onTriggerClick",
-              "privacy": "private",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -20442,7 +20499,7 @@
                 "text": "LustrousLinkUnderline"
               },
               "default": "\"always\"",
-              "description": "Text underline behavior.",
+              "description": "Text underline behavior. Use `\"always\"` (default) or `\"hover\"` for inline links in prose;\nreserve `\"none\"` strictly for standalone navigation lists (WCAG 2.2 SC 1.4.1 / G182).",
               "attribute": "underline",
               "reflects": true
             },
@@ -20540,7 +20597,7 @@
                 "text": "LustrousLinkUnderline"
               },
               "default": "\"always\"",
-              "description": "Text underline behavior.",
+              "description": "Text underline behavior. Use `\"always\"` (default) or `\"hover\"` for inline links in prose;\nreserve `\"none\"` strictly for standalone navigation lists (WCAG 2.2 SC 1.4.1 / G182).",
               "fieldName": "underline"
             },
             {
@@ -25199,6 +25256,25 @@
             },
             {
               "kind": "field",
+              "name": "surfaceMounted",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "isSurfaceMounted",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Reactive lifecycle flag for subclasses (`LustrousBottomSheet`, `LustrousLightboxBase`)\nthat defer heavy shadow subtrees while closed. Stays `true` while `open`, during exit\ntransitions, or when `keepMounted` is `true`, and resets after closing completes.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
               "name": "managesShortcutScope",
               "type": {
                 "text": "boolean"
@@ -25214,6 +25290,13 @@
               "privacy": "protected",
               "readonly": true,
               "default": "new LustrousShortcutScopeController(this, { active: false, ignoreScopeRegistrations: !(this.constructor as typeof LustrousModal).managesShortcutScope, })"
+            },
+            {
+              "kind": "field",
+              "name": "triggerController",
+              "privacy": "protected",
+              "readonly": true,
+              "default": "new ModalTriggerController(this, () => { this.open = true; })"
             },
             {
               "kind": "field",
@@ -25239,14 +25322,6 @@
               },
               "privacy": "private",
               "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "trigger",
-              "type": {
-                "text": "HTMLElement | undefined"
-              },
-              "privacy": "private"
             },
             {
               "kind": "field",
@@ -25614,11 +25689,6 @@
               "kind": "field",
               "name": "onDefaultSlotChange",
               "privacy": "protected"
-            },
-            {
-              "kind": "field",
-              "name": "onTriggerClick",
-              "privacy": "private"
             }
           ],
           "events": [
@@ -26490,6 +26560,33 @@
             },
             {
               "kind": "field",
+              "name": "surfaceMounted",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "isSurfaceMounted",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Reactive lifecycle flag for subclasses (`LustrousBottomSheet`, `LustrousLightboxBase`)\nthat defer heavy shadow subtrees while closed. Stays `true` while `open`, during exit\ntransitions, or when `keepMounted` is `true`, and resets after closing completes.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "managesShortcutScope",
               "type": {
                 "text": "boolean"
@@ -26509,6 +26606,17 @@
               "privacy": "protected",
               "readonly": true,
               "default": "new LustrousShortcutScopeController(this, { active: false, ignoreScopeRegistrations: !(this.constructor as typeof LustrousModal).managesShortcutScope, })",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "triggerController",
+              "privacy": "protected",
+              "readonly": true,
+              "default": "new ModalTriggerController(this, () => { this.open = true; })",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -26546,18 +26654,6 @@
               },
               "privacy": "private",
               "default": "false",
-              "inheritedFrom": {
-                "name": "LustrousModal",
-                "module": "src/components/lustrous-modal/lustrous-modal.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "trigger",
-              "type": {
-                "text": "HTMLElement | undefined"
-              },
-              "privacy": "private",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -27012,15 +27108,6 @@
               "kind": "field",
               "name": "onDefaultSlotChange",
               "privacy": "protected",
-              "inheritedFrom": {
-                "name": "LustrousModal",
-                "module": "src/components/lustrous-modal/lustrous-modal.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "onTriggerClick",
-              "privacy": "private",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -30474,30 +30561,6 @@
             },
             {
               "kind": "method",
-              "name": "applyDelta",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "deltaRtl",
-                  "type": {
-                    "text": "number"
-                  }
-                },
-                {
-                  "name": "deltaLtr",
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
               "name": "subscribe",
               "return": {
                 "type": {
@@ -30749,11 +30812,12 @@
             },
             {
               "kind": "field",
-              "name": "unregisterSample",
+              "name": "registeredScope",
               "type": {
-                "text": "() => void | undefined"
+                "text": "LustrousProseDirectionScope | null"
               },
-              "privacy": "private"
+              "privacy": "private",
+              "default": "null"
             },
             {
               "kind": "field",
@@ -30799,6 +30863,33 @@
             },
             {
               "kind": "field",
+              "name": "wordCountCommittedEnd",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "wordCountCommittedRtl",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "wordCountCommittedLtr",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "0"
+            },
+            {
+              "kind": "field",
               "name": "cachedIsolatedText",
               "type": {
                 "text": "string | undefined"
@@ -30823,11 +30914,68 @@
             },
             {
               "kind": "field",
+              "name": "isolatedCommittedEnd",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "isolatedCommittedParts",
+              "type": {
+                "text": "Array<string | import(\"lit\").TemplateResult> | null"
+              },
+              "privacy": "private",
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "lightDomReadScheduled",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
               "name": "observer",
               "type": {
                 "text": "MutationObserver | undefined"
               },
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "appendIsolatedParts",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "Array<string | import(\"lit\").TemplateResult> | null"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prefix",
+                  "type": {
+                    "text": "Array<string | import(\"lit\").TemplateResult> | null"
+                  }
+                },
+                {
+                  "name": "prefixText",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "addition",
+                  "type": {
+                    "text": "ReturnType<typeof renderIsolatedTechnicalTokens>"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -30852,6 +31000,26 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "clearRegisteredScope",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "scheduleLightDomRead",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
             },
             {
               "kind": "method",
@@ -31014,7 +31182,7 @@
                 "text": "boolean"
               },
               "default": "false",
-              "description": "Sweeps an RTL-aware `mask-image` alpha shimmer across active/loading text.\nAutomatically disabled under `prefers-reduced-motion` and `forced-colors`.",
+              "description": "Sweeps an RTL-aware token-grounded `background-clip: text` highlight shimmer across active/loading text\nwhile maintaining WCAG AA (>= 4.5:1) contrast across every animation frame.\nAutomatically disabled under `prefers-reduced-motion` and `forced-colors`.",
               "attribute": "shimmer",
               "reflects": true,
               "inheritedFrom": {
@@ -31271,7 +31439,7 @@
                 "text": "boolean"
               },
               "default": "false",
-              "description": "Sweeps an RTL-aware `mask-image` alpha shimmer across active/loading text.\nAutomatically disabled under `prefers-reduced-motion` and `forced-colors`.",
+              "description": "Sweeps an RTL-aware token-grounded `background-clip: text` highlight shimmer across active/loading text\nwhile maintaining WCAG AA (>= 4.5:1) contrast across every animation frame.\nAutomatically disabled under `prefers-reduced-motion` and `forced-colors`.",
               "fieldName": "shimmer",
               "inheritedFrom": {
                 "name": "LustrousText",
@@ -31402,6 +31570,14 @@
             {
               "description": "Secondary text color (automatically adapted by `<lustrous-box background>`).",
               "name": "--lustrous-text-muted",
+              "inheritedFrom": {
+                "name": "LustrousText",
+                "module": "src/components/lustrous-text/lustrous-text.ts"
+              }
+            },
+            {
+              "description": "Highlight sweep color used when `shimmer` is active (defaults to `--lustrous-color-on-surface-variant` on default text and `--lustrous-color-on-surface` on muted or toned text).",
+              "name": "--lustrous-text-shimmer-color",
               "inheritedFrom": {
                 "name": "LustrousText",
                 "module": "src/components/lustrous-text/lustrous-text.ts"
@@ -40219,6 +40395,33 @@
             },
             {
               "kind": "field",
+              "name": "activeOptionEl",
+              "type": {
+                "text": "HTMLElement | null"
+              },
+              "privacy": "private",
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "hasSyncedForm",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "listboxPointerAttached",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
               "name": "combobox",
               "type": {
                 "text": "HTMLButtonElement"
@@ -40362,6 +40565,69 @@
             },
             {
               "kind": "method",
+              "name": "attachListboxPointerListener",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "detachListboxPointerListener",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "parseOptionIndex",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "number"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "target",
+                  "type": {
+                    "text": "EventTarget | null"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "onListboxMouseDown",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "onListboxClick",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "onListboxPointerEnter",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "syncActiveDom",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
               "name": "parseLightDomOptions",
               "privacy": "private",
               "return": {
@@ -40400,11 +40666,21 @@
             },
             {
               "kind": "method",
-              "name": "getEnabledIndices",
+              "name": "findFirstEnabledIndex",
               "privacy": "private",
               "return": {
                 "type": {
-                  "text": "number[]"
+                  "text": "number"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "findLastEnabledIndex",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "number"
                 }
               }
             },
@@ -43427,6 +43703,31 @@
               "default": "new Map<LustrousSidebarSection, HTMLElement>()"
             },
             {
+              "kind": "field",
+              "name": "stickyHeaderHeights",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<LustrousSidebarSection, number>()"
+            },
+            {
+              "kind": "field",
+              "name": "stickySyncScheduled",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "stickyMeasureScheduled",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
               "kind": "method",
               "name": "clearStickyResizeObserver",
               "privacy": "private",
@@ -43447,6 +43748,26 @@
             {
               "kind": "method",
               "name": "clearAllStickyResizeObservers",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "scheduleStickySync",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "scheduleStickyMeasure",
               "privacy": "private",
               "return": {
                 "type": {
@@ -46401,10 +46722,48 @@
             },
             {
               "kind": "field",
+              "name": "surfaceMounted",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "isSurfaceMounted",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Reactive lifecycle flag for subclasses (`LustrousBottomSheet`, `LustrousLightboxBase`)\nthat defer heavy shadow subtrees while closed. Stays `true` while `open`, during exit\ntransitions, or when `keepMounted` is `true`, and resets after closing completes.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "shortcutScope",
               "privacy": "protected",
               "readonly": true,
               "default": "new LustrousShortcutScopeController(this, { active: false, ignoreScopeRegistrations: !(this.constructor as typeof LustrousModal).managesShortcutScope, })",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "triggerController",
+              "privacy": "protected",
+              "readonly": true,
+              "default": "new ModalTriggerController(this, () => { this.open = true; })",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -46442,18 +46801,6 @@
               },
               "privacy": "private",
               "default": "false",
-              "inheritedFrom": {
-                "name": "LustrousModal",
-                "module": "src/components/lustrous-modal/lustrous-modal.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "trigger",
-              "type": {
-                "text": "HTMLElement | undefined"
-              },
-              "privacy": "private",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -46923,15 +47270,6 @@
               "kind": "field",
               "name": "onDefaultSlotChange",
               "privacy": "protected",
-              "inheritedFrom": {
-                "name": "LustrousModal",
-                "module": "src/components/lustrous-modal/lustrous-modal.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "onTriggerClick",
-              "privacy": "private",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -49430,7 +49768,7 @@
             },
             {
               "kind": "field",
-              "name": "resizeRaf",
+              "name": "lastWidth",
               "type": {
                 "text": "number"
               },
@@ -49439,12 +49777,19 @@
             },
             {
               "kind": "field",
-              "name": "lastWidth",
+              "name": "lastTargetHeight",
               "type": {
-                "text": "number"
+                "text": "number | undefined"
               },
-              "privacy": "private",
-              "default": "0"
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "lastMeasuredValue",
+              "type": {
+                "text": "string | undefined"
+              },
+              "privacy": "private"
             },
             {
               "kind": "method",
@@ -49497,13 +49842,29 @@
             },
             {
               "kind": "method",
+              "name": "getHeightBounds",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "{ readonly min: number; readonly max: number }"
+                }
+              }
+            },
+            {
+              "kind": "method",
               "name": "adjustHeight",
               "privacy": "private",
               "return": {
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "parameters": [
+                {
+                  "name": "valueOnly",
+                  "default": "false"
+                }
+              ]
             },
             {
               "kind": "method",
@@ -50081,6 +50442,18 @@
             },
             {
               "kind": "field",
+              "name": "pendingOverflowMetrics",
+              "type": {
+                "text": "{ readonly offset: number; readonly max: number } | undefined"
+              },
+              "privacy": "protected",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "isDisabled",
               "type": {
                 "text": "boolean"
@@ -50169,6 +50542,15 @@
                   "text": "void"
                 }
               },
+              "parameters": [
+                {
+                  "name": "metrics",
+                  "optional": true,
+                  "type": {
+                    "text": "{ readonly offset: number; readonly max: number }"
+                  }
+                }
+              ],
               "inheritedFrom": {
                 "name": "LustrousTextInput",
                 "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
@@ -51454,6 +51836,14 @@
             },
             {
               "kind": "field",
+              "name": "pendingOverflowMetrics",
+              "type": {
+                "text": "{ readonly offset: number; readonly max: number } | undefined"
+              },
+              "privacy": "protected"
+            },
+            {
+              "kind": "field",
               "name": "isDisabled",
               "type": {
                 "text": "boolean"
@@ -51526,7 +51916,16 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "parameters": [
+                {
+                  "name": "metrics",
+                  "optional": true,
+                  "type": {
+                    "text": "{ readonly offset: number; readonly max: number }"
+                  }
+                }
+              ]
             },
             {
               "kind": "field",
@@ -52095,7 +52494,7 @@
           "type": {
             "text": "CSSResult"
           },
-          "description": "Alpha-mask shimmer stylesheet for non-`<lustrous-text>` hosts.\nAdd `lustrousTextShimmer` to `static styles` and apply the `lustrous-text-shimmer` class\nto sweep an RTL-aware shimmer across active/loading text; automatically disabled under\n`prefers-reduced-motion` and `forced-colors`."
+          "description": "Token-grounded `background-clip: text` shimmer stylesheet for non-`<lustrous-text>` hosts.\nAdd `lustrousTextShimmer` to `static styles` and apply the `lustrous-text-shimmer` class\nto sweep an RTL-aware highlight across active/loading text while preserving WCAG AA contrast;\ncustomize the highlight peak with `--lustrous-text-shimmer-color`. Automatically disabled under\n`prefers-reduced-motion` and `forced-colors`."
         },
         {
           "kind": "class",
@@ -52105,6 +52504,10 @@
             {
               "description": "Secondary text color (automatically adapted by `<lustrous-box background>`).",
               "name": "--lustrous-text-muted"
+            },
+            {
+              "description": "Highlight sweep color used when `shimmer` is active (defaults to `--lustrous-color-on-surface-variant` on default text and `--lustrous-color-on-surface` on muted or toned text).",
+              "name": "--lustrous-text-shimmer-color"
             }
           ],
           "slots": [
@@ -52159,7 +52562,7 @@
                 "text": "boolean"
               },
               "default": "false",
-              "description": "Sweeps an RTL-aware `mask-image` alpha shimmer across active/loading text.\nAutomatically disabled under `prefers-reduced-motion` and `forced-colors`.",
+              "description": "Sweeps an RTL-aware token-grounded `background-clip: text` highlight shimmer across active/loading text\nwhile maintaining WCAG AA (>= 4.5:1) contrast across every animation frame.\nAutomatically disabled under `prefers-reduced-motion` and `forced-colors`.",
               "attribute": "shimmer",
               "reflects": true
             },
@@ -52320,7 +52723,7 @@
                 "text": "boolean"
               },
               "default": "false",
-              "description": "Sweeps an RTL-aware `mask-image` alpha shimmer across active/loading text.\nAutomatically disabled under `prefers-reduced-motion` and `forced-colors`.",
+              "description": "Sweeps an RTL-aware token-grounded `background-clip: text` highlight shimmer across active/loading text\nwhile maintaining WCAG AA (>= 4.5:1) contrast across every animation frame.\nAutomatically disabled under `prefers-reduced-motion` and `forced-colors`.",
               "fieldName": "shimmer"
             },
             {
@@ -57406,6 +57809,33 @@
             },
             {
               "kind": "field",
+              "name": "surfaceMounted",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "isSurfaceMounted",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Reactive lifecycle flag for subclasses (`LustrousBottomSheet`, `LustrousLightboxBase`)\nthat defer heavy shadow subtrees while closed. Stays `true` while `open`, during exit\ntransitions, or when `keepMounted` is `true`, and resets after closing completes.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "managesShortcutScope",
               "type": {
                 "text": "boolean"
@@ -57425,6 +57855,17 @@
               "privacy": "protected",
               "readonly": true,
               "default": "new LustrousShortcutScopeController(this, { active: false, ignoreScopeRegistrations: !(this.constructor as typeof LustrousModal).managesShortcutScope, })",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "triggerController",
+              "privacy": "protected",
+              "readonly": true,
+              "default": "new ModalTriggerController(this, () => { this.open = true; })",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -57462,18 +57903,6 @@
               },
               "privacy": "private",
               "default": "false",
-              "inheritedFrom": {
-                "name": "LustrousModal",
-                "module": "src/components/lustrous-modal/lustrous-modal.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "trigger",
-              "type": {
-                "text": "HTMLElement | undefined"
-              },
-              "privacy": "private",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -57928,15 +58357,6 @@
               "kind": "field",
               "name": "onDefaultSlotChange",
               "privacy": "protected",
-              "inheritedFrom": {
-                "name": "LustrousModal",
-                "module": "src/components/lustrous-modal/lustrous-modal.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "onTriggerClick",
-              "privacy": "private",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
