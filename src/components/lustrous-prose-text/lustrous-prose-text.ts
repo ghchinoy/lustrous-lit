@@ -428,7 +428,21 @@ export class LustrousProseText extends LustrousText {
   private lastRegisteredLtr = 0;
   private cachedWordCountsText?: string;
   private cachedWordCounts?: ProseWordCounts;
+  private cachedIsolatedText?: string;
+  private cachedIsolatedDir?: TextDirection;
+  private cachedIsolatedTokens?: ReturnType<typeof renderIsolatedTechnicalTokens>;
   private observer?: MutationObserver;
+
+  private getIsolatedTokens(text: string, dir: TextDirection): ReturnType<typeof renderIsolatedTechnicalTokens> {
+    if (this.cachedIsolatedText === text && this.cachedIsolatedDir === dir) {
+      return this.cachedIsolatedTokens!;
+    }
+    const result = renderIsolatedTechnicalTokens(text, dir);
+    this.cachedIsolatedText = text;
+    this.cachedIsolatedDir = dir;
+    this.cachedIsolatedTokens = result;
+    return result;
+  }
 
   override attributeChangedCallback(name: string, oldVal: string | null, newVal: string | null): void {
     super.attributeChangedCallback(name, oldVal, newVal);
@@ -631,14 +645,14 @@ export class LustrousProseText extends LustrousText {
   protected override render() {
     const resolved = this.resolvedDir;
     const inlineIsolate = this.shouldInlineIsolate;
-    const canIsolateTokensInShadow =
-      !this.hasElementChildren &&
-      resolved === "rtl" &&
-      this.slottedText.length > 0 &&
-      findTechnicalLtrRanges(this.slottedText).length > 0;
+    const isolated =
+      !this.hasElementChildren && resolved === "rtl" && this.slottedText.length > 0
+        ? this.getIsolatedTokens(this.slottedText, resolved)
+        : undefined;
+    const canIsolateTokensInShadow = Array.isArray(isolated);
 
     const innerContent = canIsolateTokensInShadow
-      ? html`${renderIsolatedTechnicalTokens(this.slottedText, resolved)}<slot hidden @slotchange=${this.onSlotChange}></slot>`
+      ? html`${isolated}<slot hidden @slotchange=${this.onSlotChange}></slot>`
       : html`<slot @slotchange=${this.onSlotChange}></slot>`;
 
     if (inlineIsolate) {

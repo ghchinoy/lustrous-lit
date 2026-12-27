@@ -15,6 +15,7 @@ import { lustrousSrOnly } from "../../internal/a11y.js";
 import { estimateProseDirection, renderIsolatedTechnicalTokens, resolveDirection } from "../../internal/bidi.js";
 import { composedContains } from "../../internal/floating.js";
 import { prefersReducedMotion } from "../../internal/motion.js";
+import { observeResize } from "../../internal/resize-observer.js";
 import { resolveDimension, setHostVar } from "../../internal/style-gen.js";
 import { resolveLinkRel, sanitizeHref } from "../../internal/url.js";
 import "../../theme/events.js";
@@ -1236,7 +1237,59 @@ export class LustrousSidebarScrollArea extends LustrousSidebarPart {
 
   @query("lustrous-scrollable-box") private box?: LustrousScrollableBox;
   @state() private hasStickyStart = false;
+  @state() private stickyHeaderOffset = 0;
   private readonly stickySections = new Set<LustrousSidebarSection>();
+  private readonly stickyResizeCleanups = new Map<LustrousSidebarSection, () => void>();
+  private readonly stickyObservedElements = new Map<LustrousSidebarSection, HTMLElement>();
+
+  private clearStickyResizeObserver(section: LustrousSidebarSection): void {
+    this.stickyResizeCleanups.get(section)?.();
+    this.stickyResizeCleanups.delete(section);
+    this.stickyObservedElements.delete(section);
+  }
+
+  private clearAllStickyResizeObservers(): void {
+    for (const cleanup of this.stickyResizeCleanups.values()) cleanup();
+    this.stickyResizeCleanups.clear();
+    this.stickyObservedElements.clear();
+  }
+
+  private measureStickyHeaderOffset(): void {
+    let maxHeight = 0;
+    for (const section of this.stickySections) {
+      const headerEl = section.stickyHeaderElement;
+      if (!headerEl) continue;
+      const h = Math.ceil(headerEl.getBoundingClientRect().height);
+      if (h > maxHeight) maxHeight = h;
+    }
+    if (!this.arrivedWithShadowRoot || this.hasHydrated) {
+      this.stickyHeaderOffset = maxHeight;
+    }
+  }
+
+  private syncStickyHeaderObservers(): void {
+    for (const section of [...this.stickyResizeCleanups.keys()]) {
+      if (!this.stickySections.has(section)) {
+        this.clearStickyResizeObserver(section);
+      }
+    }
+    for (const section of this.stickySections) {
+      const headerEl = section.stickyHeaderElement;
+      if (!headerEl) {
+        this.clearStickyResizeObserver(section);
+        continue;
+      }
+      if (this.stickyObservedElements.get(section) !== headerEl) {
+        this.clearStickyResizeObserver(section);
+        this.stickyObservedElements.set(section, headerEl);
+        this.stickyResizeCleanups.set(
+          section,
+          observeResize(headerEl, () => this.measureStickyHeaderOffset()),
+        );
+      }
+    }
+    this.measureStickyHeaderOffset();
+  }
 
   private clearBoxStickySource(section: LustrousSidebarSection): void {
     if (this.box?.isConnected) {
@@ -1278,6 +1331,7 @@ export class LustrousSidebarScrollArea extends LustrousSidebarPart {
     if (!this.arrivedWithShadowRoot || this.hasHydrated) {
       this.hasStickyStart = this.stickySections.size > 0;
     }
+    this.syncStickyHeaderObservers();
   }
 
   private syncAssignedStickySections(slot: HTMLSlotElement): void {
@@ -1323,6 +1377,7 @@ export class LustrousSidebarScrollArea extends LustrousSidebarPart {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.clearAllStickyResizeObservers();
     if (!isServer) {
       this.removeEventListener(LUSTROUS_STICKY_START_EVENT, this.onStickyStartCapture, { capture: true });
     }
@@ -1345,6 +1400,7 @@ export class LustrousSidebarScrollArea extends LustrousSidebarPart {
       scrim=${this.hasStickyStart ? "end" : "both"}
       scrim-size=${SIDEBAR_SCRIM_SIZE}
       overflow-y=${this.sidebarCollapsed ? "hidden" : "auto"}
+      .scrollPaddingTop=${this.stickyHeaderOffset > 0 ? this.stickyHeaderOffset : undefined}
       ><div class="content"><slot @slotchange=${this.onSlotChange}></slot></div
     ></lustrous-scrollable-box>`;
   }
@@ -1612,6 +1668,12 @@ export class LustrousSidebarSection extends LustrousSidebarPart {
 
   private get isHeaderSticky(): boolean {
     return this.hasHeaderReplacement && this.stickyHeaderReplacement && !this.sidebarCollapsed;
+  }
+
+  /** @internal Active sticky header-replacement wrapper element, or `null` when not sticky. */
+  get stickyHeaderElement(): HTMLElement | null {
+    if (!this.isHeaderSticky) return null;
+    return this.renderRoot.querySelector<HTMLElement>(".header-replacement");
   }
 
   private syncLightDomSlots(): void {
@@ -3130,6 +3192,34 @@ export class LustrousSidebarItem extends LustrousSidebarPart {
     this.notifyPopupOpenChanges();
   }
 
+  private cachedLabelForDir?: string;
+  private cachedEstimatedLabelDir?: ReturnType<typeof estimateProseDirection>;
+  private cachedLabelForTokens?: string;
+  private cachedTokenDir?: ReturnType<typeof resolveDirection>;
+  private cachedLabelTokens?: ReturnType<typeof renderIsolatedTechnicalTokens>;
+
+  private getMemoizedLabelDir(label: string): ReturnType<typeof resolveDirection> {
+    if (this.cachedLabelForDir !== label) {
+      this.cachedLabelForDir = label;
+      this.cachedEstimatedLabelDir = estimateProseDirection(label);
+    }
+    return resolveDirection(this.cachedEstimatedLabelDir!);
+  }
+
+  private getMemoizedLabelTokens(
+    label: string,
+    dir: ReturnType<typeof resolveDirection>,
+  ): ReturnType<typeof renderIsolatedTechnicalTokens> {
+    if (this.cachedLabelForTokens === label && this.cachedTokenDir === dir) {
+      return this.cachedLabelTokens!;
+    }
+    const tokens = renderIsolatedTechnicalTokens(label, dir);
+    this.cachedLabelForTokens = label;
+    this.cachedTokenDir = dir;
+    this.cachedLabelTokens = tokens;
+    return tokens;
+  }
+
   private renderBadge(badge: LustrousSidebarBadge, cls: string): TemplateResult {
     const label = this.badgeLabel;
     const outer = label ? "" : `badge ${cls}`;
@@ -3205,9 +3295,9 @@ export class LustrousSidebarItem extends LustrousSidebarPart {
       (!this.sidebarCollapsed &&
         (mobile || this.pending || isActionsOpen || (this.itemsOpenOnHover && hasNest)));
 
-    const labelDir = resolveDirection(estimateProseDirection(this.label));
+    const labelDir = this.getMemoizedLabelDir(this.label);
     const renderedLabel = this.label
-      ? html`<bdi dir=${labelDir}>${renderIsolatedTechnicalTokens(this.label, labelDir)}</bdi>`
+      ? html`<bdi dir=${labelDir}>${this.getMemoizedLabelTokens(this.label, labelDir)}</bdi>`
       : this.label;
 
     const iconNode = this.icon

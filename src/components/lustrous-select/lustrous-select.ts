@@ -10,7 +10,7 @@ import { expandInCss } from "../../internal/motion.js";
 import { attrRules, setHostVar, toCss } from "../../internal/style-gen.js";
 import "../../theme/events.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
-import { LustrousShortcutScopeController } from "../../theme/shortcuts.js";
+import { LustrousShortcutScopeController } from "../../internal/shortcut-scope.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import { radius, type LustrousRadiusToken } from "../../theme/tokens.js";
 import { lustrousChevronStyles, renderChevron } from "../lustrous-chevron-icon/lustrous-chevron-icon.js";

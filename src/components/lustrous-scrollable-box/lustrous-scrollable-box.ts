@@ -261,7 +261,14 @@ export class LustrousScrollableBox extends LustrousBox {
       const v = this.viewport;
       if (!v?.style) return;
       this.syncStickyStartState();
-      this.updateScrimOffsets(v, this.edgeThreshold, states.viewport.maxY, states.viewport.maxX);
+      this.updateScrimOffsets(
+        v,
+        this.edgeThreshold,
+        states.viewport.maxY,
+        states.viewport.maxX,
+        states.viewport.scrollTop,
+        states.viewport.scrollLeft,
+      );
     },
   });
 
@@ -407,14 +414,21 @@ export class LustrousScrollableBox extends LustrousBox {
     this.dispatchEvent(new Event("scroll"));
   }
 
-  private updateScrimOffsets(v = this.viewport, threshold = this.edgeThreshold, maxY?: number, maxX?: number): void {
+  private updateScrimOffsets(
+    v = this.viewport,
+    threshold = this.edgeThreshold,
+    maxY?: number,
+    maxX?: number,
+    scrollTop?: number,
+    scrollLeft?: number,
+  ): void {
     if (!v?.style || this.scrimMode === "none") return;
     const resolvedMaxY = maxY ?? v.scrollHeight - v.clientHeight;
     const resolvedMaxX = maxX ?? v.scrollWidth - v.clientWidth;
     const maxScrim = this.maxScrimSize;
     const clamp = (distance: number) => (distance <= threshold ? 0 : Math.min(maxScrim, distance));
-    const top = Math.max(0, v.scrollTop);
-    const x = Math.abs(v.scrollLeft);
+    const top = Math.max(0, scrollTop ?? v.scrollTop);
+    const x = Math.abs(scrollLeft ?? v.scrollLeft);
     const ys = clamp(top);
     const ye = clamp(Math.max(0, resolvedMaxY - top));
     const xs = clamp(x);

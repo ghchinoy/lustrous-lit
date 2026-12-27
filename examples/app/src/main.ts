@@ -1,3 +1,4 @@
+import "@ghchinoy/lustrous-lit/theme.css";
 import "@ghchinoy/lustrous-lit/fonts.css";
 import { svg } from "lit";
 import {

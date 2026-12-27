@@ -5484,6 +5484,13 @@
             },
             {
               "kind": "field",
+              "name": "a11yDesc",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new AccessibleDescriptionController(this, \"btn-desc\")"
+            },
+            {
+              "kind": "field",
               "name": "label",
               "type": {
                 "text": "string | null"
@@ -5975,6 +5982,17 @@
               },
               "privacy": "protected",
               "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "a11yDesc",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new AccessibleDescriptionController(this, \"btn-desc\")",
               "inheritedFrom": {
                 "name": "LustrousButtonBase",
                 "module": "src/components/lustrous-button/button-base.ts"
@@ -16122,6 +16140,17 @@
             },
             {
               "kind": "field",
+              "name": "a11yDesc",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new AccessibleDescriptionController(this, \"btn-desc\")",
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "label",
               "type": {
                 "text": "string | null"
@@ -20440,6 +20469,13 @@
               "reflects": true
             },
             {
+              "kind": "field",
+              "name": "a11yDesc",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new AccessibleDescriptionController(this)"
+            },
+            {
               "kind": "method",
               "name": "handleClick",
               "privacy": "private",
@@ -22561,6 +22597,13 @@
                 "text": "ElementInternals | undefined"
               },
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "a11yDesc",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new AccessibleDescriptionController(this)"
             }
           ],
           "attributes": [
@@ -23770,6 +23813,33 @@
                 }
               },
               "description": "Closes the menu if its trigger scope or an ancestor is hidden."
+            },
+            {
+              "kind": "field",
+              "name": "scopeCheckRaf",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "scopeMaxMutatedIdx",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "-1"
+            },
+            {
+              "kind": "field",
+              "name": "scopeChain",
+              "type": {
+                "text": "Node[]"
+              },
+              "privacy": "private",
+              "default": "[]"
             },
             {
               "kind": "method",
@@ -28534,6 +28604,13 @@
             },
             {
               "kind": "field",
+              "name": "a11yDesc",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new AccessibleDescriptionController(this)"
+            },
+            {
+              "kind": "field",
               "name": "isAriaDisabled",
               "type": {
                 "text": "boolean"
@@ -30722,11 +30799,59 @@
             },
             {
               "kind": "field",
+              "name": "cachedIsolatedText",
+              "type": {
+                "text": "string | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "cachedIsolatedDir",
+              "type": {
+                "text": "TextDirection | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "cachedIsolatedTokens",
+              "type": {
+                "text": "ReturnType<typeof renderIsolatedTechnicalTokens> | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
               "name": "observer",
               "type": {
                 "text": "MutationObserver | undefined"
               },
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "getIsolatedTokens",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "ReturnType<typeof renderIsolatedTechnicalTokens>"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "text",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "dir",
+                  "type": {
+                    "text": "TextDirection"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -32441,7 +32566,7 @@
               "name": "scrollFocus",
               "privacy": "private",
               "readonly": true,
-              "default": "new LustrousScrollFocusController(this, { active: () => !this.hasAttribute(\"data-scroll-inactive\"), targets: { viewport: { getElement: () => this.viewport, getContentElements: () => [this.contentEl], }, }, threshold: () => this.edgeThreshold, onMeasure: (states) => { if (this.scrollRaf) { cancelAnimationFrame(this.scrollRaf); this.scrollRaf = 0; } const v = this.viewport; if (!v?.style) return; this.syncStickyStartState(); this.updateScrimOffsets(v, this.edgeThreshold, states.viewport.maxY, states.viewport.maxX); }, })"
+              "default": "new LustrousScrollFocusController(this, { active: () => !this.hasAttribute(\"data-scroll-inactive\"), targets: { viewport: { getElement: () => this.viewport, getContentElements: () => [this.contentEl], }, }, threshold: () => this.edgeThreshold, onMeasure: (states) => { if (this.scrollRaf) { cancelAnimationFrame(this.scrollRaf); this.scrollRaf = 0; } const v = this.viewport; if (!v?.style) return; this.syncStickyStartState(); this.updateScrimOffsets( v, this.edgeThreshold, states.viewport.maxY, states.viewport.maxX, states.viewport.scrollTop, states.viewport.scrollLeft, ); }, })"
             },
             {
               "kind": "method",
@@ -32596,6 +32721,20 @@
                 },
                 {
                   "name": "maxX",
+                  "optional": true,
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "scrollTop",
+                  "optional": true,
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "scrollLeft",
                   "optional": true,
                   "type": {
                     "text": "number"
@@ -36504,6 +36643,17 @@
             },
             {
               "kind": "field",
+              "name": "a11yDesc",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new AccessibleDescriptionController(this)",
+              "inheritedFrom": {
+                "name": "LustrousPressable",
+                "module": "src/components/lustrous-pressable/lustrous-pressable.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "isAriaDisabled",
               "type": {
                 "text": "boolean"
@@ -38185,6 +38335,17 @@
               },
               "attribute": "download",
               "reflects": true,
+              "inheritedFrom": {
+                "name": "LustrousPressable",
+                "module": "src/components/lustrous-pressable/lustrous-pressable.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "a11yDesc",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new AccessibleDescriptionController(this)",
               "inheritedFrom": {
                 "name": "LustrousPressable",
                 "module": "src/components/lustrous-pressable/lustrous-pressable.ts"
@@ -42130,6 +42291,17 @@
             },
             {
               "kind": "field",
+              "name": "a11yDesc",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new AccessibleDescriptionController(this, \"btn-desc\")",
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "label",
               "type": {
                 "text": "string | null"
@@ -43226,10 +43398,81 @@
             },
             {
               "kind": "field",
+              "name": "stickyHeaderOffset",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "0"
+            },
+            {
+              "kind": "field",
               "name": "stickySections",
               "privacy": "private",
               "readonly": true,
               "default": "new Set<LustrousSidebarSection>()"
+            },
+            {
+              "kind": "field",
+              "name": "stickyResizeCleanups",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<LustrousSidebarSection, () => void>()"
+            },
+            {
+              "kind": "field",
+              "name": "stickyObservedElements",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<LustrousSidebarSection, HTMLElement>()"
+            },
+            {
+              "kind": "method",
+              "name": "clearStickyResizeObserver",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "section",
+                  "type": {
+                    "text": "LustrousSidebarSection"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "clearAllStickyResizeObservers",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "measureStickyHeaderOffset",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "syncStickyHeaderObservers",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
             },
             {
               "kind": "method",
@@ -45326,6 +45569,88 @@
                   "text": "number"
                 }
               }
+            },
+            {
+              "kind": "field",
+              "name": "cachedLabelForDir",
+              "type": {
+                "text": "string | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "cachedEstimatedLabelDir",
+              "type": {
+                "text": "ReturnType<typeof estimateProseDirection> | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "cachedLabelForTokens",
+              "type": {
+                "text": "string | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "cachedTokenDir",
+              "type": {
+                "text": "ReturnType<typeof resolveDirection> | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "cachedLabelTokens",
+              "type": {
+                "text": "ReturnType<typeof renderIsolatedTechnicalTokens> | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "getMemoizedLabelDir",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "ReturnType<typeof resolveDirection>"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "label",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "getMemoizedLabelTokens",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "ReturnType<typeof renderIsolatedTechnicalTokens>"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "label",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "dir",
+                  "type": {
+                    "text": "ReturnType<typeof resolveDirection>"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -54641,6 +54966,17 @@
             },
             {
               "kind": "field",
+              "name": "a11yDesc",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new AccessibleDescriptionController(this, \"btn-desc\")",
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "label",
               "type": {
                 "text": "string | null"
@@ -55459,6 +55795,17 @@
               },
               "privacy": "protected",
               "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "a11yDesc",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new AccessibleDescriptionController(this, \"btn-desc\")",
               "inheritedFrom": {
                 "name": "LustrousButtonBase",
                 "module": "src/components/lustrous-button/button-base.ts"

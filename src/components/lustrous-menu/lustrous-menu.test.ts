@@ -865,12 +865,19 @@ describe("lustrous-menu", () => {
         expect(opts?.subtree).not.toBe(true);
       }
 
-      const unrelated = document.createElement("div");
-      document.body.append(unrelated);
-      unrelated.className = "churn";
-      unrelated.remove();
-      await el.updateComplete;
-      expect(el.open).toBe(true);
+      const computedStyleSpy = vi.spyOn(window, "getComputedStyle");
+      try {
+        const unrelated = document.createElement("div");
+        document.body.append(unrelated);
+        unrelated.className = "churn";
+        unrelated.remove();
+        await Promise.resolve();
+        await el.updateComplete;
+        expect(el.open).toBe(true);
+        expect(computedStyleSpy).not.toHaveBeenCalled();
+      } finally {
+        computedStyleSpy.mockRestore();
+      }
 
       anchorWrap.hidden = true;
       await expect.poll(() => el.open).toBe(false);

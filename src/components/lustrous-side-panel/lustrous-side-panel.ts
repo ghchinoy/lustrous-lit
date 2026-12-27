@@ -7,7 +7,7 @@ import { hasOpenModal } from "../../internal/modal-registry.js";
 import { attrRules, paddingValues, toCss } from "../../internal/style-gen.js";
 import "../../theme/events.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
-import { LustrousShortcutScopeController } from "../../theme/shortcuts.js";
+import { LustrousShortcutScopeController } from "../../internal/shortcut-scope.js";
 import { lustrousBase } from "../../theme/theme.js";
 import { radius, type LustrousRadiusToken } from "../../theme/tokens.js";
 import type { LustrousPaddingValue } from "../lustrous-box/lustrous-box.js";

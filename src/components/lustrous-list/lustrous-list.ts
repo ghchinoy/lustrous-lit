@@ -1,6 +1,11 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
+import {
+  ACCESSIBLE_DESCRIPTION_OBSERVED_ATTRIBUTES,
+  AccessibleDescriptionController,
+  accessibleDescriptionStyles,
+} from "../../internal/accessible-description.js";
 import { resolveLinkRel, sanitizeHref } from "../../internal/url.js";
 import { toCss } from "../../internal/style-gen.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
@@ -67,6 +72,7 @@ export class LustrousListItem extends LustrousElement {
 
   static override styles = [
     lustrousBase,
+    accessibleDescriptionStyles,
     lustrousFocusRing,
     lustrousStateLayer,
     css`
@@ -183,6 +189,16 @@ export class LustrousListItem extends LustrousElement {
 
   readonly internals: ElementInternals | undefined =
     typeof this.attachInternals === "function" ? this.attachInternals() : undefined;
+  private readonly a11yDesc = new AccessibleDescriptionController(this);
+
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, ...ACCESSIBLE_DESCRIPTION_OBSERVED_ATTRIBUTES];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    this.a11yDesc.handleAttributeChange(name);
+  }
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -224,23 +240,33 @@ export class LustrousListItem extends LustrousElement {
     if (this.isStatic) {
       return html`<div part="row" class=${cls} aria-current=${current}>${content}</div>`;
     }
+    const describedBy = this.a11yDesc.resolveAriaDescribedBy() ?? nothing;
+    const descSpan = this.a11yDesc.renderDescription();
     if (this.href !== undefined) {
       return html`<a
+          part="row"
+          class=${cls}
+          href=${ifDefined(this.disabled ? undefined : sanitizeHref(this.href))}
+          target=${ifDefined(this.target)}
+          rel=${ifDefined(resolveLinkRel(this.target, this.rel))}
+          aria-current=${current}
+          aria-describedby=${describedBy}
+          aria-disabled=${this.disabled ? "true" : nothing}
+          role=${this.disabled ? "link" : nothing}
+          tabindex=${this.disabled ? "-1" : nothing}
+          >${content}</a
+        >${descSpan}`;
+    }
+    return html`<button
         part="row"
         class=${cls}
-        href=${ifDefined(this.disabled ? undefined : sanitizeHref(this.href))}
-        target=${ifDefined(this.target)}
-        rel=${ifDefined(resolveLinkRel(this.target, this.rel))}
+        type="button"
+        ?disabled=${this.disabled}
         aria-current=${current}
-        aria-disabled=${this.disabled ? "true" : nothing}
-        role=${this.disabled ? "link" : nothing}
-        tabindex=${this.disabled ? "-1" : nothing}
-        >${content}</a
-      >`;
-    }
-    return html`<button part="row" class=${cls} type="button" ?disabled=${this.disabled} aria-current=${current}>
-      ${content}
-    </button>`;
+        aria-describedby=${describedBy}
+      >
+        ${content}</button
+      >${descSpan}`;
   }
 }
 

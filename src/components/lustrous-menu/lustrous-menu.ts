@@ -17,7 +17,7 @@ import { resolveLinkRel, sanitizeHref } from "../../internal/url.js";
 import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { LustrousMediaController } from "../../theme/media.js";
-import { LustrousShortcutScopeController } from "../../theme/shortcuts.js";
+import { LustrousShortcutScopeController } from "../../internal/shortcut-scope.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import { breakpoints } from "../../theme/tokens.js";
 import "../lustrous-badge/lustrous-badge.js";
@@ -1443,25 +1443,109 @@ export class LustrousMenu extends LustrousElement {
     return isHiddenInFlatTree(this.anchor ?? this.trigger ?? this);
   }
 
+  private scopeCheckRaf = 0;
+  private scopeMaxMutatedIdx = -1;
+  private scopeChain: Node[] = [];
+
   /** Observes only ancestor elements (no `subtree: true`) for visibility attributes and direct parent `childList` removals. */
   private startScopeObserver(): void {
     this.stopScopeObserver();
     if (typeof MutationObserver === "undefined" || typeof document === "undefined") return;
-    const check = () => {
-      if (this.open && this.isScopeHidden()) this.requestOpenChange(false, "anchor-hidden");
-    };
-    this.scopeObserver = new MutationObserver(check);
+    const scope = this.anchor ?? this.trigger ?? this;
+    const chain: Node[] = [];
+    const chainSet = new Set<Node>();
+    const chainIndex = new Map<Node, number>();
     const targets = new Map<Node, { attributes: boolean; childList: boolean }>();
     const mark = (node: Node, kind: "attributes" | "childList") => {
       const entry = targets.get(node) ?? { attributes: false, childList: false };
       entry[kind] = true;
       targets.set(node, entry);
     };
-    const scope = this.anchor ?? this.trigger ?? this;
     for (let n: Node | null = scope; n && n !== document; n = parentInFlatTree(n)) {
+      chainIndex.set(n, chain.length);
+      chain.push(n);
+      chainSet.add(n);
       if (n instanceof HTMLElement) mark(n, "attributes");
       if (n.parentNode) mark(n.parentNode, "childList");
     }
+    this.scopeChain = chain;
+
+    const flushStyleCheck = () => {
+      this.scopeCheckRaf = 0;
+      const maxIdx = this.scopeMaxMutatedIdx;
+      this.scopeMaxMutatedIdx = -1;
+      if (!this.open) return;
+      if (!this.isConnected || !scope.isConnected) {
+        this.requestOpenChange(false, "anchor-hidden");
+        return;
+      }
+      const limit = Math.min(maxIdx, this.scopeChain.length - 1);
+      for (let i = 0; i <= limit; i += 1) {
+        const node = this.scopeChain[i];
+        if (node instanceof HTMLElement && (node.hidden || getComputedStyle(node).display === "none")) {
+          this.requestOpenChange(false, "anchor-hidden");
+          return;
+        }
+      }
+    };
+
+    const scheduleStyleCheck = (idx: number) => {
+      if (idx > this.scopeMaxMutatedIdx) this.scopeMaxMutatedIdx = idx;
+      if (typeof requestAnimationFrame !== "function") {
+        flushStyleCheck();
+        return;
+      }
+      if (!this.scopeCheckRaf) {
+        this.scopeCheckRaf = requestAnimationFrame(flushStyleCheck);
+      }
+    };
+
+    const check = (records: MutationRecord[]) => {
+      if (!this.open) return;
+      if (!this.isConnected || !scope.isConnected) {
+        this.requestOpenChange(false, "anchor-hidden");
+        return;
+      }
+      let watchedRemoved = false;
+      let highestAttrIdx = -1;
+
+      for (const record of records) {
+        if (record.type === "childList") {
+          for (const removed of record.removedNodes) {
+            if (chainSet.has(removed)) {
+              watchedRemoved = true;
+              break;
+            }
+          }
+          if (watchedRemoved) break;
+        } else if (record.type === "attributes" && record.target instanceof HTMLElement) {
+          const target = record.target;
+          if (target.hidden || (record.attributeName === "style" && target.style.display === "none")) {
+            this.requestOpenChange(false, "anchor-hidden");
+            return;
+          }
+          const idx = chainIndex.get(target);
+          if (idx !== undefined && idx > highestAttrIdx) {
+            highestAttrIdx = idx;
+          }
+        }
+      }
+
+      if (watchedRemoved) {
+        if (this.isScopeHidden()) {
+          this.requestOpenChange(false, "anchor-hidden");
+        } else if (this.open && this.isConnected) {
+          this.startScopeObserver();
+        }
+        return;
+      }
+
+      if (highestAttrIdx >= 0) {
+        scheduleStyleCheck(highestAttrIdx);
+      }
+    };
+
+    this.scopeObserver = new MutationObserver(check);
     for (const [node, flags] of targets) {
       this.scopeObserver.observe(node, {
         ...(flags.attributes ? { attributes: true, attributeFilter: HIDDEN_SCOPE_ATTRS } : {}),
@@ -1471,6 +1555,12 @@ export class LustrousMenu extends LustrousElement {
   }
 
   private stopScopeObserver(): void {
+    if (this.scopeCheckRaf && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(this.scopeCheckRaf);
+    }
+    this.scopeCheckRaf = 0;
+    this.scopeMaxMutatedIdx = -1;
+    this.scopeChain = [];
     this.scopeObserver?.disconnect();
     this.scopeObserver = undefined;
   }

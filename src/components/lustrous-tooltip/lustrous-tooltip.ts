@@ -7,7 +7,7 @@ import { autoPosition, type FloatingAlign, type FloatingSide } from "../../inter
 import { HoverIntentController } from "../../internal/hover-intent.js";
 import { playExpandIn } from "../../internal/motion.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
-import { LustrousShortcutScopeController } from "../../theme/shortcuts.js";
+import { LustrousShortcutScopeController } from "../../internal/shortcut-scope.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 
 export type LustrousTooltipSide = FloatingSide;

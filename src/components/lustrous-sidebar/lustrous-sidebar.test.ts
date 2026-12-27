@@ -506,17 +506,20 @@ describe("lustrous-sidebar", () => {
     expect(body.classList.contains("folded")).toBe(false);
     expect(sec.hasAttribute("data-lustrous-sticky-start")).toBe(true);
     await expect.poll(() => scrollable.getAttribute("scrim")).toBe("end");
+    await expect.poll(() => scrollable.scrollPaddingTop).toBeGreaterThan(0);
 
-    // Collapsing clears sticky marker and restores scrim="both".
+    // Collapsing clears sticky marker and restores scrim="both" and scrollPaddingTop.
     el.collapsed = true;
     await Promise.all([el.updateComplete, sec.updateComplete, scrollArea.updateComplete]);
     expect(sec.hasAttribute("data-lustrous-sticky-start")).toBe(false);
     await expect.poll(() => scrollable.getAttribute("scrim")).toBe("both");
+    await expect.poll(() => scrollable.scrollPaddingTop).toBeUndefined();
 
     // Re-expanding reactivates sticky scrim suppression; removing restores folded state.
     el.collapsed = false;
     await Promise.all([el.updateComplete, sec.updateComplete, scrollArea.updateComplete]);
     await expect.poll(() => scrollable.getAttribute("scrim")).toBe("end");
+    await expect.poll(() => scrollable.scrollPaddingTop).toBeGreaterThan(0);
 
     bar.remove();
     await Promise.all([sec.updateComplete, scrollArea.updateComplete]);
@@ -526,14 +529,17 @@ describe("lustrous-sidebar", () => {
     expect(body.inert).toBe(true);
     expect(sec.hasAttribute("data-lustrous-sticky-start")).toBe(false);
     await expect.poll(() => scrollable.getAttribute("scrim")).toBe("both");
+    await expect.poll(() => scrollable.scrollPaddingTop).toBeUndefined();
 
     // Disconnecting a sticky section clears scrim suppression on the scroll area.
     sec.append(bar);
     await Promise.all([sec.updateComplete, scrollArea.updateComplete]);
     await expect.poll(() => scrollable.getAttribute("scrim")).toBe("end");
+    await expect.poll(() => scrollable.scrollPaddingTop).toBeGreaterThan(0);
     sec.remove();
     await scrollArea.updateComplete;
     await expect.poll(() => scrollable.getAttribute("scrim")).toBe("both");
+    await expect.poll(() => scrollable.scrollPaddingTop).toBeUndefined();
     expect(sec.hasAttribute("data-lustrous-sticky-start")).toBe(false);
   });
 

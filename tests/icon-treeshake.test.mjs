@@ -134,5 +134,20 @@ describe("icon subpath tree-shaking regression", () => {
     expect(modalRes.modules.some((m) => m.endsWith("/dist/components/lustrous-prose-text/lustrous-prose-text.js"))).toBe(false);
     expect(modalRes.modules.some((m) => m.endsWith("/dist/internal/bidi.js"))).toBe(false);
     expect(modalRes.modules.some((m) => m.endsWith("/dist/internal/prose-scope.js"))).toBe(true);
+    expect(modalRes.modules.some((m) => m.endsWith("/dist/theme/shortcuts.js"))).toBe(false);
+    expect(modalRes.modules.some((m) => m.endsWith("/dist/internal/shortcut-scope.js"))).toBe(true);
+
+    for (const overlay of [
+      "lustrous-tooltip",
+      "lustrous-select",
+      "lustrous-side-panel",
+      "lustrous-popover",
+      "lustrous-menu",
+    ]) {
+      const overlayPath = resolve(ROOT, `dist/components/${overlay}/${overlay}.js`);
+      const overlayRes = await bundleEntry(`import ${JSON.stringify(overlayPath)};\n`);
+      expect(overlayRes.modules.some((m) => m.endsWith("/dist/theme/shortcuts.js")), overlay).toBe(false);
+      expect(overlayRes.modules.some((m) => m.endsWith("/dist/internal/shortcut-scope.js")), overlay).toBe(true);
+    }
   });
 });

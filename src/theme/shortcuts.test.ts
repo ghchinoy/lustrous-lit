@@ -11,9 +11,11 @@ import {
   LustrousShortcutController,
   LustrousShortcutScopeController,
   matchesShortcut,
+  registerExternalModal,
   resetKeyboardShortcutsForTesting,
   ROOT_SCOPE_ID,
   ShortcutManager,
+  unregisterExternalModal,
 } from "./shortcuts.js";
 
 @customElement("test-shortcut-host")
@@ -533,7 +535,7 @@ describe("Lustrous keyboard shortcuts", () => {
     }
   });
 
-  it("blocks shortcuts when external <dialog open> or [aria-modal='true'] exists in light or shadow DOM", () => {
+  it("blocks shortcuts when external <dialog open> or [aria-modal='true'] is focused, on composedPath, or registered without DOM crawls", () => {
     const manager = new ShortcutManager();
     const isMac = isMacPlatform();
     let count = 0;
@@ -548,53 +550,91 @@ describe("Lustrous keyboard shortcuts", () => {
       },
     });
 
-    const fireModK = () =>
-      window.dispatchEvent(
+    const fireModK = (target: EventTarget = window) =>
+      target.dispatchEvent(
         new KeyboardEvent("keydown", {
           key: "k",
           metaKey: isMac,
           ctrlKey: !isMac,
           bubbles: true,
+          composed: true,
           cancelable: true,
         }),
       );
 
     const lightDialog = document.createElement("dialog");
+    const lightBtn = document.createElement("button");
+    lightDialog.appendChild(lightBtn);
     const shadowHost = document.createElement("div");
     const shadowRoot = shadowHost.attachShadow({ mode: "open" });
     const shadowModal = document.createElement("div");
     shadowModal.setAttribute("aria-modal", "true");
+    const shadowBtn = document.createElement("button");
+    shadowModal.appendChild(shadowBtn);
+    const unfocusedModal = document.createElement("div");
+    unfocusedModal.setAttribute("aria-modal", "true");
+
+    const qsaDocSpy = vi.spyOn(document, "querySelectorAll");
+    const qsaShadowSpy = vi.spyOn(shadowRoot, "querySelectorAll");
 
     try {
       fireModK();
       expect(count).toBe(1);
 
-      // External light-DOM <dialog open> blocks shortcut
+      // Focused external light-DOM <dialog open> blocks shortcut
       lightDialog.setAttribute("open", "");
       document.body.appendChild(lightDialog);
-      fireModK();
+      lightBtn.focus();
+      fireModK(lightBtn);
       expect(count).toBe(1);
 
       // Managed scope attribute on the dialog does NOT block
       lightDialog.setAttribute(LUSTROUS_SHORTCUT_SCOPE_ATTR, "");
-      fireModK();
+      fireModK(lightBtn);
       expect(count).toBe(2);
       lightDialog.remove();
 
-      // External shadow-DOM [aria-modal="true"] blocks shortcut
+      // Focused external shadow-DOM [aria-modal="true"] blocks shortcut
       shadowRoot.appendChild(shadowModal);
       document.body.appendChild(shadowHost);
-      fireModK();
+      shadowBtn.focus();
+      fireModK(shadowBtn);
       expect(count).toBe(2);
 
       // Removing shadow modal unblocks shortcut
       shadowModal.remove();
       fireModK();
       expect(count).toBe(3);
+
+      // Unfocused external modal registered via registerExternalModal blocks window shortcuts
+      document.body.appendChild(unfocusedModal);
+      registerExternalModal(unfocusedModal);
+      fireModK();
+      expect(count).toBe(3);
+
+      unregisterExternalModal(unfocusedModal);
+      fireModK();
+      expect(count).toBe(4);
+
+      // Zero full-DOM or shadow-root crawls during matching shortcuts or Escape checks
+      const offScope = manager.activateScope("panel");
+      expect(
+        manager.canScopeHandleEscape(
+          "panel",
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+        ),
+      ).toBe(true);
+      offScope();
+      expect(qsaDocSpy).not.toHaveBeenCalled();
+      expect(qsaShadowSpy).not.toHaveBeenCalled();
     } finally {
+      qsaDocSpy.mockRestore();
+      qsaShadowSpy.mockRestore();
+      unregisterExternalModal(unfocusedModal);
       unreg();
       lightDialog.remove();
       shadowHost.remove();
+      unfocusedModal.remove();
       manager.resetForTesting();
     }
   });

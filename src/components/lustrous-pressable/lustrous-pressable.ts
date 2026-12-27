@@ -1,6 +1,11 @@
 import { css, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
+import {
+  ACCESSIBLE_DESCRIPTION_OBSERVED_ATTRIBUTES,
+  AccessibleDescriptionController,
+  accessibleDescriptionStyles,
+} from "../../internal/accessible-description.js";
 import { spacingRules, toCss } from "../../internal/style-gen.js";
 import { resolveLinkRel, sanitizeHref } from "../../internal/url.js";
 import { lustrousFocusRing, lustrousStateLayer } from "../../theme/theme.js";
@@ -30,6 +35,7 @@ export class LustrousPressable extends LustrousBox {
 
   static override styles = [
     ...lustrousBoxStyles,
+    accessibleDescriptionStyles,
     lustrousFocusRing,
     lustrousStateLayer,
     css`
@@ -102,12 +108,23 @@ export class LustrousPressable extends LustrousBox {
   @property({ reflect: true }) rel?: string;
   @property({ reflect: true }) download?: string;
 
+  private readonly a11yDesc = new AccessibleDescriptionController(this);
+
   static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, "aria-label", "aria-current", "aria-disabled", "aria-expanded", "aria-pressed"];
+    return [
+      ...super.observedAttributes,
+      "aria-label",
+      "aria-current",
+      "aria-disabled",
+      "aria-expanded",
+      "aria-pressed",
+      ...ACCESSIBLE_DESCRIPTION_OBSERVED_ATTRIBUTES,
+    ];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
+    this.a11yDesc.handleAttributeChange(name);
     if (
       name === "aria-label" ||
       name === "aria-current" ||
@@ -143,40 +160,44 @@ export class LustrousPressable extends LustrousBox {
     const ariaPressed = hostPressed !== null ? hostPressed : this.selected ? "true" : nothing;
     const ariaDisabled = this.disabled || this.isAriaDisabled ? "true" : (this.getAttribute("aria-disabled") ?? nothing);
     const tabindex = this.focusable ? nothing : "-1";
+    const describedBy = this.a11yDesc.resolveAriaDescribedBy() ?? nothing;
+    const descSpan = this.a11yDesc.renderDescription();
 
     if (this.href) {
       return html`<a
-        part="inner"
-        class=${cls}
-        href=${ifDefined(this.disabled ? undefined : sanitizeHref(this.href))}
-        target=${ifDefined(this.target)}
-        rel=${ifDefined(resolveLinkRel(this.target, this.rel))}
-        download=${ifDefined(this.download)}
-        role=${this.disabled ? "link" : nothing}
-        aria-disabled=${ariaDisabled}
-        aria-label=${label}
-        aria-current=${current}
-        tabindex=${this.disabled ? "-1" : tabindex}
-        @click=${this.handleClick}
-        ><slot></slot
-      ></a>`;
+          part="inner"
+          class=${cls}
+          href=${ifDefined(this.disabled ? undefined : sanitizeHref(this.href))}
+          target=${ifDefined(this.target)}
+          rel=${ifDefined(resolveLinkRel(this.target, this.rel))}
+          download=${ifDefined(this.download)}
+          role=${this.disabled ? "link" : nothing}
+          aria-disabled=${ariaDisabled}
+          aria-label=${label}
+          aria-describedby=${describedBy}
+          aria-current=${current}
+          tabindex=${this.disabled ? "-1" : tabindex}
+          @click=${this.handleClick}
+          ><slot></slot
+        ></a>${descSpan}`;
     }
 
     return html`<button
-      part="inner"
-      class=${cls}
-      type="button"
-      ?disabled=${this.disabled}
-      aria-disabled=${this.disabled ? (this.isAriaDisabled ? "true" : nothing) : (this.getAttribute("aria-disabled") ?? nothing)}
-      aria-label=${label}
-      aria-current=${current}
-      aria-expanded=${ariaExpanded}
-      aria-pressed=${ariaPressed}
-      tabindex=${tabindex}
-      @click=${this.handleClick}
-    >
-      <slot></slot>
-    </button>`;
+        part="inner"
+        class=${cls}
+        type="button"
+        ?disabled=${this.disabled}
+        aria-disabled=${this.disabled ? (this.isAriaDisabled ? "true" : nothing) : (this.getAttribute("aria-disabled") ?? nothing)}
+        aria-label=${label}
+        aria-describedby=${describedBy}
+        aria-current=${current}
+        aria-expanded=${ariaExpanded}
+        aria-pressed=${ariaPressed}
+        tabindex=${tabindex}
+        @click=${this.handleClick}
+      >
+        <slot></slot></button
+      >${descSpan}`;
   }
 }
 

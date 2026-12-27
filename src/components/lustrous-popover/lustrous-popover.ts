@@ -18,7 +18,7 @@ import { getConnectedSnackbars } from "../../internal/snackbar-registry.js";
 import { setHostVar, toCss } from "../../internal/style-gen.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { LustrousViewportController } from "../../theme/media.js";
-import { LustrousShortcutScopeController } from "../../theme/shortcuts.js";
+import { LustrousShortcutScopeController } from "../../internal/shortcut-scope.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import "../lustrous-bottom-sheet/lustrous-bottom-sheet.js";
 import type { LustrousPaddingValue } from "../lustrous-box/lustrous-box.js";

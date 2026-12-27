@@ -1,6 +1,11 @@
 import { css, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
+import {
+  ACCESSIBLE_DESCRIPTION_OBSERVED_ATTRIBUTES,
+  AccessibleDescriptionController,
+  accessibleDescriptionStyles,
+} from "../../internal/accessible-description.js";
 import { resolveLinkRel, sanitizeHref } from "../../internal/url.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousFocusRing } from "../../theme/theme.js";
@@ -31,6 +36,7 @@ export class LustrousLink extends LustrousElement {
 
   static override styles = [
     lustrousBase,
+    accessibleDescriptionStyles,
     css`
       :host {
         display: inline;
@@ -133,12 +139,15 @@ export class LustrousLink extends LustrousElement {
   /** Appends a trailing external-link indicator icon. @default false */
   @property({ type: Boolean, reflect: true }) external = false;
 
+  private readonly a11yDesc = new AccessibleDescriptionController(this);
+
   static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, "aria-label", "aria-current"];
+    return [...super.observedAttributes, "aria-label", "aria-current", ...ACCESSIBLE_DESCRIPTION_OBSERVED_ATTRIBUTES];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
+    this.a11yDesc.handleAttributeChange(name);
     if (name === "aria-label" || name === "aria-current") this.requestUpdate();
   }
 
@@ -152,38 +161,42 @@ export class LustrousLink extends LustrousElement {
   protected override render() {
     const cls = ["link", "focus-ring", this.disabled ? "disabled" : ""].filter(Boolean).join(" ");
     const label = this.getAttribute("aria-label") || nothing;
+    const describedBy = this.a11yDesc.resolveAriaDescribedBy() ?? nothing;
+    const descSpan = this.a11yDesc.renderDescription();
     const content = html`<slot></slot>${this.external
       ? html`<span part="external-icon" class="external-icon">${renderIcon("arrowOutward", 14)}</span>`
       : nothing}`;
 
     if (this.href !== undefined) {
       return html`<a
-        part="link"
-        class=${cls}
-        href=${ifDefined(this.disabled ? undefined : sanitizeHref(this.href))}
-        target=${ifDefined(this.target)}
-        rel=${ifDefined(resolveLinkRel(this.target, this.rel))}
-        download=${ifDefined(this.download)}
-        role=${this.disabled ? "link" : nothing}
-        aria-disabled=${this.disabled ? "true" : nothing}
-        aria-label=${label}
-        aria-current=${this.getAttribute("aria-current") || nothing}
-        tabindex=${this.disabled ? "-1" : nothing}
-        @click=${this.handleClick}
-        >${content}</a
-      >`;
+          part="link"
+          class=${cls}
+          href=${ifDefined(this.disabled ? undefined : sanitizeHref(this.href))}
+          target=${ifDefined(this.target)}
+          rel=${ifDefined(resolveLinkRel(this.target, this.rel))}
+          download=${ifDefined(this.download)}
+          role=${this.disabled ? "link" : nothing}
+          aria-disabled=${this.disabled ? "true" : nothing}
+          aria-label=${label}
+          aria-describedby=${describedBy}
+          aria-current=${this.getAttribute("aria-current") || nothing}
+          tabindex=${this.disabled ? "-1" : nothing}
+          @click=${this.handleClick}
+          >${content}</a
+        >${descSpan}`;
     }
 
     return html`<button
-      part="link"
-      class=${cls}
-      type="button"
-      ?disabled=${this.disabled}
-      aria-label=${label}
-      @click=${this.handleClick}
-    >
-      ${content}
-    </button>`;
+        part="link"
+        class=${cls}
+        type="button"
+        ?disabled=${this.disabled}
+        aria-label=${label}
+        aria-describedby=${describedBy}
+        @click=${this.handleClick}
+      >
+        ${content}</button
+      >${descSpan}`;
   }
 }
 

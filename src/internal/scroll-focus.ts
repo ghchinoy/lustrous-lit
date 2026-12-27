@@ -1,10 +1,13 @@
 import { nothing, type ReactiveController, type ReactiveControllerHost } from "lit";
+import { observeResize } from "./resize-observer.js";
 
 export interface ScrollOverflowState {
   readonly canScrollX: boolean;
   readonly canScrollY: boolean;
   readonly maxX: number;
   readonly maxY: number;
+  readonly scrollTop: number;
+  readonly scrollLeft: number;
 }
 
 export interface LustrousScrollFocusTarget {
@@ -34,6 +37,8 @@ const EMPTY_STATE: ScrollOverflowState = Object.freeze({
   canScrollY: false,
   maxX: 0,
   maxY: 0,
+  scrollTop: 0,
+  scrollLeft: 0,
 });
 
 function isScrollableOverflow(value: string): boolean {
@@ -63,19 +68,65 @@ ${focusVisible} {
 }`;
 }
 
+interface BatchedScrollFocusEntry {
+  readPhase(): boolean | null;
+  writePhase(changed: boolean): void;
+}
+
+const dirtyScrollFocusControllers = new Set<BatchedScrollFocusEntry>();
+let scrollFocusRafId = 0;
+
+function flushScrollFocusBatch(): void {
+  scrollFocusRafId = 0;
+  if (dirtyScrollFocusControllers.size === 0) return;
+  const batch = [...dirtyScrollFocusControllers];
+  dirtyScrollFocusControllers.clear();
+
+  // Phase 1 (Read): Sync observed targets and read scroll geometry across all dirty controllers first.
+  const results: Array<{ ctrl: BatchedScrollFocusEntry; changed: boolean }> = [];
+  for (const ctrl of batch) {
+    const changed = ctrl.readPhase();
+    if (changed !== null) {
+      results.push({ ctrl, changed });
+    }
+  }
+
+  // Phase 2 (Write): Apply callbacks and Lit updates only after all DOM reads complete.
+  for (const { ctrl, changed } of results) {
+    ctrl.writePhase(changed);
+  }
+}
+
+function scheduleScrollFocusController(ctrl: BatchedScrollFocusEntry): void {
+  if (typeof requestAnimationFrame !== "function") return;
+  dirtyScrollFocusControllers.add(ctrl);
+  if (!scrollFocusRafId) {
+    scrollFocusRafId = requestAnimationFrame(flushScrollFocusBatch);
+  }
+}
+
+function unscheduleScrollFocusController(ctrl: BatchedScrollFocusEntry): void {
+  dirtyScrollFocusControllers.delete(ctrl);
+  if (dirtyScrollFocusControllers.size === 0 && scrollFocusRafId && typeof cancelAnimationFrame === "function") {
+    cancelAnimationFrame(scrollFocusRafId);
+    scrollFocusRafId = 0;
+  }
+}
+
 /**
- * Shared Lit `ReactiveController` that observes one or more scroll containers with `ResizeObserver`,
- * tracks vertical and horizontal overflow along `auto` / `scroll` axes, and drives conditional
- * `tabindex="0"` for WCAG 2.2 SC 2.1.1 keyboard scrollability without adding tab stops when content fits.
+ * Shared Lit `ReactiveController` that observes one or more scroll containers via the pooled
+ * `ResizeObserver`, tracks vertical and horizontal overflow along `auto` / `scroll` axes in
+ * a batched read-before-write animation frame, and drives conditional `tabindex="0"` for
+ * WCAG 2.2 SC 2.1.1 keyboard scrollability without adding tab stops when content fits.
  */
-export class LustrousScrollFocusController<K extends string = string> implements ReactiveController {
+export class LustrousScrollFocusController<K extends string = string>
+  implements ReactiveController, BatchedScrollFocusEntry
+{
   private readonly host: ReactiveControllerHost;
   private readonly options: LustrousScrollFocusOptions<K>;
   private readonly keys: readonly K[];
   private readonly states: Record<K, ScrollOverflowState>;
-  private readonly observed = new Set<Element>();
-  private ro?: ResizeObserver;
-  private measureRaf = 0;
+  private readonly observedCleanups = new Map<Element, () => void>();
   private selfUpdating = false;
   private targetsDirty = true;
 
@@ -140,38 +191,34 @@ export class LustrousScrollFocusController<K extends string = string> implements
     return this.options.active ? this.options.active() : true;
   }
 
-  private deactivate(): void {
-    this.cancelScheduledMeasure();
-    if (this.ro) {
-      this.ro.disconnect();
-      this.ro = undefined;
-      this.observed.clear();
-    }
+  private clearObservedElements(): void {
+    for (const cleanup of this.observedCleanups.values()) cleanup();
+    this.observedCleanups.clear();
   }
 
-  /** Schedules a measurement pass on the next animation frame (coalescing repeated updates). */
+  private deactivate(): void {
+    unscheduleScrollFocusController(this);
+    this.clearObservedElements();
+  }
+
+  /** Schedules a batched measurement pass on the shared animation frame. */
   scheduleMeasure(syncTargets = true): void {
     if (syncTargets) this.targetsDirty = true;
     if (!this.isActive()) {
       this.deactivate();
       return;
     }
-    if (typeof requestAnimationFrame !== "function") return;
-    if (this.measureRaf) return;
-    this.measureRaf = requestAnimationFrame(() => {
-      this.measureRaf = 0;
-      this.measure();
-    });
+    scheduleScrollFocusController(this);
   }
 
-  /** Syncs `ResizeObserver` targets (when dirty) and re-measures vertical/horizontal overflow immediately. */
-  measure(): void {
+  /** @internal Phase 1 of batched frame: read-only geometry measurement. Returns `null` if skipped. */
+  readPhase(): boolean | null {
     if (!this.isActive()) {
       this.deactivate();
-      return;
+      return null;
     }
-    if (typeof getComputedStyle !== "function") return;
-    if (this.targetsDirty || !this.ro) {
+    if (typeof getComputedStyle !== "function") return null;
+    if (this.targetsDirty || this.observedCleanups.size === 0) {
       this.syncObservedElements();
       this.targetsDirty = false;
     }
@@ -195,6 +242,8 @@ export class LustrousScrollFocusController<K extends string = string> implements
           canScrollY: scrollsY && maxY > threshold,
           maxX,
           maxY,
+          scrollTop: el.scrollTop,
+          scrollLeft: el.scrollLeft,
         };
       }
 
@@ -204,6 +253,12 @@ export class LustrousScrollFocusController<K extends string = string> implements
       this.states[key] = next;
     }
 
+    return changed;
+  }
+
+  /** @internal Phase 2 of batched frame: write callbacks and host update scheduling. */
+  writePhase(changed: boolean): void {
+    if (!this.isActive()) return;
     this.options.onMeasure?.(this.states);
     if (changed) {
       this.selfUpdating = true;
@@ -211,11 +266,13 @@ export class LustrousScrollFocusController<K extends string = string> implements
     }
   }
 
-  private cancelScheduledMeasure(): void {
-    if (this.measureRaf && typeof cancelAnimationFrame === "function") {
-      cancelAnimationFrame(this.measureRaf);
+  /** Syncs observed targets (when dirty) and re-measures vertical/horizontal overflow synchronously. */
+  measure(): void {
+    unscheduleScrollFocusController(this);
+    const changed = this.readPhase();
+    if (changed !== null) {
+      this.writePhase(changed);
     }
-    this.measureRaf = 0;
   }
 
   private resolveThreshold(): number {
@@ -258,28 +315,22 @@ export class LustrousScrollFocusController<K extends string = string> implements
     }
 
     if (desired.size === 0) {
-      if (this.ro) {
-        this.ro.disconnect();
-        this.ro = undefined;
-        this.observed.clear();
-      }
+      this.clearObservedElements();
       return;
     }
 
-    if (!this.ro) {
-      this.ro = new ResizeObserver(() => this.scheduleMeasure(false));
-    }
-
-    for (const prev of this.observed) {
+    for (const [prev, cleanup] of this.observedCleanups) {
       if (!desired.has(prev)) {
-        this.ro.unobserve(prev);
-        this.observed.delete(prev);
+        cleanup();
+        this.observedCleanups.delete(prev);
       }
     }
     for (const next of desired) {
-      if (!this.observed.has(next)) {
-        this.ro.observe(next);
-        this.observed.add(next);
+      if (!this.observedCleanups.has(next)) {
+        this.observedCleanups.set(
+          next,
+          observeResize(next, () => this.scheduleMeasure(false)),
+        );
       }
     }
   }

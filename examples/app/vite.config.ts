@@ -1,7 +1,50 @@
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig, type HtmlTagDescriptor, type Plugin } from "vite";
 
 const repoPath = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
+
+/**
+ * Injects `<link rel="preload" as="font" type="font/woff2" crossorigin>` tags for the
+ * primary Latin webfont subsets emitted by Vite so cold loads start font fetches in parallel
+ * with scripts instead of waiting behind JS execution.
+ */
+function preloadPrimaryLatinFontsPlugin(): Plugin {
+  let resolvedBase = "/";
+  return {
+    name: "meridian-preload-primary-latin-fonts",
+    configResolved(config) {
+      resolvedBase = config.base.endsWith("/") ? config.base : `${config.base}/`;
+    },
+    transformIndexHtml: {
+      order: "post",
+      handler(html, ctx) {
+        if (!ctx.bundle) return html;
+        const tags: HtmlTagDescriptor[] = [];
+        for (const fileName of Object.keys(ctx.bundle)) {
+          if (
+            fileName.endsWith(".woff2") &&
+            (fileName.includes("GoogleSansFlex-latin-") || fileName.includes("GoogleSansCode-latin-")) &&
+            !fileName.includes("latin-ext") &&
+            !fileName.includes("Italic")
+          ) {
+            tags.push({
+              tag: "link",
+              attrs: {
+                rel: "preload",
+                as: "font",
+                type: "font/woff2",
+                href: `${resolvedBase}${fileName}`,
+                crossorigin: "",
+              },
+              injectTo: "head",
+            });
+          }
+        }
+        return tags.length > 0 ? { html, tags } : html;
+      },
+    },
+  };
+}
 
 const COMPONENTS = [
   "lustrous-action-bar",
@@ -61,6 +104,7 @@ const COMPONENTS = [
 ] as const;
 
 export default defineConfig({
+  plugins: [preloadPrimaryLatinFontsPlugin()],
   resolve: {
     alias: [
       {

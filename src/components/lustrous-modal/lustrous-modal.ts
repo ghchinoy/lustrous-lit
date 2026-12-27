@@ -8,7 +8,7 @@ import { spacingRules, toCss } from "../../internal/style-gen.js";
 import type { LustrousCloseReason, LustrousOpenChangeCompleteEvent } from "../../theme/events.js";
 import "../../theme/events.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
-import { LustrousShortcutScopeController } from "../../theme/shortcuts.js";
+import { LustrousShortcutScopeController } from "../../internal/shortcut-scope.js";
 import { lustrousBase } from "../../theme/theme.js";
 import type { LustrousPaddingValue } from "../lustrous-box/lustrous-box.js";
 import { reconnectProseScopes } from "../../internal/prose-scope.js";

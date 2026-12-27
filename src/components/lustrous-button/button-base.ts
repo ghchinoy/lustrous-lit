@@ -1,6 +1,10 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
+import {
+  ACCESSIBLE_DESCRIPTION_OBSERVED_ATTRIBUTES,
+  AccessibleDescriptionController,
+} from "../../internal/accessible-description.js";
 import { lustrousSrOnly } from "../../internal/a11y.js";
 import { resolveLinkRel, sanitizeHref } from "../../internal/url.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
@@ -195,13 +199,15 @@ export class LustrousButtonBase extends LustrousElement {
 
   protected readonly internals: ElementInternals | undefined =
     typeof this.attachInternals === "function" ? this.attachInternals() : undefined;
+  private readonly a11yDesc = new AccessibleDescriptionController(this, "btn-desc");
 
   static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
+    return [...super.observedAttributes, ...FORWARDED_ARIA, ...ACCESSIBLE_DESCRIPTION_OBSERVED_ATTRIBUTES];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
+    this.a11yDesc.handleAttributeChange(name);
     if ((FORWARDED_ARIA as readonly string[]).includes(name)) this.requestUpdate();
   }
 
@@ -264,11 +270,9 @@ export class LustrousButtonBase extends LustrousElement {
   protected renderControl(classes: string, content: TemplateResult): TemplateResult {
     const disabledCls = this.disabled ? "disabled" : this.isAriaDisabled ? "aria-disabled" : "";
     const cls = `btn focus-ring state-layer ${classes} ${disabledCls}`;
-    const desc = (this.ariaDescription ?? this.getAttribute("aria-description"))?.trim() || "";
-    const descSpan = desc ? html`<span id="btn-desc" class="sr-only">${desc}</span>` : nothing;
+    const descSpan = this.a11yDesc.renderDescription();
     const extraDescs = this.renderExtraDescriptions();
-    const describedByParts = [this.buttonAriaDescribedBy()?.trim(), desc ? "btn-desc" : undefined].filter(Boolean);
-    const describedBy = describedByParts.length ? describedByParts.join(" ") : nothing;
+    const describedBy = this.a11yDesc.resolveAriaDescribedBy([this.buttonAriaDescribedBy()]) ?? nothing;
     if (this.href) {
       return html`<a
           part="button"
