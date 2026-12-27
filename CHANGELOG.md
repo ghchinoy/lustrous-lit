@@ -8,6 +8,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-26
+
+### Added
+
+- **Shared `AccessibleDescriptionController` (`src/internal/accessible-description.ts`):** Added an SSR-safe Lit `ReactiveController` that forwards host `aria-description` and mirrors live `MutationObserver`-backed `aria-describedby` IDREFs into a shadow-local `.sr-only` span across `<lustrous-pressable>` (including `<lustrous-segmented-list-button>` and `<lustrous-segmented-list-link>`), `<lustrous-link>`, interactive `<lustrous-list-item>`, and `<lustrous-button>` / icon buttons (WCAG 2.2 SC 4.1.2 / 1.3.1), restoring tooltip descriptions and external caption links across Shadow DOM boundaries.
+- **External modal registry exports (`src/theme/shortcuts.ts`, `src/internal/modal-registry.ts`):** Exported `registerExternalModal()` and `unregisterExternalModal()` so third-party or unfocused external modals can block Lustrous shortcuts and overlay Escape handling in O(1) time without DOM crawling.
+
+### Changed
+
+- **Performance (standalone overlay bundles): decoupled `ShortcutScopeRegistry` (`src/internal/shortcut-scope.ts`):** Extracted overlay Escape scope layering out of `src/theme/shortcuts.ts` and updated `<lustrous-modal>`, `<lustrous-tooltip>`, `<lustrous-select>`, `<lustrous-side-panel>`, `<lustrous-popover>`, and `<lustrous-menu>` to import `LustrousShortcutScopeController` directly, allowing bundlers to tree-shake `ShortcutManager` and `parseShortcutChord` from standalone overlay subpaths.
+- **Performance (`ShortcutManager`): O(depth) keydown modal check:** Replaced synchronous full-document and shadow-root `querySelectorAll("*")` crawls during matching shortcut and Escape dispatch with O(1) registry lookups plus O(depth) `event.composedPath()` and `activeElement` ancestry checks.
+- **Performance (`LustrousScrollFocusController`): batched rAF read/write phases & pooled `ResizeObserver`:** Split scroll-focus measurement into a shared module-level read-then-write animation frame backed by `observeResize()` and passed pre-read `scrollTop` / `scrollLeft` into `<lustrous-scrollable-box>` to eliminate O(N) mount/resize layout thrashing.
+- **Performance (BiDi & menu scope observation):** Memoized BiDi direction and technical-token scans per `(text, dir)` in `<lustrous-prose-text>` (eliminating the double RTL range scan) and `<lustrous-sidebar-item>`, and filtered `MutationRecord[]` with rAF-coalesced `getComputedStyle` checks in `<lustrous-menu>` so unrelated `document.body` churn performs zero style reads.
+- **Meridian Studio reference app (`examples/app`):** Linked `@ghchinoy/lustrous-lit/theme.css` and added a Vite `transformIndexHtml` plugin injecting `<link rel="preload" as="font" type="font/woff2" crossorigin>` for hashed primary Latin WOFF2 subsets so theme styling and webfonts fetch in parallel with scripts.
+
+### Fixed
+
+- **Sticky sidebar header focus occlusion (`<lustrous-sidebar-scroll-area>`):** Observed active `sticky-header-replacement` heights via `observeResize()` and synced them to `scrollPaddingTop` on `<lustrous-scrollable-box>` so upward `Shift+Tab` keyboard focus is never hidden behind sticky sidebar headers (WCAG 2.2 SC 2.4.11).
+
 ## [0.6.0] - 2026-12-24
 
 _Visual & accessibility polish release: recalibrates elevated-surface semantic tokens to WCAG 2.2 AA (≥ 4.5:1), adds non-color cues for selected states, progress tracks, links, and timeline milestones, enables wrap-by-default reflow at 320px / 200% zoom, and optimizes floating positioning and closed-overlay rendering._
@@ -223,7 +242,8 @@ _Initial release._
 - **Icons & Scoped Keyboard Shortcuts:** `<lustrous-icon>`, `<lustrous-chevron-icon>`, `renderIcon()`, `registerLustrousIcons()` with 137 core 24×24 stroke icons, plus `<lustrous-kbd>`, `<lustrous-keyboard-shortcuts-modal>`, `ShortcutManager`, and shortcut reactive controllers.
 - **Reference App, Agent Skill & Verification Suite:** **Meridian Studio** (`examples/app`), `.agents/skills/lustrous-lit/SKILL.md`, `custom-elements.json`, Storybook 10 docs, `@lit-labs/ssr` render + hydration checks, Vitest cross-browser unit suites (`chromium`, `firefox`, `webkit`), Playwright visual baselines (`light`, `dark`, `forced-colors`), and `axe-core` WCAG 2.1 AA audits.
 
-[Unreleased]: https://github.com/ghchinoy/lustrous-lit/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/ghchinoy/lustrous-lit/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.4.0...v0.4.1
