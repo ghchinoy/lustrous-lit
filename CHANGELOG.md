@@ -8,6 +8,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-27
+
+_Performance, SSR, build-size, and WCAG 2.2 AA polish release: adds shared 2px selection borders, token-grounded high-contrast text shimmer, 24px bottom-sheet handle targets, deferred closed modal subtrees, hot-path layout/BiDi/highlight optimizations, and a post-`tsc` Lit AST template minifier._
+
+### Added
+
+- **Shared 2px selection border token & mixin (`src/theme/theme.ts`):** Added derived `--lustrous-color-selection-border` token (default `var(--lustrous-color-primary)`) and exported `lustrousSelectionIndicator` from `@ghchinoy/lustrous-lit/theme`, applied across `<lustrous-segmented-control>`, pill `<lustrous-tabs>`, `<lustrous-list-item selected>`, `<lustrous-sidebar-item active>`, `<lustrous-menu>` selected items, `<lustrous-pressable selected>`, and selected toggle buttons to guarantee ≥ 3:1 non-text contrast without layout shift or focus-ring collision (WCAG 2.2 SC 1.4.11).
+- **Custom shimmer peak token (`<lustrous-text>`):** Documented `@cssprop --lustrous-text-shimmer-color` for customizing the highlight sweep on `<lustrous-text shimmer>` and `lustrousTextShimmer` hosts.
+- **Static link-underline audit rule (`A11Y-04`):** Added warning rule `A11Y-04` in `plugins/lustrous-lit/skills/lustrous-reviewer/scripts/audit-lustrous.mjs` flagging `<lustrous-link underline="none">` inside body prose (`<p>`, `<lustrous-text>`, `<lustrous-prose-text>`) or outside `<nav>` landmarks (WCAG 2.2 SC 1.4.1 / F73).
+- **Post-`tsc` Lit AST template minifier (`scripts/minify-lit-templates.mjs`):** Added a TypeScript 5.9 AST pass after `tsc` (and a production-only Vite plugin in `examples/app/vite.config.ts`) that minifies Lit `css`, `html`, and `svg` tagged templates while preserving quoted CSS strings, `calc(...)` spacing, descendant pseudo-classes, and whitespace-sensitive `<pre>`/`<code>`/`<textarea>`/`<script>`/`<style>` templates, composing updated `.js.map` source maps (~76–84 KiB saved across `dist/`).
+- **Shared internal controllers (`src/internal/aria-describedby-mirror.ts`, `src/internal/modal-trigger.ts`):** Extracted a dirty-gated IDREF mirror helper shared by `AccessibleDescriptionController` and `FormAriaController` and a shared modal trigger-slot controller powering deferred modal overlays.
+
+### Changed
+
+- **High-contrast `<lustrous-text shimmer>` & `lustrousTextShimmer` (`src/components/lustrous-text/lustrous-text.ts`):** Replaced alpha-mask shimmer with a token-grounded `background-clip: text` highlight sweep maintaining ≥ 4.5:1 contrast across every interpolated sRGB frame and all 10 surfaces in light and dark themes (WCAG 2.2 SC 1.4.3), resetting cleanly under `prefers-reduced-motion: reduce` and `forced-colors: active`.
+- **Hardened `<lustrous-link underline="none">` (`src/components/lustrous-link/lustrous-link.ts`):** Restored underlines on `:hover:not(.disabled)` and inside `@media (forced-colors: active)` and documented that `underline="none"` is reserved for standalone navigation lists (WCAG 2.2 SC 1.4.1 / G182).
+- **Performance (SSR & closed overlays): deferred closed modal subtrees (`<lustrous-modal>`, `<lustrous-bottom-sheet>`, `<lustrous-dialog>`, `<lustrous-keyboard-shortcuts-modal>`, `<lustrous-photo-lightbox>`, `<lustrous-video-lightbox>`):** Added reactive `isSurfaceMounted` lifecycle state on `LustrousModal` and gated closed subtrees while keeping `<slot name="trigger">` wired via `ModalTriggerController`, reducing every closed modal overlay to 1 shadow root and 0 nested custom elements in `@lit-labs/ssr` output.
+- **Performance (`<lustrous-select>`): imperative O(1) active highlight & delegated events:** Converted `activeIndex` to a non-reactive field updating `.active` and `aria-activedescendant` imperatively with zero Lit re-renders on keyboard or hover, stepped directly over options without allocating arrays, guarded `syncFormValueAndValidity()`, and delegated option listeners on `.listbox`.
+- **Performance (`<lustrous-text-area>`, `<lustrous-text-input>`): batched rAF auto-grow & zero-read scrim metrics:** Added a 5-phase shared `requestAnimationFrame` resize batch queue, skipped `height: 0px` collapses on monotonic appends and min-height steady state, avoided forced `scrollTop` layout writes when not scrolled, and passed pre-measured `{ offset, max }` metrics into `updateOverflow()`.
+- **Performance (`<lustrous-prose-text>`, `src/internal/bidi.ts`): incremental streaming BiDi:** Added safe whitespace and RTL isolation boundary scanning with cumulative prefix caches, `O(1)` `firstElementChild !== null` checks, microtask-coalesced `MutationObserver`/`slotchange` reads, and single-delta `applyDelta()` scope updates for linear `O(L)` append streaming.
+- **Performance (`<lustrous-box>`, `<lustrous-sidebar-scroll-area>`, `installLustrousTheme`):** Precomputed `FREE_VALUE_MAP` and iterated only `changed.keys()` in `LustrousBox.willUpdate()`; cached sticky sidebar header heights from `ResizeObserverEntry.borderBoxSize` with coalesced syncs; and skipped adopting the duplicate JS theme stylesheet in `installLustrousTheme()` when a linked `lustrous-theme.css` already defines core tokens on `:root`.
+- **Meridian Studio reference app (`examples/app`):** Extracted lightweight `theme-brand-state.ts` and lazy-loaded `overview-page.js` and `theme-presets.js` on demand in `app-shell.ts`.
+
+### Fixed
+
+- **`<lustrous-bottom-sheet>` handle target size (`src/components/lustrous-bottom-sheet/lustrous-bottom-sheet.ts`):** Raised `[part="handle"]` to `min-height: 24px` (`box-sizing: border-box`, bottom padding `var(--lustrous-space-s)`) to meet WCAG 2.2 SC 2.5.8 Target Size (Minimum) across standalone sheets and `mobile-drawer` dialogs/popovers.
+
 ## [0.6.1] - 2026-12-26
 
 ### Added
@@ -242,7 +269,8 @@ _Initial release._
 - **Icons & Scoped Keyboard Shortcuts:** `<lustrous-icon>`, `<lustrous-chevron-icon>`, `renderIcon()`, `registerLustrousIcons()` with 137 core 24×24 stroke icons, plus `<lustrous-kbd>`, `<lustrous-keyboard-shortcuts-modal>`, `ShortcutManager`, and shortcut reactive controllers.
 - **Reference App, Agent Skill & Verification Suite:** **Meridian Studio** (`examples/app`), `.agents/skills/lustrous-lit/SKILL.md`, `custom-elements.json`, Storybook 10 docs, `@lit-labs/ssr` render + hydration checks, Vitest cross-browser unit suites (`chromium`, `firefox`, `webkit`), Playwright visual baselines (`light`, `dark`, `forced-colors`), and `axe-core` WCAG 2.1 AA audits.
 
-[Unreleased]: https://github.com/ghchinoy/lustrous-lit/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/ghchinoy/lustrous-lit/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.4.1...v0.5.0
