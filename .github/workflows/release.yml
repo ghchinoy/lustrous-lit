@@ -58,6 +58,9 @@ jobs:
       - name: Build package
         run: pnpm build
 
+      - name: Verify Agent Plugin & DESIGN.md sync
+        run: pnpm check:plugin
+
       - name: Run unit tests
         run: pnpm test
 

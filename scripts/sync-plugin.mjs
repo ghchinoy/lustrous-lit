@@ -238,10 +238,155 @@ const outputs = new Map([
   ],
 ]);
 
+// Validate root DESIGN.md frontmatter tokens & Design Alpha headings against src/theme/tokens.ts
+function validateDesignMd(raw) {
+  const errors = [];
+  const fmMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
+  if (!fmMatch) {
+    errors.push("DESIGN.md is missing valid opening/closing --- YAML frontmatter delimiters.");
+    return errors;
+  }
+  const [, fmText, bodyText] = fmMatch;
+
+  // Minimal indentation-based parser for 2- and 3-level key: value YAML blocks in DESIGN.md
+  const sections = {};
+  let topKey = null;
+  let subKey = null;
+  const unquote = (s) => {
+    const t = s.trim();
+    if ((t.startsWith("'") && t.endsWith("'")) || (t.startsWith('"') && t.endsWith('"'))) {
+      return t.slice(1, -1);
+    }
+    return t;
+  };
+  for (const rawLine of fmText.split(/\r?\n/)) {
+    if (!rawLine.trim() || rawLine.trim().startsWith("#")) continue;
+    const indent = rawLine.match(/^ */)[0].length;
+    const m = rawLine.trim().match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
+    if (!m) continue;
+    const [, key, val] = m;
+    if (indent === 0) {
+      topKey = key;
+      subKey = null;
+      sections[topKey] = val ? unquote(val) : {};
+    } else if (indent === 2 && topKey && typeof sections[topKey] === "object") {
+      if (val) {
+        sections[topKey][key] = unquote(val);
+        subKey = null;
+      } else {
+        sections[topKey][key] = {};
+        subKey = key;
+      }
+    } else if (indent === 4 && topKey && subKey && typeof sections[topKey][subKey] === "object") {
+      sections[topKey][subKey][key] = unquote(val);
+    }
+  }
+
+  const COLOR_ALIAS = {
+    text: "on-surface",
+    text_muted: "on-surface-variant",
+    success: "positive",
+    success_container: "positive-container",
+    on_success_container: "on-positive-container",
+    code_text: "code-primary-text",
+  };
+  const resolveColorToken = (k) => COLOR_ALIAS[k] ?? k.replace(/_/g, "-");
+
+  if (!sections.colors || typeof sections.colors !== "object") {
+    errors.push("DESIGN.md frontmatter is missing 'colors' mapping.");
+  } else {
+    for (const [k, v] of Object.entries(sections.colors)) {
+      const isDark = k.startsWith("dark_");
+      const tokenKey = resolveColorToken(isDark ? k.slice(5) : k);
+      const expected = isDark ? (darkColors[tokenKey] ?? lightColors[tokenKey]) : lightColors[tokenKey];
+      if (!expected) {
+        errors.push(`DESIGN.md colors.${k} maps to unknown token '${tokenKey}' in src/theme/tokens.ts.`);
+      } else if (String(v).toLowerCase() !== String(expected).toLowerCase()) {
+        errors.push(`DESIGN.md colors.${k} is '${v}' but src/theme/tokens.ts '${tokenKey}' (${isDark ? "dark" : "light"}) is '${expected}'.`);
+      }
+    }
+  }
+
+  if (!sections.spacing || typeof sections.spacing !== "object") {
+    errors.push("DESIGN.md frontmatter is missing 'spacing' mapping.");
+  } else {
+    for (const [k, v] of Object.entries(sections.spacing)) {
+      if (spacing[k] !== v) {
+        errors.push(`DESIGN.md spacing.${k} is '${v}' but src/theme/tokens.ts spacing['${k}'] is '${spacing[k]}'.`);
+      }
+    }
+  }
+
+  if (!sections.rounded || typeof sections.rounded !== "object") {
+    errors.push("DESIGN.md frontmatter is missing 'rounded' mapping.");
+  } else {
+    for (const [k, v] of Object.entries(sections.rounded)) {
+      if (radius[k] !== v) {
+        errors.push(`DESIGN.md rounded.${k} is '${v}' but src/theme/tokens.ts radius['${k}'] is '${radius[k]}'.`);
+      }
+    }
+  }
+
+  const TYPE_ALIAS = {
+    display: "display-large",
+    headline: "headline-large",
+    headline_small: "headline-small",
+    body: "body-medium",
+    body_small: "body-small",
+    caption: "caption",
+    overline: "overline",
+    code: "code",
+  };
+  if (sections.typography && typeof sections.typography === "object") {
+    for (const [k, spec] of Object.entries(sections.typography)) {
+      const variant = TYPE_ALIAS[k];
+      if (!variant || typeof spec !== "object") continue;
+      const expected = typography[variant];
+      if (!expected) continue;
+      if (spec.fontSize && spec.fontSize !== expected.size) {
+        errors.push(`DESIGN.md typography.${k}.fontSize is '${spec.fontSize}' but tokens.ts '${variant}' size is '${expected.size}'.`);
+      }
+      if (spec.lineHeight && spec.lineHeight !== expected.lineHeight) {
+        errors.push(`DESIGN.md typography.${k}.lineHeight is '${spec.lineHeight}' but tokens.ts '${variant}' lineHeight is '${expected.lineHeight}'.`);
+      }
+      if (spec.fontWeight && expected.weight !== undefined && Number(spec.fontWeight) !== expected.weight) {
+        errors.push(`DESIGN.md typography.${k}.fontWeight is '${spec.fontWeight}' but tokens.ts '${variant}' weight is '${expected.weight}'.`);
+      }
+    }
+  }
+
+  const requiredHeadings = [
+    "Overview",
+    "Colors",
+    "Typography",
+    "Layout",
+    "Elevation & Depth",
+    "Shapes",
+    "Components",
+    "Do's and Don'ts",
+  ];
+  const h2s = [...bodyText.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1].trim());
+  const seenH2 = new Set();
+  for (const h of h2s) {
+    if (seenH2.has(h)) errors.push(`DESIGN.md contains duplicate section heading '## ${h}'.`);
+    seenH2.add(h);
+  }
+  for (const req of requiredHeadings) {
+    if (!seenH2.has(req)) errors.push(`DESIGN.md is missing required Design Alpha section '## ${req}'.`);
+  }
+  return errors;
+}
+
 // Mirror root DESIGN.md into the lustrous-lit skill bundle when present
 const designMdAbs = resolve(ROOT, "DESIGN.md");
 if (existsSync(designMdAbs)) {
-  outputs.set("plugins/lustrous-lit/skills/lustrous-lit/assets/DESIGN.md", readFileSync(designMdAbs, "utf8"));
+  const designMdRaw = readFileSync(designMdAbs, "utf8");
+  const designMdErrors = validateDesignMd(designMdRaw);
+  if (designMdErrors.length > 0) {
+    for (const err of designMdErrors) console.error(`DESIGN.md drift: ${err}`);
+    process.exit(1);
+  }
+  outputs.set("plugins/lustrous-lit/skills/lustrous-lit/assets/DESIGN.md", designMdRaw);
 }
 
 // Also keep plugin.json and SKILL.md metadata.version synced with package.json version

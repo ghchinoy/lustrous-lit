@@ -86,10 +86,10 @@ typography:
     variationSettings: "'wdth' 98, 'wght' 400, 'ROND' 0"
   caption:
     fontFamily: '"Google Sans Flex", "Google Sans Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-    fontWeight: 500
+    fontWeight: 450
     fontSize: '12px'
     lineHeight: '16px'
-    variationSettings: "'wdth' 98, 'wght' 500, 'ROND' 0"
+    variationSettings: "'wdth' 98, 'wght' 450, 'ROND' 0"
   overline:
     fontFamily: '"Google Sans Flex", "Google Sans Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
     fontWeight: 650
