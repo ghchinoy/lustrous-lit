@@ -88,4 +88,20 @@ export function marker() { return 42; }
     const mapLines = map.mappings.split(";");
     expect(mapLines[newLineIndex]?.length ?? 0).toBeGreaterThan(0);
   });
+
+  it("hoists TypeScript inline __decorate helpers to a shared internal ESM import", () => {
+    const src = `var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    return target;
+};
+import { html } from "lit";
+export const tpl = html\`<div>\n  <span>Hi</span>\n</div>\`;
+`;
+    const { code, stats } = minifyLitTemplates(src, "comp.js", null, {
+      decorateImportPath: "../../internal/ts-decorate.js",
+    });
+    expect(stats.decorateHoisted).toBe(true);
+    expect(stats.changed).toBe(true);
+    expect(code).toContain('import { __decorate } from "../../internal/ts-decorate.js";');
+    expect(code).not.toContain("this && this.__decorate");
+  });
 });

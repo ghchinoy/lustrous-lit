@@ -31,38 +31,37 @@ import {
 const colorDecls = (colors: Record<string, string | undefined>): string =>
   Object.entries(colors)
     .filter(([, v]) => v !== undefined)
-    .map(([k, v]) => `--lustrous-color-${k}: ${v};`)
-    .join("\n");
+    .map(([k, v]) => `--lustrous-color-${k}:${v};`)
+    .join("");
 
 const prefixedDecls = (prefix: string, entries: Record<string, string | undefined>): string =>
   Object.entries(entries)
     .filter(([, v]) => v !== undefined)
-    .map(([k, v]) => `${prefix}${k}: ${v};`)
-    .join("\n");
+    .map(([k, v]) => `${prefix}${k}:${v};`)
+    .join("");
 
 /**
  * Derived tokens that reference color tokens must be re-declared wherever colors
  * change, because CSS custom properties resolve `var()` on the declaring element.
  */
-const derivedDecls = `
---lustrous-elevation-level1: 0 1px 2px 0 var(--lustrous-color-elevation1), 0 4px 12px -2px var(--lustrous-color-elevation1);
---lustrous-elevation-level2: 0 4px 8px -2px var(--lustrous-color-elevation1), 0 16px 32px -4px var(--lustrous-color-elevation2);
---lustrous-text-muted: var(--lustrous-color-on-surface-variant);
---lustrous-surface-control: var(--lustrous-color-surface-container-high);
---lustrous-button-accent-background: var(--lustrous-color-accent);
---lustrous-button-accent-foreground: var(--lustrous-color-on-accent);
---lustrous-button-accent-muted-foreground: var(--lustrous-color-on-accent);
---lustrous-focus-ring-color: var(--lustrous-color-on-surface);
---lustrous-color-selection-border: var(--lustrous-color-primary);
-`;
+export const derivedThemeDecls =
+  "--lustrous-elevation-level1:0 1px 2px 0 var(--lustrous-color-elevation1), 0 4px 12px -2px var(--lustrous-color-elevation1);" +
+  "--lustrous-elevation-level2:0 4px 8px -2px var(--lustrous-color-elevation1), 0 16px 32px -4px var(--lustrous-color-elevation2);" +
+  "--lustrous-text-muted:var(--lustrous-color-on-surface-variant);" +
+  "--lustrous-surface-control:var(--lustrous-color-surface-container-high);" +
+  "--lustrous-button-accent-background:var(--lustrous-color-accent);" +
+  "--lustrous-button-accent-foreground:var(--lustrous-color-on-accent);" +
+  "--lustrous-button-accent-muted-foreground:var(--lustrous-color-on-accent);" +
+  "--lustrous-focus-ring-color:var(--lustrous-color-on-surface);" +
+  "--lustrous-color-selection-border:var(--lustrous-color-primary);";
 
 const platterLightDecls = [
   prefixedDecls("--lustrous-platter-", platterMaterialLight),
   prefixedDecls("--lustrous-platter-", platterMaterialLightColors),
-  `--lustrous-platter-elevation-level1: ${platterMaterialLightShadows.elevation1};`,
-  `--lustrous-platter-elevation-level2: ${platterMaterialLightShadows.elevation2};`,
-  `--lustrous-platter-submenu-open-bg: ${platterMaterialLightColors["state-pressed"]};`,
-].join("\n");
+  `--lustrous-platter-elevation-level1:${platterMaterialLightShadows.elevation1};`,
+  `--lustrous-platter-elevation-level2:${platterMaterialLightShadows.elevation2};`,
+  `--lustrous-platter-submenu-open-bg:${platterMaterialLightColors["state-pressed"]};`,
+].join("");
 
 const platterDarkSurfaceColors = Object.fromEntries(
   (Object.keys(platterMaterialLightColors) as (keyof typeof platterMaterialLightColors & LustrousColorToken)[]).map(
@@ -73,43 +72,43 @@ const platterDarkSurfaceColors = Object.fromEntries(
 const platterDarkDecls = [
   prefixedDecls("--lustrous-platter-", platterMaterialDark),
   prefixedDecls("--lustrous-platter-", platterDarkSurfaceColors),
-  `--lustrous-platter-elevation-level1: 0 1px 2px 0 ${darkColors.elevation1}, 0 4px 12px -2px ${darkColors.elevation1};`,
-  `--lustrous-platter-elevation-level2: 0 4px 8px -2px ${darkColors.elevation1}, 0 16px 32px -4px ${darkColors.elevation2};`,
-  `--lustrous-platter-submenu-open-bg: ${platterMaterialDark["background-hover"]};`,
-].join("\n");
+  `--lustrous-platter-elevation-level1:0 1px 2px 0 ${darkColors.elevation1}, 0 4px 12px -2px ${darkColors.elevation1};`,
+  `--lustrous-platter-elevation-level2:0 4px 8px -2px ${darkColors.elevation1}, 0 16px 32px -4px ${darkColors.elevation2};`,
+  `--lustrous-platter-submenu-open-bg:${platterMaterialDark["background-hover"]};`,
+].join("");
 
 const staticDecls = [
-  ...Object.entries(spacing).map(([k, v]) => `--lustrous-space-${k}: ${v};`),
-  ...Object.entries(radius).map(([k, v]) => `--lustrous-radius-${k}: ${v};`),
-  ...Object.entries(zIndex).map(([k, v]) => `--lustrous-z-${k}: ${v};`),
-  ...Object.entries(fonts).map(([k, v]) => `--lustrous-font-${k}: ${v};`),
+  ...Object.entries(spacing).map(([k, v]) => `--lustrous-space-${k}:${v};`),
+  ...Object.entries(radius).map(([k, v]) => `--lustrous-radius-${k}:${v};`),
+  ...Object.entries(zIndex).map(([k, v]) => `--lustrous-z-${k}:${v};`),
+  ...Object.entries(fonts).map(([k, v]) => `--lustrous-font-${k}:${v};`),
   prefixedDecls("--lustrous-type-scale-", typeScale),
   prefixedDecls("--lustrous-button-size-", buttonSize),
   prefixedDecls("--lustrous-icon-button-size-", iconButtonSize),
   prefixedDecls("--lustrous-icon-size-", iconScale),
-  ...Object.entries(focusRing).map(([k, v]) => `--lustrous-focus-ring-${k}: ${v};`),
-  ...Object.entries(durations).map(([k, v]) => `--lustrous-duration-${k}: ${v};`),
-  ...Object.entries(easings).map(([k, v]) => `--lustrous-easing-${k}: ${v};`),
-  ...Object.entries(motion).map(([k, v]) => `--lustrous-motion-${k}: ${v};`),
-  "--lustrous-link-underline-color: currentColor;",
-  "--lustrous-link-underline-thickness: 0.08em;",
-  "--lustrous-snackbar-top-offset: 0px;",
-  "--lustrous-snackbar-bottom-offset: 0px;",
-  "--lustrous-tooltip-max-width: 200px;",
-  `--lustrous-menu-compact-label-size: ${menuCompactItem.labelSize};`,
-  `--lustrous-menu-compact-label-line-height: ${menuCompactItem.labelLineHeight};`,
-  `--lustrous-menu-compact-padding-inline: ${menuCompactItem.paddingInline};`,
-  `--lustrous-menu-compact-content-gap: ${menuCompactItem.contentGap};`,
-  `--lustrous-menu-compact-badge-padding-inline: ${menuCompactItem.badgePaddingInline};`,
-].join("\n");
+  ...Object.entries(focusRing).map(([k, v]) => `--lustrous-focus-ring-${k}:${v};`),
+  ...Object.entries(durations).map(([k, v]) => `--lustrous-duration-${k}:${v};`),
+  ...Object.entries(easings).map(([k, v]) => `--lustrous-easing-${k}:${v};`),
+  ...Object.entries(motion).map(([k, v]) => `--lustrous-motion-${k}:${v};`),
+  "--lustrous-link-underline-color:currentColor;",
+  "--lustrous-link-underline-thickness:0.08em;",
+  "--lustrous-snackbar-top-offset:0px;",
+  "--lustrous-snackbar-bottom-offset:0px;",
+  "--lustrous-tooltip-max-width:200px;",
+  `--lustrous-menu-compact-label-size:${menuCompactItem.labelSize};`,
+  `--lustrous-menu-compact-label-line-height:${menuCompactItem.labelLineHeight};`,
+  `--lustrous-menu-compact-padding-inline:${menuCompactItem.paddingInline};`,
+  `--lustrous-menu-compact-content-gap:${menuCompactItem.contentGap};`,
+  `--lustrous-menu-compact-badge-padding-inline:${menuCompactItem.badgePaddingInline};`,
+].join("");
 
-const lightDecls = `${colorDecls(lightColors)}\n${platterLightDecls}\n${derivedDecls}\ncolor-scheme: light;`;
-const darkDecls = `${colorDecls(darkColors)}\n${platterDarkDecls}\n${derivedDecls}\ncolor-scheme: dark;`;
+const lightDecls = `${colorDecls(lightColors)}${platterLightDecls}${derivedThemeDecls}color-scheme:light;`;
+const darkDecls = `${colorDecls(darkColors)}${platterDarkDecls}${derivedThemeDecls}color-scheme:dark;`;
 const mobileTypeScaleDecls = prefixedDecls("--lustrous-type-scale-", mobileTypeScale);
 
-const DARK = `[data-theme="dark"], [data-lustrous-theme="dark"]`;
-const LIGHT = `[data-theme="light"], [data-lustrous-theme="light"]`;
-const SYSTEM = `[data-theme="system"], [data-lustrous-theme="system"]`;
+const DARK = `[data-theme="dark"],[data-lustrous-theme="dark"]`;
+const LIGHT = `[data-theme="light"],[data-lustrous-theme="light"]`;
+const SYSTEM = `[data-theme="system"],[data-lustrous-theme="system"]`;
 
 const TYPE_SCALE_VARIANTS: Partial<Record<LustrousTextVariant, readonly [size: string, lineHeight: string]>> = {
   "display-large": ["display-large-size", "display-large-line-height"],
@@ -169,53 +168,31 @@ export function lustrousType(variant: LustrousTextVariant): CSSResult {
 }
 
 const typographyClasses = [
-  ...(Object.keys(typography) as LustrousTextVariant[]).map((v) => `.lustrous-${v} { ${typographyDeclarations(v)} }`),
+  ...(Object.keys(typography) as LustrousTextVariant[]).map((v) => `.lustrous-${v}{${typographyDeclarations(v)}}`),
   // Mobile (≤768px): size/line-height come from `--lustrous-type-scale-*` on `:root`;
   // emit only weight, variation axes, letter-spacing, and text-transform so consumer scale overrides persist on mobile.
-  `@media ${breakpoints.mobile} {`,
+  `@media ${breakpoints.mobile}{`,
   ...Object.entries(mobileTypographySteps).map(
-    ([v, to]) => `.lustrous-${v} { ${mobileStepDeclarations(to as LustrousTextVariant)} }`,
+    ([v, to]) => `.lustrous-${v}{${mobileStepDeclarations(to as LustrousTextVariant)}}`,
   ),
   "}",
-].join("\n");
+].join("");
 
 /**
- * Complete document-level Lustrous theme stylesheet (raw CSS text).
- * Identical to `dist/lustrous-theme.css`.
+ * Complete document-level Lustrous theme stylesheet (minified raw CSS text).
+ * Identical to `dist/lustrous-theme.css` (minus its header comment).
  *
  * Wrapped in `@layer lustrous` so any unlayered consumer CSS wins without `!important`.
  */
-export const lustrousThemeCssText = `@layer lustrous {
-:root {
-${lightDecls}
-${staticDecls}
-}
-${LIGHT} {
-${lightDecls}
-}
-${DARK} {
-${darkDecls}
-}
-@media ${breakpoints.mobile} {
-  :root {
-${mobileTypeScaleDecls}
-  }
-}
-@media (prefers-color-scheme: dark) {
-  ${SYSTEM} {
-${darkDecls}
-  }
-}
-.lustrous-root {
-  background-color: var(--lustrous-color-background);
-  color: var(--lustrous-color-on-background);
-  font-family: var(--lustrous-font-body);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-${typographyClasses}
-}
-`;
+export const lustrousThemeCssText =
+  `@layer lustrous{` +
+  `:root,${LIGHT}{${lightDecls}}` +
+  `:root{${staticDecls}}` +
+  `${DARK}{${darkDecls}}` +
+  `@media ${breakpoints.mobile}{:root{${mobileTypeScaleDecls}}}` +
+  `@media (prefers-color-scheme:dark){${SYSTEM}{${darkDecls}}}` +
+  `.lustrous-root{background-color:var(--lustrous-color-background);color:var(--lustrous-color-on-background);font-family:var(--lustrous-font-body);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}` +
+  `${typographyClasses}}`;
 
 /** `lustrousThemeCssText` as a Lit `CSSResult`. Prefer `installLustrousTheme()` or `lustrous-theme.css`. */
 export const lustrousTheme: CSSResult = unsafeCSS(lustrousThemeCssText);

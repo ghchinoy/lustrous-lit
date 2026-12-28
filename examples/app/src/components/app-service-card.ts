@@ -7,6 +7,7 @@ import "@ghchinoy/lustrous-lit/components/lustrous-icon-button";
 import "@ghchinoy/lustrous-lit/components/lustrous-menu";
 import type { LustrousMenuItem } from "@ghchinoy/lustrous-lit/components/lustrous-menu";
 import "@ghchinoy/lustrous-lit/components/lustrous-tooltip";
+import { registerLustrousIcons, replay, share2, sync, visibility } from "@ghchinoy/lustrous-lit/icons";
 import {
   LustrousElement,
   lustrousBase,
@@ -15,6 +16,8 @@ import {
   lustrousTextWrap,
   lustrousType,
 } from "@ghchinoy/lustrous-lit/theme";
+
+registerLustrousIcons({ replay, share2, sync, visibility });
 
 export type ServiceHealth = "healthy" | "degraded" | "deploying";
 

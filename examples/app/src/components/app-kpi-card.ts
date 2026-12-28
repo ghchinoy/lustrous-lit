@@ -1,7 +1,10 @@
 import { css, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { renderIcon, type LustrousIconName } from "@ghchinoy/lustrous-lit/components/lustrous-icon";
+import { registerLustrousIcons, trendingDown, trendingFlat, trendingUp } from "@ghchinoy/lustrous-lit/icons";
 import { LustrousElement, lustrousBase, lustrousTextWrap, lustrousType } from "@ghchinoy/lustrous-lit/theme";
+
+registerLustrousIcons({ trendingDown, trendingFlat, trendingUp });
 
 export type AppKpiTrend = "up" | "down" | "flat";
 export type AppKpiTone = "positive" | "warning" | "error" | "neutral";

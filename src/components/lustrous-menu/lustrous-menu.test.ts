@@ -1368,11 +1368,12 @@ describe("lustrous-menu", () => {
     await expect.poll(() => el.open).toBe(true);
 
     const item = root(el).querySelector<HTMLElement>(".item")!;
-    const tip = el.shadowRoot!.querySelector<HTMLElement & { open: boolean }>("lustrous-tooltip.item-tip")!;
-    const bubble = tip.querySelector<HTMLElement>('[slot="bubble"]')!;
+    const tip = el.shadowRoot!.querySelector<HTMLElement & { open: boolean; updateComplete: Promise<boolean> }>("lustrous-tooltip.item-tip")!;
 
     await userEvent.hover(item);
     await expect.poll(() => tip.open).toBe(true);
+    await tip.updateComplete;
+    const bubble = tip.querySelector<HTMLElement>('[slot="bubble"]')!;
     bubble.getAnimations().forEach((a) => a.finish());
 
     await userEvent.hover(bubble);
@@ -1383,5 +1384,36 @@ describe("lustrous-menu", () => {
     await userEvent.hover(item);
     await new Promise((r) => setTimeout(r, 250));
     expect(tip.open).toBe(true);
+  });
+
+  it("updates roving tabindex and item tooltips imperatively without re-rendering LustrousMenu", async () => {
+    await setViewport(1200, 800);
+    const { el, trigger } = await make([
+      { type: "action", id: "one", label: "First action", tooltip: "Tip 1" },
+      { type: "action", id: "two", label: "Second action" },
+      { type: "action", id: "three", label: "Third action", tooltip: "Tip 3" },
+    ]);
+    await userEvent.click(trigger);
+    await expect.poll(() => el.open).toBe(true);
+    await el.updateComplete;
+
+    const renderSpy = vi.spyOn(el as unknown as { render: () => unknown }, "render");
+    try {
+      const items = [...root(el).querySelectorAll<HTMLElement>(".item")];
+      items[0]!.focus();
+      await userEvent.keyboard("{ArrowDown}");
+      expect(items[1]!.tabIndex).toBe(0);
+      expect(items[0]!.tabIndex).toBe(-1);
+
+      await userEvent.keyboard("{ArrowDown}");
+      expect(items[2]!.tabIndex).toBe(0);
+      expect(items[1]!.tabIndex).toBe(-1);
+
+      await userEvent.hover(items[0]!);
+      await el.updateComplete;
+      expect(renderSpy).not.toHaveBeenCalled();
+    } finally {
+      renderSpy.mockRestore();
+    }
   });
 });

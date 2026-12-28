@@ -21,6 +21,19 @@ import "@ghchinoy/lustrous-lit/components/lustrous-side-panel";
 import { showSnack } from "@ghchinoy/lustrous-lit/components/lustrous-snackbar";
 import "@ghchinoy/lustrous-lit/components/lustrous-text";
 import {
+  database,
+  encrypted,
+  formatListBulleted,
+  grid,
+  link,
+  package as packageIcon,
+  registerLustrousIcons,
+  replay,
+  scale,
+  share2,
+  sliders,
+} from "@ghchinoy/lustrous-lit/icons";
+import {
   darkColors,
   LustrousElement,
   lustrousBase,
@@ -29,6 +42,19 @@ import {
 } from "@ghchinoy/lustrous-lit/theme";
 import "../components/app-service-card.js";
 import type { ServiceHealth, ServiceRecord } from "../components/app-service-card.js";
+
+registerLustrousIcons({
+  database,
+  encrypted,
+  formatListBulleted,
+  grid,
+  link,
+  package: packageIcon,
+  replay,
+  scale,
+  share2,
+  sliders,
+});
 
 type StatusFilter = "all" | "healthy" | "degraded";
 type LayoutMode = "grid" | "list";

@@ -13,7 +13,7 @@ const ACTIONS: readonly LustrousSplitButtonAction[] = [
 
 const face = (el: LustrousSplitButton) => el.shadowRoot!.querySelector<HTMLButtonElement>("[part=face]")!;
 const caret = (el: LustrousSplitButton) => el.shadowRoot!.querySelector<HTMLButtonElement>("[part=caret]")!;
-const menuEl = (el: LustrousSplitButton) => el.shadowRoot!.querySelector<LustrousMenu>("lustrous-menu")!;
+const menuEl = (el: LustrousSplitButton) => el.shadowRoot!.querySelector<LustrousMenu>("lustrous-menu");
 
 async function make(actions: readonly LustrousSplitButtonAction[] = ACTIONS, attrs = "") {
   const wrap = await fixture<HTMLElement>(`<div style="padding: 24px"><lustrous-split-button ${attrs}></lustrous-split-button></div>`);
@@ -22,31 +22,57 @@ async function make(actions: readonly LustrousSplitButtonAction[] = ACTIONS, att
   el.actions = actions;
   el.onAction = onAction;
   await el.updateComplete;
-  await menuEl(el).updateComplete;
   return { el, face: face(el), caret: caret(el), onAction };
 }
 
 describe("lustrous-split-button", () => {
-  it("dispatches lustrous-action for actions[0] when clicking the face without opening the menu", async () => {
-    const { el, face, onAction } = await make();
+  it("dispatches lustrous-action for actions[0] when clicking the face without mounting or opening the menu", async () => {
+    const { el, face, caret, onAction } = await make();
     const events: Array<{ action: LustrousSplitButtonAction; index: number }> = [];
     el.addEventListener("lustrous-action", (e) => events.push(e.detail));
+
+    expect(menuEl(el)).toBeNull();
+    expect(caret.getAttribute("aria-haspopup")).toBe("menu");
+    expect(caret.getAttribute("aria-expanded")).toBe("false");
 
     await userEvent.click(face);
     expect(onAction).toHaveBeenCalledWith(ACTIONS[0], 0);
     expect(events).toEqual([{ action: ACTIONS[0], index: 0 }]);
-    expect(menuEl(el).open).toBe(false);
+    expect(menuEl(el)).toBeNull();
   });
 
-  it("opens the caret menu anchored to the group and emits the chosen item", async () => {
+  it("opens the caret menu anchored to the group, memoizes items, and emits the chosen item", async () => {
     const { el, caret, onAction } = await make();
     await userEvent.click(caret);
-    await menuEl(el).updateComplete;
-    expect(menuEl(el).open).toBe(true);
+    await el.updateComplete;
+    const menu = menuEl(el)!;
+    expect(menu).not.toBeNull();
+    await menu.updateComplete;
+    expect(menu.open).toBe(true);
+    expect(caret.getAttribute("aria-expanded")).toBe("true");
+
+    // Unrelated property updates preserve the memoized items array reference
+    const itemsBefore = menu.items;
+    el.variant = "outline";
+    await el.updateComplete;
+    expect(menu.items).toBe(itemsBefore);
 
     await userEvent.keyboard("{ArrowDown}{Enter}");
-    await menuEl(el).updateComplete;
+    await menu.updateComplete;
+    await el.updateComplete;
     expect(onAction).toHaveBeenCalledWith(ACTIONS[1], 1);
+    expect(caret.getAttribute("aria-expanded")).toBe("false");
+    expect(el.shadowRoot!.activeElement).toBe(caret);
+
+    // ArrowUp opens with focus on last item and Escape returns focus to caret
+    await userEvent.keyboard("{ArrowUp}");
+    await el.updateComplete;
+    await menu.updateComplete;
+    expect(menu.open).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await menu.updateComplete;
+    await el.updateComplete;
+    expect(menu.open).toBe(false);
     expect(el.shadowRoot!.activeElement).toBe(caret);
   });
 

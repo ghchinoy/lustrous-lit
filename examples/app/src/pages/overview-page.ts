@@ -27,8 +27,18 @@ import type {
 import "@ghchinoy/lustrous-lit/components/lustrous-text";
 import "@ghchinoy/lustrous-lit/components/lustrous-timeline";
 import "@ghchinoy/lustrous-lit/components/lustrous-togglable-button";
+import {
+  hourglassEmpty,
+  refresh,
+  registerLustrousIcons,
+  rocketLaunch,
+  sync,
+  terminal,
+} from "@ghchinoy/lustrous-lit/icons";
 import { LustrousElement, lustrousBase, type LustrousChangeEvent } from "@ghchinoy/lustrous-lit/theme";
 import "../components/app-kpi-card.js";
+
+registerLustrousIcons({ hourglassEmpty, refresh, rocketLaunch, sync, terminal });
 
 const ROLLOUT_ACTIONS: readonly LustrousSplitButtonAction[] = [
   { id: "promote", label: "Promote Release" },

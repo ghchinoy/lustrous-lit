@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "../components/lustrous-box/lustrous-box.js";
+import { lightboxDarkDeclarations } from "../components/lustrous-lightbox/lightbox-base.js";
 import { css, fixture, setViewport } from "../test/fixture.js";
 import {
   breakpoints,
@@ -255,24 +256,50 @@ describe("Lustrous theme & tokens", () => {
     });
 
     for (const [k, v] of Object.entries(focusRing)) {
-      expect(lustrousThemeCssText).toContain(`--lustrous-focus-ring-${k}: ${v};`);
+      expect(lustrousThemeCssText).toContain(`--lustrous-focus-ring-${k}:${v}`);
     }
-    expect(lustrousThemeCssText).toContain("--lustrous-link-underline-color: currentColor;");
-    expect(lustrousThemeCssText).toContain("--lustrous-link-underline-thickness: 0.08em;");
-    expect(lustrousThemeCssText).toContain("--lustrous-snackbar-top-offset: 0px;");
-    expect(lustrousThemeCssText).toContain("--lustrous-snackbar-bottom-offset: 0px;");
-    expect(lustrousThemeCssText).toContain("--lustrous-tooltip-max-width: 200px;");
-    expect(lustrousThemeCssText).toContain("--lustrous-menu-compact-label-size: 13px;");
-    expect(lustrousThemeCssText).toContain("--lustrous-menu-compact-label-line-height: 17px;");
-    expect(lustrousThemeCssText).toContain("--lustrous-menu-compact-padding-inline: 8px;");
-    expect(lustrousThemeCssText).toContain("--lustrous-menu-compact-content-gap: 8px;");
-    expect(lustrousThemeCssText).toContain("--lustrous-menu-compact-badge-padding-inline: 8px;");
+    expect(lustrousThemeCssText).toContain("--lustrous-link-underline-color:currentColor");
+    expect(lustrousThemeCssText).toContain("--lustrous-link-underline-thickness:0.08em");
+    expect(lustrousThemeCssText).toContain("--lustrous-snackbar-top-offset:0px");
+    expect(lustrousThemeCssText).toContain("--lustrous-snackbar-bottom-offset:0px");
+    expect(lustrousThemeCssText).toContain("--lustrous-tooltip-max-width:200px");
+    expect(lustrousThemeCssText).toContain("--lustrous-menu-compact-label-size:13px");
+    expect(lustrousThemeCssText).toContain("--lustrous-menu-compact-label-line-height:17px");
+    expect(lustrousThemeCssText).toContain("--lustrous-menu-compact-padding-inline:8px");
+    expect(lustrousThemeCssText).toContain("--lustrous-menu-compact-content-gap:8px");
+    expect(lustrousThemeCssText).toContain("--lustrous-menu-compact-badge-padding-inline:8px");
 
     expect(lustrousFocusRing.cssText).toContain("var(--lustrous-focus-ring-width)");
     expect(lustrousFocusRing.cssText).toContain("var(--lustrous-focus-ring-color)");
     expect(lustrousFocusRing.cssText).toContain("var(--lustrous-focus-ring-offset)");
     expect(lustrousFocusRing.cssText).not.toMatch(/var\(--lustrous-[^,)]*,/);
-    expect(lustrousThemeCssText).toContain("--lustrous-focus-ring-color: var(--lustrous-color-on-surface);");
+    expect(lustrousThemeCssText).toContain("--lustrous-focus-ring-color:var(--lustrous-color-on-surface)");
+
+    // Theme CSS is minified and merges :root with light selectors so light tokens are emitted only once.
+    expect(lustrousThemeCssText).not.toContain("\n");
+    const lightBgMatches = lustrousThemeCssText.match(
+      new RegExp(`--lustrous-color-background:${lightColors.background}`, "g"),
+    );
+    expect(lightBgMatches).toHaveLength(1);
+
+    // lightboxDarkDeclarations omits unused platter tokens while covering all required lightbox chrome tokens.
+    expect(lightboxDarkDeclarations.cssText).not.toContain("--lustrous-platter-");
+    for (const key of [
+      "on-surface",
+      "on-surface-variant",
+      "surface",
+      "surface-bright",
+      "surface-container-high",
+      "scrim",
+      "scrim-immersive",
+      "state-hover",
+      "state-focus",
+      "state-pressed",
+      "elevation1",
+      "elevation2",
+    ]) {
+      expect(lightboxDarkDeclarations.cssText).toContain(`--lustrous-color-${key}:`);
+    }
 
     expect(lustrousIconStyles.cssText).toContain("svg.lustrous-icon-inline-end");
     expect(lustrousIconStyles.cssText).toContain("svg.lustrous-icon-inline-end:dir(rtl)");
@@ -357,9 +384,9 @@ describe("Lustrous theme & tokens", () => {
     expect(css(darkEl, "--lustrous-platter-surface")).toBe(darkColors.surface);
     expect(css(darkEl, "--lustrous-platter-submenu-open-bg")).toBe(platterMaterialDark["background-hover"]);
 
-    for (const line of lustrousThemeCssText.split("\n")) {
-      if (line.startsWith("--lustrous-platter-")) {
-        expect(line).not.toContain("var(--lustrous-color-");
+    for (const decl of lustrousThemeCssText.split(/[;{}]/)) {
+      if (decl.startsWith("--lustrous-platter-")) {
+        expect(decl).not.toContain("var(--lustrous-color-");
       }
     }
   });

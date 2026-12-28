@@ -17,7 +17,10 @@ import "@ghchinoy/lustrous-lit/components/lustrous-text";
 import "@ghchinoy/lustrous-lit/components/lustrous-text-area";
 import "@ghchinoy/lustrous-lit/components/lustrous-text-input";
 import type { LustrousTextInput } from "@ghchinoy/lustrous-lit/components/lustrous-text-input";
+import { domain, mail, registerLustrousIcons } from "@ghchinoy/lustrous-lit/icons";
 import { LustrousElement, lustrousBase } from "@ghchinoy/lustrous-lit/theme";
+
+registerLustrousIcons({ domain, mail });
 
 const REGION_OPTIONS: readonly LustrousSelectOption[] = [
   {

@@ -18,6 +18,7 @@ import "@ghchinoy/lustrous-lit/components/lustrous-switch";
 import "@ghchinoy/lustrous-lit/components/lustrous-tabs";
 import "@ghchinoy/lustrous-lit/components/lustrous-text";
 import "@ghchinoy/lustrous-lit/components/lustrous-text-input";
+import { info, refresh, registerLustrousIcons, sliders, terminal } from "@ghchinoy/lustrous-lit/icons";
 import {
   LustrousElement,
   lustrousBase,
@@ -26,6 +27,8 @@ import {
   type LustrousChangeEvent,
   type LustrousThemePreference,
 } from "@ghchinoy/lustrous-lit/theme";
+
+registerLustrousIcons({ info, refresh, sliders, terminal });
 import {
   BRAND_PRESETS,
   DEFAULT_BRAND_STATE,

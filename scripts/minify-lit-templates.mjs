@@ -7,8 +7,8 @@
 //
 // Usage:
 //   node scripts/minify-lit-templates.mjs [dist-dir]
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
@@ -468,71 +468,105 @@ function collectLitTagImports(sourceFile) {
   return tags;
 }
 
+const TS_DECORATE_HELPER_SOURCE = `export function __decorate(decorators, target, key, desc) {
+  var c = arguments.length, r = c < 3 ? target : desc === null ? (desc = Object.getOwnPropertyDescriptor(target, key)) : desc, d;
+  if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+  else for (var i = decorators.length - 1; i >= 0; i--) if ((d = decorators[i])) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+  return c > 3 && r && Object.defineProperty(target, key, r), r;
+}
+`;
+
+function findInlineTsDecorate(sourceFile, code) {
+  for (const stmt of sourceFile.statements) {
+    if (!ts.isVariableStatement(stmt)) continue;
+    if (stmt.declarationList.declarations.length !== 1) continue;
+    const decl = stmt.declarationList.declarations[0];
+    if (!ts.isIdentifier(decl.name) || decl.name.text !== "__decorate") continue;
+    if (!decl.initializer) continue;
+    const initText = code.slice(decl.initializer.getStart(sourceFile), decl.initializer.getEnd());
+    if (initText.startsWith("(this && this.__decorate)")) {
+      return { start: stmt.getStart(sourceFile), end: stmt.getEnd() };
+    }
+  }
+  return null;
+}
+
 /**
- * Minifies all Lit `css`, `html`, and `svg` tagged template literals in `code`.
+ * Minifies all Lit `css`, `html`, and `svg` tagged template literals in `code`,
+ * and optionally hoists TypeScript's inline `var __decorate = ...` helper to a
+ * shared ESM import (`options.decorateImportPath`).
  * When `existingMap` is provided, composes the updated sourcemap; otherwise emits
  * a direct v3 sourcemap when `changed` is true.
  */
-export function minifyLitTemplates(code, filename = "module.js", existingMap = null) {
+export function minifyLitTemplates(code, filename = "module.js", existingMap = null, options = {}) {
   const scriptKind = filename.endsWith(".ts") ? ts.ScriptKind.TS : ts.ScriptKind.JS;
   const sf = ts.createSourceFile(filename, code, ts.ScriptTarget.ESNext, true, scriptKind);
   const tagMap = collectLitTagImports(sf);
-  const stats = { cssCount: 0, htmlCount: 0, svgCount: 0, skippedCount: 0, changed: false };
-
-  if (tagMap.size === 0) {
-    return { code, map: existingMap, stats };
-  }
-
+  const stats = { cssCount: 0, htmlCount: 0, svgCount: 0, skippedCount: 0, decorateHoisted: false, changed: false };
   const edits = [];
 
-  const visit = (node) => {
-    if (ts.isTaggedTemplateExpression(node) && ts.isIdentifier(node.tag)) {
-      const kind = tagMap.get(node.tag.text);
-      if (kind) {
-        const tmpl = node.template;
-        const ranges = [];
-        const rawChunks = [];
-        if (ts.isNoSubstitutionTemplateLiteral(tmpl)) {
-          const start = tmpl.getStart(sf) + 1;
-          const end = tmpl.getEnd() - 1;
-          ranges.push({ start, end });
-          rawChunks.push(code.slice(start, end));
-        } else if (ts.isTemplateExpression(tmpl)) {
-          const headStart = tmpl.head.getStart(sf) + 1;
-          const headEnd = tmpl.head.getEnd() - 2;
-          ranges.push({ start: headStart, end: headEnd });
-          rawChunks.push(code.slice(headStart, headEnd));
-          for (const span of tmpl.templateSpans) {
-            const lit = span.literal;
-            const litStart = lit.getStart(sf) + 1;
-            const litEnd = lit.getEnd() - (ts.isTemplateMiddle(lit) ? 2 : 1);
-            ranges.push({ start: litStart, end: litEnd });
-            rawChunks.push(code.slice(litStart, litEnd));
+  if (options.decorateImportPath) {
+    const inlineDecorate = findInlineTsDecorate(sf, code);
+    if (inlineDecorate) {
+      edits.push({
+        start: inlineDecorate.start,
+        end: inlineDecorate.end,
+        text: `import { __decorate } from "${options.decorateImportPath}";`,
+      });
+      stats.decorateHoisted = true;
+    }
+  }
+
+  if (tagMap.size > 0) {
+    const visit = (node) => {
+      if (ts.isTaggedTemplateExpression(node) && ts.isIdentifier(node.tag)) {
+        const kind = tagMap.get(node.tag.text);
+        if (kind) {
+          const tmpl = node.template;
+          const ranges = [];
+          const rawChunks = [];
+          if (ts.isNoSubstitutionTemplateLiteral(tmpl)) {
+            const start = tmpl.getStart(sf) + 1;
+            const end = tmpl.getEnd() - 1;
+            ranges.push({ start, end });
+            rawChunks.push(code.slice(start, end));
+          } else if (ts.isTemplateExpression(tmpl)) {
+            const headStart = tmpl.head.getStart(sf) + 1;
+            const headEnd = tmpl.head.getEnd() - 2;
+            ranges.push({ start: headStart, end: headEnd });
+            rawChunks.push(code.slice(headStart, headEnd));
+            for (const span of tmpl.templateSpans) {
+              const lit = span.literal;
+              const litStart = lit.getStart(sf) + 1;
+              const litEnd = lit.getEnd() - (ts.isTemplateMiddle(lit) ? 2 : 1);
+              ranges.push({ start: litStart, end: litEnd });
+              rawChunks.push(code.slice(litStart, litEnd));
+            }
           }
-        }
 
-        if (rawChunks.length > 0) {
-          const minified = kind === "css" ? minifyCssChunks(rawChunks) : minifyHtmlChunks(rawChunks);
-          if (minified === null) {
-            stats.skippedCount += 1;
-          } else {
-            if (kind === "css") stats.cssCount += 1;
-            else if (kind === "html") stats.htmlCount += 1;
-            else stats.svgCount += 1;
+          if (rawChunks.length > 0) {
+            const minified = kind === "css" ? minifyCssChunks(rawChunks) : minifyHtmlChunks(rawChunks);
+            if (minified === null) {
+              stats.skippedCount += 1;
+            } else {
+              if (kind === "css") stats.cssCount += 1;
+              else if (kind === "html") stats.htmlCount += 1;
+              else stats.svgCount += 1;
 
-            for (let i = 0; i < ranges.length; i += 1) {
-              if (minified[i] !== rawChunks[i]) {
-                edits.push({ start: ranges[i].start, end: ranges[i].end, text: minified[i] });
+              for (let i = 0; i < ranges.length; i += 1) {
+                if (minified[i] !== rawChunks[i]) {
+                  edits.push({ start: ranges[i].start, end: ranges[i].end, text: minified[i] });
+                }
               }
             }
           }
         }
       }
-    }
-    ts.forEachChild(node, visit);
-  };
+      ts.forEachChild(node, visit);
+    };
 
-  visit(sf);
+    visit(sf);
+  }
 
   if (edits.length === 0) {
     return { code, map: existingMap, stats };
@@ -569,23 +603,30 @@ function collectJsFiles(dir, out = []) {
 }
 
 export function minifyDistDirectory(distDir) {
-  const files = collectJsFiles(distDir);
+  const helperPath = join(distDir, "internal", "ts-decorate.js");
+  const files = collectJsFiles(distDir).filter((f) => resolve(f) !== resolve(helperPath));
   let totalSaved = 0;
   let filesModified = 0;
   let cssCount = 0;
   let htmlCount = 0;
   let svgCount = 0;
   let skippedCount = 0;
+  let decorateHoistedCount = 0;
 
   for (const file of files) {
     const orig = readFileSync(file, "utf8");
     const mapPath = `${file}.map`;
     const existingMap = existsSync(mapPath) ? JSON.parse(readFileSync(mapPath, "utf8")) : null;
-    const { code, map, stats } = minifyLitTemplates(orig, file, existingMap);
+    let relHelper = relative(dirname(file), helperPath).split(sep).join("/");
+    if (!relHelper.startsWith(".")) relHelper = `./${relHelper}`;
+    const { code, map, stats } = minifyLitTemplates(orig, file, existingMap, {
+      decorateImportPath: relHelper,
+    });
     cssCount += stats.cssCount;
     htmlCount += stats.htmlCount;
     svgCount += stats.svgCount;
     skippedCount += stats.skippedCount;
+    if (stats.decorateHoisted) decorateHoistedCount += 1;
     if (stats.changed) {
       writeFileSync(file, code, "utf8");
       if (existingMap && map) {
@@ -596,7 +637,13 @@ export function minifyDistDirectory(distDir) {
     }
   }
 
-  return { filesModified, totalSaved, cssCount, htmlCount, svgCount, skippedCount };
+  if (decorateHoistedCount > 0) {
+    mkdirSync(dirname(helperPath), { recursive: true });
+    writeFileSync(helperPath, TS_DECORATE_HELPER_SOURCE, "utf8");
+    totalSaved -= Buffer.byteLength(TS_DECORATE_HELPER_SOURCE, "utf8");
+  }
+
+  return { filesModified, totalSaved, cssCount, htmlCount, svgCount, skippedCount, decorateHoistedCount };
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
@@ -606,6 +653,7 @@ if (isMain) {
   console.log(
     `Minified Lit templates in ${summary.filesModified} file(s): ` +
       `${summary.cssCount} css, ${summary.htmlCount} html, ${summary.svgCount} svg ` +
-      `(${summary.skippedCount} whitespace-sensitive skipped), saved ${(summary.totalSaved / 1024).toFixed(1)} KiB.`,
+      `(${summary.skippedCount} whitespace-sensitive skipped, ${summary.decorateHoistedCount} __decorate hoisted), ` +
+      `saved ${(summary.totalSaved / 1024).toFixed(1)} KiB.`,
   );
 }

@@ -18866,6 +18866,11 @@
       "path": "src/components/lustrous-lightbox/lightbox-base.ts",
       "declarations": [
         {
+          "kind": "variable",
+          "name": "lightboxDarkDeclarations",
+          "description": "Minimal dark-theme token subset scoped to the tokens referenced by `LustrousLightboxBase`,\n`LustrousModal`, `<lustrous-icon-button>`, `<lustrous-skeleton>`, `lustrousStateLayer`,\nand derived tokens. Omits unused platter & semantic color tokens to keep per-instance\nSSR Declarative Shadow DOM stylesheets compact."
+        },
+        {
           "kind": "class",
           "description": "Shared full-screen media frame for `<lustrous-photo-lightbox>` and `<lustrous-video-lightbox>`.\n\nExtends `<lustrous-modal>` with `scrim=\"immersive\"`, `scrim-blur`, forced dark chrome,\nan ambient blurred backdrop image, a stage area with loading skeleton and missing-media\nfallback, WAAPI FLIP `originRect` enter/exit container-transform motion, gallery navigation\ncontrols, a `slot=\"actions\"` bar below the stage, and a back/close icon button.",
           "name": "LustrousLightboxBase",
@@ -20185,6 +20190,14 @@
           "name": "LustrousLightboxOriginRect",
           "declaration": {
             "name": "LustrousLightboxOriginRect",
+            "module": "src/components/lustrous-lightbox/lightbox-base.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "lightboxDarkDeclarations",
+          "declaration": {
+            "name": "lightboxDarkDeclarations",
             "module": "src/components/lustrous-lightbox/lightbox-base.ts"
           }
         },
@@ -23384,6 +23397,32 @@
             },
             {
               "kind": "field",
+              "name": "enabledItemsCache",
+              "privacy": "private",
+              "default": "new WeakMap<Element, HTMLElement[]>()"
+            },
+            {
+              "kind": "field",
+              "name": "activeRovingItem",
+              "privacy": "private",
+              "default": "new WeakMap<Element, HTMLElement>()"
+            },
+            {
+              "kind": "field",
+              "name": "labelOverflowCache",
+              "privacy": "private",
+              "default": "new WeakMap<HTMLElement, boolean>()"
+            },
+            {
+              "kind": "field",
+              "name": "lastNavCacheMobile",
+              "type": {
+                "text": "boolean | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
               "name": "mobileViewport",
               "privacy": "private",
               "readonly": true,
@@ -24075,6 +24114,44 @@
               "name": "onCompanionDocumentKeydown",
               "privacy": "private",
               "description": "Bridges trap-free Tab / Shift+Tab traversal between the menu and its companion container."
+            },
+            {
+              "kind": "method",
+              "name": "invalidateNavigationCaches",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "syncItemTooltipDom",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "isLabelTruncated",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "el",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -48482,6 +48559,66 @@
               "attribute": "caret-aria-label"
             },
             {
+              "kind": "field",
+              "name": "menuOpen",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "hasOpenedMenu",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "menuInitialFocus",
+              "type": {
+                "text": "\"first\" | \"last\""
+              },
+              "privacy": "private",
+              "default": "\"first\""
+            },
+            {
+              "kind": "field",
+              "name": "caretBtn",
+              "type": {
+                "text": "HTMLButtonElement | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "cachedMenuActions",
+              "type": {
+                "text": "readonly LustrousSplitButtonAction[] | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "cachedMenuDisabled",
+              "type": {
+                "text": "boolean | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "cachedMenuItems",
+              "type": {
+                "text": "LustrousMenuItem[]"
+              },
+              "privacy": "private",
+              "default": "[]"
+            },
+            {
               "kind": "method",
               "name": "addEventListener",
               "return": {
@@ -48564,6 +48701,79 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "getMenuItems",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "LustrousMenuItem[]"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "isEventOnCaret",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "target",
+                  "type": {
+                    "text": "EventTarget | null | undefined"
+                  }
+                },
+                {
+                  "name": "ev",
+                  "optional": true,
+                  "type": {
+                    "text": "Event"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "openMenu",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "focusTarget",
+                  "type": {
+                    "text": "\"first\" | \"last\""
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "onCaretClick",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "onCaretKeydown",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "onMenuOpenChange",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "onMenuToggle",
+              "privacy": "private"
             }
           ],
           "events": [
@@ -56722,6 +56932,31 @@
             },
             {
               "kind": "field",
+              "name": "bubbleListenersAttached",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "lastFilledBubble",
+              "type": {
+                "text": "HTMLElement | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "lastFilledContent",
+              "type": {
+                "text": "string | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
               "name": "cleanupPosition",
               "type": {
                 "text": "() => void | undefined"
@@ -56764,6 +56999,34 @@
               "privacy": "private",
               "readonly": true,
               "default": "new HoverIntentController(this, { openDelay: () => this.delay, closeDelay: () => 0, canOpen: () => this.enabled && this.isTruncated(), canClose: () => this.open && !this.anchor?.matches?.(\":hover\"), isFocusInside: () => this.focusedByKeyboard, onOpen: () => { if (this.enabled && this.isTruncated()) this.open = true; }, onClose: () => { this.open = false; }, })"
+            },
+            {
+              "kind": "method",
+              "name": "ensureBubble",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "HTMLDivElement | undefined"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "syncBubbleContent",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "bubble",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ]
             },
             {
               "kind": "field",

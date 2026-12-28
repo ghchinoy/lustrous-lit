@@ -3233,8 +3233,10 @@ export class LustrousSidebarItem extends LustrousSidebarPart {
       }
     }
     if (this.rowTip) {
-      this.rowTip.truncationTarget = this.sidebarCollapsed ? null : (this.labelEl ?? null);
-      this.rowTip.anchor = this.rowEl ?? null;
+      const nextTrunc = this.sidebarCollapsed ? null : (this.labelEl ?? null);
+      const nextAnchor = this.rowEl ?? null;
+      if (this.rowTip.truncationTarget !== nextTrunc) this.rowTip.truncationTarget = nextTrunc;
+      if (this.rowTip.anchor !== nextAnchor) this.rowTip.anchor = nextAnchor;
     }
     this.notifyPopupOpenChanges();
   }

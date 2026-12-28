@@ -88,6 +88,9 @@ export class LustrousTooltip extends LustrousElement {
   @state() protected trigger?: HTMLElement;
   protected bubble?: HTMLDivElement;
   protected readonly bubbleId = `lustrous-tooltip-${++uid}`;
+  private bubbleListenersAttached = false;
+  private lastFilledBubble?: HTMLElement;
+  private lastFilledContent?: string;
   private cleanupPosition?: () => void;
   private focusedByKeyboard = false;
   private readonly ariaDesc = new AriaDescriptionBinder();
@@ -110,8 +113,8 @@ export class LustrousTooltip extends LustrousElement {
     },
   });
 
-  override connectedCallback(): void {
-    super.connectedCallback();
+  private ensureBubble(): HTMLDivElement | undefined {
+    if (typeof document === "undefined") return undefined;
     if (!this.bubble) {
       this.bubble = document.createElement("div");
       this.bubble.slot = "bubble";
@@ -119,11 +122,37 @@ export class LustrousTooltip extends LustrousElement {
       this.bubble.setAttribute("role", "tooltip");
       this.bubble.setAttribute("popover", "manual");
     }
-    if (!this.bubble.isConnected) this.append(this.bubble);
+    if (!this.bubble.isConnected && this.isConnected) {
+      this.append(this.bubble);
+    }
+    if (!this.bubbleListenersAttached) {
+      this.bubble.addEventListener("pointerenter", this.onBubbleEnter);
+      this.bubble.addEventListener("pointerleave", this.onBubbleLeave);
+      this.bubbleListenersAttached = true;
+    }
+    return this.bubble;
+  }
+
+  private syncBubbleContent(bubble: HTMLElement): void {
+    const text = this.descriptionText;
+    if (this.lastFilledBubble === bubble && this.lastFilledContent === text) return;
+    this.lastFilledBubble = bubble;
+    this.lastFilledContent = text;
+    this.fillBubble(bubble);
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (this.bubble) {
+      if (!this.bubble.isConnected) this.append(this.bubble);
+      if (!this.bubbleListenersAttached) {
+        this.bubble.addEventListener("pointerenter", this.onBubbleEnter);
+        this.bubble.addEventListener("pointerleave", this.onBubbleLeave);
+        this.bubbleListenersAttached = true;
+      }
+    }
     this.addEventListener("pointerenter", this.onEnter);
     this.addEventListener("pointerleave", this.onLeave);
-    this.bubble.addEventListener("pointerenter", this.onBubbleEnter);
-    this.bubble.addEventListener("pointerleave", this.onBubbleLeave);
     this.addEventListener("focusin", this.onFocusIn);
     this.addEventListener("focusout", this.onFocusOut);
     this.documentListeners.setActive(this.open);
@@ -135,8 +164,11 @@ export class LustrousTooltip extends LustrousElement {
     super.disconnectedCallback();
     this.removeEventListener("pointerenter", this.onEnter);
     this.removeEventListener("pointerleave", this.onLeave);
-    this.bubble?.removeEventListener("pointerenter", this.onBubbleEnter);
-    this.bubble?.removeEventListener("pointerleave", this.onBubbleLeave);
+    if (this.bubble && this.bubbleListenersAttached) {
+      this.bubble.removeEventListener("pointerenter", this.onBubbleEnter);
+      this.bubble.removeEventListener("pointerleave", this.onBubbleLeave);
+      this.bubbleListenersAttached = false;
+    }
     this.removeEventListener("focusin", this.onFocusIn);
     this.removeEventListener("focusout", this.onFocusOut);
     this.focusedByKeyboard = false;
@@ -243,23 +275,37 @@ export class LustrousTooltip extends LustrousElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    const bubble = this.bubble!;
-    this.fillBubble(bubble);
+    const show = this.open && this.enabled;
     const descTarget = this.anchor ?? this.trigger;
     const isAnchorMode = Boolean(this.anchor);
+    const descActive = Boolean(
+      descTarget && this.enabled && !this.isDescriptionRedundant(descTarget) && (!isAnchorMode || this.open),
+    );
+    const needsBubbleForDescribedBy =
+      descActive &&
+      !isAnchorMode &&
+      Boolean(descTarget) &&
+      !descTarget!.localName.includes("-") &&
+      descTarget!.getRootNode() === this.getRootNode();
+
+    const bubble = show || needsBubbleForDescribedBy ? this.ensureBubble() : this.bubble;
+    if (bubble && (show || needsBubbleForDescribedBy || bubble.matches(":popover-open"))) {
+      this.syncBubbleContent(bubble);
+    }
+
     if (descTarget) {
-      const active = this.enabled && !this.isDescriptionRedundant(descTarget) && (!isAnchorMode || this.open);
       this.ariaDesc.sync({
         target: descTarget,
         bubble,
         bubbleId: this.bubbleId,
         text: this.descriptionText,
-        active,
+        active: descActive,
         preferDescribedBy: !isAnchorMode,
       });
     } else {
       this.ariaDesc.clear();
     }
+
     if (
       changed.has("open") ||
       changed.has("content") ||
@@ -267,9 +313,8 @@ export class LustrousTooltip extends LustrousElement {
       changed.has("anchor") ||
       changed.has("side")
     ) {
-      const show = this.open && this.enabled;
       const anchorEl = this.anchor ?? this.trigger ?? this;
-      if (show && !bubble.matches(":popover-open")) {
+      if (show && bubble && !bubble.matches(":popover-open")) {
         bubble.showPopover?.();
         this.cleanupPosition?.();
         this.cleanupPosition = autoPosition(
@@ -279,7 +324,7 @@ export class LustrousTooltip extends LustrousElement {
           (placement) => this.onPlaced(bubble, placement),
         );
         playExpandIn(bubble);
-      } else if (show && (changed.has("anchor") || changed.has("side"))) {
+      } else if (show && bubble && (changed.has("anchor") || changed.has("side"))) {
         this.cleanupPosition?.();
         this.cleanupPosition = autoPosition(
           anchorEl,
@@ -287,7 +332,7 @@ export class LustrousTooltip extends LustrousElement {
           () => ({ side: this.side, align: this.align, offset: this.offset }),
           (placement) => this.onPlaced(bubble, placement),
         );
-      } else if (!show && bubble.matches(":popover-open")) {
+      } else if (!show && bubble?.matches(":popover-open")) {
         this.cleanupPosition?.();
         bubble.hidePopover?.();
       }

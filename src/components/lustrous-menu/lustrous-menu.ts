@@ -1074,10 +1074,14 @@ export class LustrousMenu extends LustrousElement {
   @state() private openSubs = new Set<string>();
   /** Mobile (`<=768px`) in-place submenu drill-down path (`null` = not yet interacted, uses `defaultOpen` path). */
   @state() private mobileSubPath: string[] | null = null;
-  @state() private itemTipOpen = false;
-  @state() private itemTipContent = "";
-  @state() private itemTipSide: LustrousTooltipSide = "inline-end";
-  @state() private itemTipAnchor: Element | null = null;
+  private itemTipOpen = false;
+  private itemTipContent = "";
+  private itemTipSide: LustrousTooltipSide = "inline-end";
+  private itemTipAnchor: Element | null = null;
+  private enabledItemsCache = new WeakMap<Element, HTMLElement[]>();
+  private activeRovingItem = new WeakMap<Element, HTMLElement>();
+  private labelOverflowCache = new WeakMap<HTMLElement, boolean>();
+  private lastNavCacheMobile?: boolean;
   private readonly mobileViewport = new LustrousMediaController(this, "mobile");
   private readonly shortcutScope = new LustrousShortcutScopeController(this, { active: false });
   private readonly documentListeners = new DocumentListenersController(this, {
@@ -1774,6 +1778,32 @@ export class LustrousMenu extends LustrousElement {
     }
   };
 
+  private invalidateNavigationCaches(): void {
+    this.enabledItemsCache = new WeakMap();
+    this.activeRovingItem = new WeakMap();
+    this.labelOverflowCache = new WeakMap();
+  }
+
+  private syncItemTooltipDom(): void {
+    const tip = this.itemTip;
+    if (!tip) return;
+    if (tip.content !== this.itemTipContent) tip.content = this.itemTipContent;
+    if (tip.side !== this.itemTipSide) tip.side = this.itemTipSide;
+    if (tip.anchor !== this.itemTipAnchor) tip.anchor = this.itemTipAnchor;
+    if (tip.open !== this.itemTipOpen) tip.open = this.itemTipOpen;
+  }
+
+  private isLabelTruncated(el: HTMLElement): boolean {
+    const cached = this.labelOverflowCache.get(el);
+    if (cached !== undefined) return cached;
+    const labelEl = el.querySelector<HTMLElement>(".label");
+    const truncated = Boolean(
+      labelEl && (labelEl.scrollWidth > labelEl.clientWidth || labelEl.scrollHeight > labelEl.clientHeight),
+    );
+    this.labelOverflowCache.set(el, truncated);
+    return truncated;
+  }
+
   private showItemTooltip(item: InteractiveItem, el: HTMLElement, fromFocus = false): void {
     clearTimeout(this.itemTipCloseTimer);
     this.itemTipCloseTimer = undefined;
@@ -1783,15 +1813,16 @@ export class LustrousMenu extends LustrousElement {
       this.itemTipContent = item.tooltip;
       this.itemTipSide = "inline-end";
       this.itemTipOpen = true;
+      this.syncItemTooltipDom();
       return;
     }
     if (fromFocus || (this.mobileViewport.matches && !this.effectiveCompact)) return;
-    const labelEl = el.querySelector<HTMLElement>(".label");
-    if (labelEl && (labelEl.scrollWidth > labelEl.clientWidth || labelEl.scrollHeight > labelEl.clientHeight)) {
+    if (this.isLabelTruncated(el)) {
       this.itemTipAnchor = el;
       this.itemTipContent = item.label;
       this.itemTipSide = "top";
       this.itemTipOpen = true;
+      this.syncItemTooltipDom();
     } else {
       this.hideItemTooltip();
     }
@@ -1812,26 +1843,39 @@ export class LustrousMenu extends LustrousElement {
     clearTimeout(this.itemTipCloseTimer);
     this.itemTipCloseTimer = undefined;
     this.pointerOverItemTip = false;
+    if (!this.itemTipOpen && !this.itemTipAnchor && !this.itemTip?.open) return;
     this.itemTipOpen = false;
     this.itemTipAnchor = null;
     if (this.itemTip) {
+      this.itemTip.anchor = null;
       this.itemTip.open = false;
       this.itemTip.querySelector<HTMLElement>("[popover]")?.hidePopover?.();
     }
   }
 
   private enabledItems(menu: Element): HTMLElement[] {
-    return [...menu.querySelectorAll<HTMLElement>(".item")].filter(
+    const cached = this.enabledItemsCache.get(menu);
+    if (cached) return cached;
+    const list = [...menu.querySelectorAll<HTMLElement>(".item")].filter(
       (el) =>
         el.closest(".menu") === menu &&
         (el.getAttribute("aria-disabled") !== "true" || el.hasAttribute("data-has-tooltip")),
     );
+    this.enabledItemsCache.set(menu, list);
+    return list;
   }
 
   private setRovingTabindex(menu: Element, active: HTMLElement): void {
-    for (const el of this.enabledItems(menu)) {
-      el.tabIndex = el === active ? 0 : -1;
+    let prev = this.activeRovingItem.get(menu);
+    if (!prev) {
+      const candidate = menu.querySelector<HTMLElement>('.item[tabindex="0"]');
+      if (candidate && this.menuOf(candidate) === menu) prev = candidate;
     }
+    if (prev && prev !== active && this.menuOf(prev) === menu) {
+      prev.tabIndex = -1;
+    }
+    if (active.tabIndex !== 0) active.tabIndex = 0;
+    this.activeRovingItem.set(menu, active);
   }
 
   private focusItem(
@@ -2152,9 +2196,6 @@ export class LustrousMenu extends LustrousElement {
     this.keyboardModality = true;
     this.suppressOutsideFocusOut = false;
     e.stopPropagation();
-    const rtl = getComputedStyle(this).direction === "rtl";
-    const openKey = rtl ? "ArrowLeft" : "ArrowRight";
-    const closeKey = rtl ? "ArrowRight" : "ArrowLeft";
     const isSub = menu.dataset.path !== "root";
 
     switch (e.key) {
@@ -2229,19 +2270,24 @@ export class LustrousMenu extends LustrousElement {
         return;
       }
       default:
-        if (e.key === openKey && item?.dataset.mobileSub && item.getAttribute("aria-disabled") !== "true") {
-          e.preventDefault();
-          const depth = item.dataset.mobileDepth !== undefined ? Number(item.dataset.mobileDepth) : undefined;
-          this.openMobileSub(item.dataset.mobileSub, depth);
-        } else if (e.key === openKey && item?.dataset.sub && item.getAttribute("aria-disabled") !== "true") {
-          e.preventDefault();
-          this.openSub(item.dataset.sub, item, true);
-        } else if (e.key === closeKey && !isSub && this.resolveMobileState().activeSubmenu) {
-          e.preventDefault();
-          this.popMobileSub();
-        } else if (e.key === closeKey && isSub) {
-          e.preventDefault();
-          this.closeSub(menu.dataset.path!, true);
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          const rtl = getComputedStyle(this).direction === "rtl";
+          const openKey = rtl ? "ArrowLeft" : "ArrowRight";
+          const closeKey = rtl ? "ArrowRight" : "ArrowLeft";
+          if (e.key === openKey && item?.dataset.mobileSub && item.getAttribute("aria-disabled") !== "true") {
+            e.preventDefault();
+            const depth = item.dataset.mobileDepth !== undefined ? Number(item.dataset.mobileDepth) : undefined;
+            this.openMobileSub(item.dataset.mobileSub, depth);
+          } else if (e.key === openKey && item?.dataset.sub && item.getAttribute("aria-disabled") !== "true") {
+            e.preventDefault();
+            this.openSub(item.dataset.sub, item, true);
+          } else if (e.key === closeKey && !isSub && this.resolveMobileState().activeSubmenu) {
+            e.preventDefault();
+            this.popMobileSub();
+          } else if (e.key === closeKey && isSub) {
+            e.preventDefault();
+            this.closeSub(menu.dataset.path!, true);
+          }
         } else if (e.key.length === 1 && /\S/.test(e.key)) {
           const list = this.enabledItems(menu);
           const start = item ? list.indexOf(item) + 1 : 0;
@@ -2809,6 +2855,22 @@ export class LustrousMenu extends LustrousElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    const mobileChanged = this.lastNavCacheMobile !== this.mobileViewport.matches;
+    this.lastNavCacheMobile = this.mobileViewport.matches;
+    if (
+      mobileChanged ||
+      changed.has("items") ||
+      changed.has("open") ||
+      changed.has("openSubs") ||
+      changed.has("mobileSubPath") ||
+      changed.has("density") ||
+      changed.has("inheritedDensity") ||
+      changed.has("width") ||
+      changed.has("minWidth") ||
+      changed.has("maxWidth")
+    ) {
+      this.invalidateNavigationCaches();
+    }
     this.syncTriggerFromSlot();
     const root = this.root;
     if (!changed.has("open")) {
@@ -2924,15 +2986,14 @@ export class LustrousMenu extends LustrousElement {
       )}${this.open
         ? html`<lustrous-tooltip
             class="item-tip"
-            content=${this.itemTipContent}
-            side=${this.itemTipSide}
-            .anchor=${this.itemTipAnchor}
-            .open=${this.itemTipOpen}
             @pointerenter=${this.onItemTipEnter}
             @pointerleave=${this.onItemTipLeave}
             @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
               e.stopPropagation();
-              if (!e.detail.open) this.itemTipOpen = false;
+              if (!e.detail.open) {
+                this.itemTipOpen = false;
+                if (this.itemTip) this.itemTip.open = false;
+              }
             }}
           ></lustrous-tooltip>`
         : nothing}`;

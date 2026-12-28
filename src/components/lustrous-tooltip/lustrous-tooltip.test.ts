@@ -187,7 +187,9 @@ describe("lustrous-tooltip", () => {
     const anchorTip = wrap.querySelector<LustrousTooltip>("#anchor-tip")!;
     await Promise.all([ceTip.updateComplete, ceBtn.updateComplete, anchorTip.updateComplete]);
 
-    // Custom-element host receives merged aria-description and forwards it to inner shadow button.
+    // Custom-element host receives merged aria-description without eagerly creating a bubble node while closed.
+    expect(ceTip.querySelector('[slot="bubble"]')).toBeNull();
+    expect(anchorTip.querySelector('[slot="bubble"]')).toBeNull();
     expect(ceBtn.hasAttribute("aria-describedby")).toBe(false);
     expect(ceBtn.getAttribute("aria-description")).toBe("Shortcut Cmd+S. Saves the current document");
     await ceBtn.updateComplete;

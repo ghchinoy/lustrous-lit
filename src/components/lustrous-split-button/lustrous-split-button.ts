@@ -1,5 +1,6 @@
-import { css, html } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { customElement, property, query, state } from "lit/decorators.js";
+import { composedContains } from "../../internal/floating.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousType } from "../../theme/theme.js";
 import {
@@ -129,6 +130,15 @@ export class LustrousSplitButton extends LustrousElement {
   @property({ reflect: true }) shape: LustrousButtonShape = "rounded";
   @property({ attribute: "caret-aria-label" }) caretAriaLabel = "";
 
+  @state() private menuOpen = false;
+  @state() private hasOpenedMenu = false;
+  @state() private menuInitialFocus: "first" | "last" = "first";
+  @query("[part=caret]") private caretBtn?: HTMLButtonElement;
+
+  private cachedMenuActions?: readonly LustrousSplitButtonAction[];
+  private cachedMenuDisabled?: boolean;
+  private cachedMenuItems: LustrousMenuItem[] = [];
+
   override addEventListener<K extends keyof HTMLElementEventMap>(
     type: K,
     listener: (
@@ -157,6 +167,103 @@ export class LustrousSplitButton extends LustrousElement {
     );
   }
 
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (changed.has("disabled") && this.disabled && this.menuOpen) {
+      this.menuOpen = false;
+    }
+  }
+
+  private getMenuItems(): LustrousMenuItem[] {
+    if (this.cachedMenuActions === this.actions && this.cachedMenuDisabled === this.disabled) {
+      return this.cachedMenuItems;
+    }
+    this.cachedMenuActions = this.actions;
+    this.cachedMenuDisabled = this.disabled;
+    this.cachedMenuItems = this.actions.map((action, index) => ({
+      type: "action",
+      id: action.id ?? action.label,
+      label: action.label,
+      icon: index === 0 ? "checkSmall" : undefined,
+      reserveLeadingSpace: true,
+      disabled: this.disabled || Boolean(action.disabled),
+      onClick: () => this.emit(action, index),
+    }));
+    return this.cachedMenuItems;
+  }
+
+  private isEventOnCaret(target: EventTarget | null | undefined, ev?: Event): boolean {
+    if (!this.caretBtn) return false;
+    if (ev && typeof ev.composedPath === "function" && ev.composedPath().includes(this.caretBtn)) {
+      return true;
+    }
+    return target instanceof Node && composedContains(this.caretBtn, target);
+  }
+
+  private openMenu(focusTarget: "first" | "last"): void {
+    if (this.disabled) return;
+    this.menuInitialFocus = focusTarget;
+    this.hasOpenedMenu = true;
+    this.menuOpen = true;
+  }
+
+  private onCaretClick = (): void => {
+    if (this.disabled) return;
+    if (this.menuOpen) {
+      this.menuOpen = false;
+    } else {
+      this.openMenu("first");
+    }
+  };
+
+  private onCaretKeydown = (e: KeyboardEvent): void => {
+    if (this.disabled) return;
+    if (this.menuOpen) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        this.menuOpen = false;
+        this.caretBtn?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      this.openMenu("first");
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      this.openMenu("last");
+    }
+  };
+
+  private onMenuOpenChange = (e: Event): void => {
+    if (e.target !== e.currentTarget) return;
+    e.stopPropagation();
+    const ev = e as CustomEvent<{ open: boolean; reason: string; sourceEvent?: Event }>;
+    if (!ev.detail.open) {
+      const source = ev.detail.sourceEvent;
+      const pressedCaret =
+        ev.detail.reason === "outside-press" &&
+        (!(source instanceof MouseEvent) || source.button === 0) &&
+        this.isEventOnCaret(source?.target, source);
+      const related = source && "relatedTarget" in source ? (source as FocusEvent).relatedTarget : null;
+      const focusedCaret = ev.detail.reason === "focus-out" && this.isEventOnCaret(related);
+      if (pressedCaret || focusedCaret) {
+        ev.preventDefault();
+        return;
+      }
+    }
+    this.menuOpen = ev.detail.open;
+  };
+
+  private onMenuToggle = (e: CustomEvent<{ open: boolean }>): void => {
+    if (e.target !== e.currentTarget) return;
+    e.stopPropagation();
+    if (this.menuOpen !== e.detail.open) {
+      this.menuOpen = e.detail.open;
+    }
+  };
+
   protected override render() {
     const faceAction = this.actions[0];
     const faceLabel = faceAction?.label ?? "";
@@ -166,16 +273,6 @@ export class LustrousSplitButton extends LustrousElement {
     const baseCls = `btn focus-ring state-layer variant-${this.variant} size-${this.size}`;
     const faceCls = `${baseCls} face ${faceDisabled ? "disabled" : ""}`;
     const caretCls = `${baseCls} caret ${this.disabled ? "disabled" : ""}`;
-
-    const items: LustrousMenuItem[] = this.actions.map((action, index) => ({
-      type: "action",
-      id: action.id ?? action.label,
-      label: action.label,
-      icon: index === 0 ? "checkSmall" : undefined,
-      reserveLeadingSpace: true,
-      disabled: this.disabled || Boolean(action.disabled),
-      onClick: () => this.emit(action, index),
-    }));
 
     return html`
       <button
@@ -187,18 +284,33 @@ export class LustrousSplitButton extends LustrousElement {
       >
         ${faceLabel}
       </button>
-      <lustrous-menu exportparts="menu, item" label=${caretLabel} .anchor=${this} .items=${items}>
-        <button
-          part="caret"
-          slot="trigger"
-          class=${caretCls}
-          type="button"
-          aria-label=${caretLabel}
-          ?disabled=${this.disabled}
-        >
-          ${renderIcon("chevronDown", iconSize)}
-        </button>
-      </lustrous-menu>
+      <button
+        part="caret"
+        class=${caretCls}
+        type="button"
+        aria-label=${caretLabel}
+        aria-haspopup="menu"
+        aria-expanded=${this.menuOpen ? "true" : "false"}
+        ?disabled=${this.disabled}
+        @click=${this.onCaretClick}
+        @keydown=${this.onCaretKeydown}
+      >
+        ${renderIcon("chevronDown", iconSize)}
+      </button>
+      ${this.hasOpenedMenu
+        ? html`<lustrous-menu
+            exportparts="menu, item"
+            label=${caretLabel}
+            .anchor=${this}
+            ?open=${this.menuOpen}
+            initial-focus-target=${this.menuInitialFocus}
+            .returnFocus=${this.caretBtn ?? null}
+            return-focus-on-escape
+            .items=${this.getMenuItems()}
+            @lustrous-open-change=${this.onMenuOpenChange}
+            @lustrous-toggle=${this.onMenuToggle}
+          ></lustrous-menu>`
+        : nothing}
     `;
   }
 }
