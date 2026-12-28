@@ -238,6 +238,12 @@ const outputs = new Map([
   ],
 ]);
 
+// Mirror root DESIGN.md into the lustrous-lit skill bundle when present
+const designMdAbs = resolve(ROOT, "DESIGN.md");
+if (existsSync(designMdAbs)) {
+  outputs.set("plugins/lustrous-lit/skills/lustrous-lit/assets/DESIGN.md", readFileSync(designMdAbs, "utf8"));
+}
+
 // Also keep plugin.json and SKILL.md metadata.version synced with package.json version
 const pluginManifestRel = "plugins/lustrous-lit/plugin.json";
 const pluginManifestAbs = resolve(ROOT, pluginManifestRel);

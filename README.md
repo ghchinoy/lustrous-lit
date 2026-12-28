@@ -423,7 +423,7 @@ registerLustrousIcons({
 Combine `<lustrous-box>`, `<lustrous-flex>`, `<lustrous-grid>`, and `<lustrous-text>` instead of wrapper `<div>`s and custom margin rules. Slotted triggers (`slot="trigger"` on `<lustrous-menu>`, `<lustrous-dialog modal>`, `<lustrous-collapsible-container>`, `<lustrous-photo-lightbox>`) wire ARIA attributes and event handlers automatically. See **[Authoring Components](./docs/authoring-components.md)**.
 
 ### Theming & Dark Mode
-Switch themes globally with `setLustrousTheme("light" | "dark" | "system", { storageKey })`, inspect active themes with `resolveLustrousTheme(el)`, localize shared ARIA labels via `setLustrousLabels()`, or add `data-theme="dark"` onto any container to create a nested theme island. See **[Theming, Tokens & Typography](./docs/theming.md)**.
+Switch themes globally with `setLustrousTheme("light" | "dark" | "system", { storageKey })`, inspect active themes with `resolveLustrousTheme(el)`, localize shared ARIA labels via `setLustrousLabels()`, or add `data-theme="dark"` onto any container to create a nested theme island. See **[`DESIGN.md`](./DESIGN.md)** for the machine-readable Design Alpha aesthetic specification (colors, typography, elevation, shapes, and visual Do's & Don'ts) and **[Theming, Tokens & Typography](./docs/theming.md)** for CSS token mechanics.
 
 ### Responsive Layout
 Lustrous uses a two-layer responsive model. CSS attributes (`mobile-direction`, `mobile-columns`, `mobile-padding`, `hidden-on`, `shown-on`) adjust geometry at `768px` (content) and `959.98px` (app shell), while `LustrousViewportController` and `<lustrous-popover mobile-drawer>` swap DOM trees only when the interaction pattern changes. See **[Responsive Design](./docs/responsive.md)**.

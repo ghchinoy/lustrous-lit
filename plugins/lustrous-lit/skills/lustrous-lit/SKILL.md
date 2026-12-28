@@ -25,7 +25,8 @@ metadata:
   ./scripts/lookup-lustrous.mjs --tokens surface
   ./scripts/lookup-lustrous.mjs --icons arrow
   ```
-- **Starter templates in `assets/`:**
+- **Starter templates & visual spec in `assets/`:**
+  - [`assets/DESIGN.md`](assets/DESIGN.md) — Machine-readable Design Alpha specification (Mineral Slate & Sapphire light/dark palettes, typography voice, spatial rhythm, elevation, shapes, and visual Do's & Don'ts).
   - [`assets/importmap-starter.html`](assets/importmap-starter.html) — Zero-bundler HTML5 + ES Import Map starter page.
   - [`assets/app-shell-starter.ts`](assets/app-shell-starter.ts) — Responsive Lit 3 workspace shell (`<lustrous-sidebar>`, `<lustrous-sidebar-drawer>`, `<lustrous-side-panel>`, shortcuts).
   - [`assets/theme-overrides.css`](assets/theme-overrides.css) — Unlayered brand palette override stylesheet winning cleanly over `@layer lustrous`.

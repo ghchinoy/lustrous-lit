@@ -57,6 +57,7 @@
     "./fonts.css": "./fonts/lustrous-fonts.css",
     "./fonts/*": "./fonts/*",
     "./custom-elements.json": "./custom-elements.json",
+    "./DESIGN.md": "./DESIGN.md",
     "./package.json": "./package.json"
   },
   "sideEffects": [
@@ -77,6 +78,7 @@
     "!src/**/screenshots",
     "!src/test",
     "custom-elements.json",
+    "DESIGN.md",
     "docs",
     "README.md",
     "CHANGELOG.md",
