@@ -8,6 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-28
+
+_Performance, SSR, and bundle-size patch release: deduplicates and minifies theme CSS, hoists duplicate TypeScript `__decorate` helpers with zero runtime dependencies, defers closed split-button menus and tooltip bubbles, trims per-instance lightbox dark CSS, and optimizes large-menu navigation._
+
+### Changed
+
+- **Performance (`src/theme/theme.ts`, `scripts/build-css.mjs`): merged light selectors & minified theme CSS:** Combined `:root` and explicit `[data-theme="light"]` / `[data-lustrous-theme="light"]` light token declarations into a single rule and emitted compact CSS directly (shrinking `dist/lustrous-theme.css` from 37.9 kB to 29.5 kB) while preserving exact `getComputedStyle()` values for every `--lustrous-*` token and nested theme island.
+- **Performance (`scripts/minify-lit-templates.mjs`): zero-dependency `__decorate` helper hoisting:** Extended the post-`tsc` AST pass to hoist all 57 duplicate TypeScript inline `__decorate` helpers across `dist/**/*.js` into a single internal `dist/internal/ts-decorate.js` ESM import with composed `.js.map` source maps (104.0 KiB total saved across `dist/` with zero runtime dependencies).
+- **Performance (`<lustrous-split-button>`): deferred closed menu & memoized items:** Rendered `[part="caret"]` directly with `aria-haspopup="menu"` / `aria-expanded`, lazy-mounted `<lustrous-menu>` on first caret activation, and memoized `.items` on `(actions, disabled)`, cutting closed SSR HTML from 24.9 kB to 8.9 kB (1 shadow root).
+- **Performance (`<lustrous-lightbox-base>`): minimal lightbox dark-token subset:** Derived `lightboxDarkDeclarations` (the 23 dark color tokens + `derivedThemeDecls` referenced by lightbox chrome and shadow children) programmatically from `tokens.ts`, trimming per-instance closed lightbox SSR HTML from 23.6 kB to 19.2 kB without FOUC on SSR `open` lightboxes.
+- **Performance (`<lustrous-tooltip>`, `<lustrous-sidebar-item>`): lazy bubble materialization & content-gated BiDi:** Deferred light-DOM `[slot="bubble"]` creation and bubble pointer listeners until open or required for native same-root `aria-describedby`, gated `fillBubble()` BiDi rendering on content changes, and guarded unchanged `truncationTarget` / `anchor` assignments in `LustrousSidebarItem.updated()`.
+- **Performance (`<lustrous-menu>`): imperative item tooltips & cached O(1) roving navigation:** Replaced `@state()` tooltip bindings with imperative property sync, cached `enabledItems`, active roving items, and label-overflow checks in `WeakMap`s invalidated on layout/items updates, and deferred `getComputedStyle(this).direction` lookups to `ArrowLeft`/`ArrowRight` keypresses.
+- **Meridian Studio reference app (`examples/app`):** Trimmed `examples/app/src/main.ts` to the 14 shell icons + `meridianLogo` and co-located the 22 route-only icon registrations inside their lazy route pages and route-scoped components.
+
 ## [0.7.0] - 2026-12-27
 
 _Performance, SSR, build-size, and WCAG 2.2 AA polish release: adds shared 2px selection borders, token-grounded high-contrast text shimmer, 24px bottom-sheet handle targets, deferred closed modal subtrees, hot-path layout/BiDi/highlight optimizations, and a post-`tsc` Lit AST template minifier._
@@ -269,7 +283,8 @@ _Initial release._
 - **Icons & Scoped Keyboard Shortcuts:** `<lustrous-icon>`, `<lustrous-chevron-icon>`, `renderIcon()`, `registerLustrousIcons()` with 137 core 24×24 stroke icons, plus `<lustrous-kbd>`, `<lustrous-keyboard-shortcuts-modal>`, `ShortcutManager`, and shortcut reactive controllers.
 - **Reference App, Agent Skill & Verification Suite:** **Meridian Studio** (`examples/app`), `.agents/skills/lustrous-lit/SKILL.md`, `custom-elements.json`, Storybook 10 docs, `@lit-labs/ssr` render + hydration checks, Vitest cross-browser unit suites (`chromium`, `firefox`, `webkit`), Playwright visual baselines (`light`, `dark`, `forced-colors`), and `axe-core` WCAG 2.1 AA audits.
 
-[Unreleased]: https://github.com/ghchinoy/lustrous-lit/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/ghchinoy/lustrous-lit/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.5.0...v0.6.0
