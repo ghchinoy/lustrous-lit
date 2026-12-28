@@ -203,7 +203,7 @@ export class LustrousSegmentedControl extends LustrousElement {
   private select(val: string) {
     if (val === this.value) return;
     this.value = val;
-    this.dispatchEvent(new CustomEvent("lustrous-change", { detail: { value: val }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("lustrous-change", { detail: { value: val }, bubbles: false, composed: false }));
   }
 
   private onKeydown(e: KeyboardEvent) {

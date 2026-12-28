@@ -296,7 +296,10 @@ export class MeridianThemingPage extends LustrousElement {
                     { value: "controls", label: "Controls", icon: "sliders" },
                     { value: "metrics", label: "Telemetry", icon: "activity", badge: "3" },
                   ]}
-                  @lustrous-change=${(e: LustrousChangeEvent) => (this.specimenTab = e.detail.value ?? "controls")}
+                  @lustrous-change=${(e: LustrousChangeEvent) => {
+                    if (e.target !== e.currentTarget) return;
+                    this.specimenTab = e.detail.value ?? "controls";
+                  }}
                 >
                   <lustrous-flex slot="controls" direction="column" gap="m" padding-top="m">
                     <lustrous-text-input

@@ -1236,8 +1236,8 @@ export class LustrousMenu extends LustrousElement {
     if (nextOpen === this.open) return true;
     const event: LustrousMenuOpenChangeEvent = new CustomEvent("lustrous-open-change", {
       detail: { open: nextOpen, reason, ...(sourceEvent ? { sourceEvent } : {}) },
-      bubbles: true,
-      composed: true,
+      bubbles: false,
+      composed: false,
       cancelable: true,
     });
     if (!this.dispatchEvent(event)) return false;
@@ -2048,8 +2048,8 @@ export class LustrousMenu extends LustrousElement {
       try {
         const ev: LustrousMenuSubmenuOpenChangeEvent = new CustomEvent("lustrous-submenu-open-change", {
           detail: { ...(sub.id !== undefined ? { id: sub.id } : {}), label: sub.label, open },
-          bubbles: true,
-          composed: true,
+          bubbles: false,
+          composed: false,
         });
         this.dispatchEvent(ev);
       } catch (err) {
@@ -2512,8 +2512,8 @@ export class LustrousMenu extends LustrousElement {
       this.dispatchEvent(
         new CustomEvent("lustrous-select", {
           detail: { item, id: item.id, value },
-          bubbles: true,
-          composed: true,
+          bubbles: false,
+          composed: false,
         }),
       );
     } finally {
@@ -2971,7 +2971,7 @@ export class LustrousMenu extends LustrousElement {
     }
     if (changed.get("open") !== undefined) {
       this.dispatchEvent(
-        new CustomEvent("lustrous-toggle", { detail: { open: this.open }, bubbles: true, composed: true }),
+        new CustomEvent("lustrous-toggle", { detail: { open: this.open }, bubbles: false, composed: false }),
       );
     }
   }

@@ -245,8 +245,8 @@ export class LustrousCustomField extends LustrousElement {
 ```
 
 **Event conventions:**
-- Dispatch standard `input` (`bubbles: true, composed: true`) on live edits and `change` (`bubbles: true`) on commit.
-- Dispatch `lustrous-change` (`bubbles: true, composed: true`) with typed `LustrousChangeDetail` (`{ value }`, `{ checked }`, `{ selected }`, or `{ collapsed }`).
+- Dispatch standard `input` (`bubbles: true, composed: true`) on live edits and `change` (`bubbles: true`) on commit for `<form>` delegation.
+- Dispatch `lustrous-change` (`bubbles: false, composed: false`) with typed `LustrousChangeDetail` (`{ value }`, `{ checked }`, `{ selected }`, or `{ collapsed }`) so nested controls never collide with ancestor containers like `<lustrous-tabs>` or `<lustrous-sidebar>`.
 
 ### 5. Top-Layer Overlays (`<dialog>` & Popover API)
 

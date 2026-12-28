@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Works with Lit 3, plain HTML, React 19, Vue 3, Angular, Svelte 5, and @lit-labs/ssr. Lookup script requires Node.js >= 22.23.4.
 metadata:
   author: ghchinoy
-  version: "0.7.1"
+  version: "0.8.0"
 ---
 
 # Lustrous Design System (`@ghchinoy/lustrous-lit`)
@@ -232,3 +232,4 @@ All Lustrous form controls work natively with `<form>`, `new FormData(form)`, `r
 3. **Two-layer responsive rule:** Use CSS attributes (`mobile-direction`, `mobile-columns`, `mobile-padding`, `hidden-on`, `shown-on`) and `@media` / `@container` queries for layout; use `LustrousViewportController` (`isMobile` `≤ 768px`, `isShellMobile` `≤ 959.98px`) or `<lustrous-popover mobile-drawer>` strictly when DOM structure changes.
 4. **Never write inline `style="..."` in component templates:** Breaks strict CSP (`style-src 'self'`). Set private `--_lustrous-*` variables via `this.style?.setProperty(...)` in `willUpdate()` (guarded for SSR) and read them in static `css` rules.
 5. **Preserve RTL, High-Contrast & WCAG 2.1 AA:** Use logical CSS properties (`padding-inline`, `inset-inline-end`, `text-align: start`), always supply `aria-label` on `<lustrous-icon-button>`, keep touch targets `≥ 44×44px`, and include `lustrousBase`, `lustrousFocusRing`, and `lustrousStateLayer` on custom interactive elements.
+6. **Event Binding Semantics (`v0.8.0+`):** Attach `@lustrous-*` listeners directly on the emitting element (`bubbles: false, composed: false`), so nested controls never collide with ancestor containers (`<lustrous-tabs>`, `<lustrous-dialog>`, `<lustrous-sidebar>`). Use native `input` / `change` for `<form>`-level delegation, and guard container handlers with `if (e.target !== e.currentTarget) return;` when targeting `v0.7.x` or custom bubbling events.

@@ -368,8 +368,8 @@ export class LustrousSnackbar extends LustrousElement {
     this.dispatchEvent(
       new CustomEvent("lustrous-snack-dismiss", {
         detail: { id, reason },
-        bubbles: true,
-        composed: true,
+        bubbles: false,
+        composed: false,
       }),
     );
     void this.updateComplete.then(() => this.raise());

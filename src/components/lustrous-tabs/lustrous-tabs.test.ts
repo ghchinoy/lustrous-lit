@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { css, fixture, setViewport } from "../../test/fixture.js";
+import "../lustrous-select/lustrous-select.js";
+import type { LustrousSelect } from "../lustrous-select/lustrous-select.js";
+import "../lustrous-switch/lustrous-switch.js";
+import type { LustrousSwitch } from "../lustrous-switch/lustrous-switch.js";
 import "./lustrous-tabs.js";
 import type { LustrousTabs } from "./lustrous-tabs.js";
 
@@ -209,5 +213,93 @@ describe("lustrous-tabs", () => {
     expect(tabs(el).map((t) => t.tabIndex)).toEqual([0, -1]);
     expect(tabs(el).map((t) => t.getAttribute("aria-selected"))).toEqual(["false", "false"]);
     expect(panel(el)).toBeNull();
+  });
+
+  it("does not receive lustrous-change from light-DOM or Shadow DOM child controls", async () => {
+    const tag = "test-tabs-shadow-panel";
+    if (!customElements.get(tag)) {
+      customElements.define(
+        tag,
+        class extends HTMLElement {
+          constructor() {
+            super();
+            const root = this.attachShadow({ mode: "open" });
+            root.innerHTML = `<lustrous-select label="Shadow role"></lustrous-select><lustrous-switch>Shadow flag</lustrous-switch>`;
+          }
+        },
+      );
+    }
+
+    const el = await fixture<LustrousTabs>(`
+      <lustrous-tabs label="Panels" value="controls">
+        <div slot="controls">
+          <lustrous-select id="light-select" label="Light role"></lustrous-select>
+          <lustrous-switch id="light-switch">Light flag</lustrous-switch>
+          <test-tabs-shadow-panel id="shadow-panel"></test-tabs-shadow-panel>
+        </div>
+        <div slot="metrics">Metrics</div>
+      </lustrous-tabs>
+    `);
+    el.tabs = [
+      { value: "controls", label: "Controls" },
+      { value: "metrics", label: "Metrics" },
+    ];
+    const lightSelect = el.querySelector<LustrousSelect>("#light-select")!;
+    const lightSwitch = el.querySelector<LustrousSwitch>("#light-switch")!;
+    const shadowPanel = el.querySelector<HTMLElement>("#shadow-panel")!;
+    const shadowSelect = shadowPanel.shadowRoot!.querySelector<LustrousSelect>("lustrous-select")!;
+    const shadowSwitch = shadowPanel.shadowRoot!.querySelector<LustrousSwitch>("lustrous-switch")!;
+    lightSelect.options = [
+      { value: "architect", label: "Architect" },
+      { value: "platform", label: "Platform" },
+    ];
+    lightSelect.value = "architect";
+    shadowSelect.options = [
+      { value: "alpha", label: "Alpha" },
+      { value: "beta", label: "Beta" },
+    ];
+    shadowSelect.value = "alpha";
+    await Promise.all([
+      el.updateComplete,
+      lightSelect.updateComplete,
+      lightSwitch.updateComplete,
+      shadowSelect.updateComplete,
+      shadowSwitch.updateComplete,
+    ]);
+
+    const onTabChange = vi.fn();
+    const onNativeChange = vi.fn();
+    const onLightSelectChange = vi.fn();
+    const onShadowSelectChange = vi.fn();
+    el.addEventListener("lustrous-change", (e) => {
+      onTabChange(e.detail.value);
+      el.value = e.detail.value ?? "controls";
+    });
+    el.addEventListener("change", onNativeChange);
+    lightSelect.addEventListener("lustrous-change", (e) => onLightSelectChange(e.detail.value));
+    shadowSelect.addEventListener("lustrous-change", (e) => onShadowSelectChange(e.detail.value));
+
+    // Change light-DOM select and switch inside slotted panel.
+    lightSelect.shadowRoot!.querySelector<HTMLElement>("[role=combobox]")!.click();
+    await lightSelect.updateComplete;
+    lightSelect.shadowRoot!.querySelectorAll<HTMLElement>("[role=option]")[1].click();
+    await lightSelect.updateComplete;
+    lightSwitch.shadowRoot!.querySelector<HTMLButtonElement>("button")!.click();
+    await lightSwitch.updateComplete;
+
+    // Change Shadow DOM select and switch inside nested component.
+    shadowSelect.shadowRoot!.querySelector<HTMLElement>("[role=combobox]")!.click();
+    await shadowSelect.updateComplete;
+    shadowSelect.shadowRoot!.querySelectorAll<HTMLElement>("[role=option]")[1].click();
+    await shadowSelect.updateComplete;
+    shadowSwitch.shadowRoot!.querySelector<HTMLButtonElement>("button")!.click();
+    await shadowSwitch.updateComplete;
+
+    expect(onLightSelectChange).toHaveBeenCalledWith("platform");
+    expect(onShadowSelectChange).toHaveBeenCalledWith("beta");
+    expect(onTabChange).not.toHaveBeenCalled();
+    expect(el.value).toBe("controls");
+    // Native `change` still bubbles in light DOM for <form> delegation, without piercing Shadow DOM.
+    expect(onNativeChange).toHaveBeenCalledTimes(2);
   });
 });

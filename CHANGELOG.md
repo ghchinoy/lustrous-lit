@@ -8,6 +8,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-28
+
+_Event-isolation release: eliminates shared-event collisions between nested controls and ancestor containers by making all public `lustrous-*` component events non-bubbling and non-composed (`bubbles: false, composed: false`), adds explicit cancelable wrapper forwarding, and enforces container event guards (`OVR-02`) in the reviewer linter._
+
+### Added
+
+- **Static container event-guard audit rule (`OVR-02`):** Implemented rule `OVR-02` in `plugins/lustrous-lit/skills/lustrous-reviewer/scripts/audit-lustrous.mjs` using a brace-aware tag/handler parser to warn on unguarded inline or same-file method-reference `@lustrous-change`, `@lustrous-toggle`, `@lustrous-action`, and `@lustrous-close-request` listeners on container elements (`<lustrous-tabs>`, `<lustrous-sidebar>`, `<lustrous-dialog>`, `<lustrous-collapsible-card>`, `<lustrous-collapsible-container>`, `<lustrous-popover>`, `<lustrous-modal>`, `<lustrous-bottom-sheet>`, `<lustrous-side-panel>`, `<lustrous-keyboard-shortcuts-modal>`).
+
+### Changed
+
+- **Breaking (Events): non-bubbling, non-composed public `lustrous-*` events (`bubbles: false, composed: false`):** Switched all public component `CustomEvent` dispatches (`lustrous-change`, `lustrous-toggle`, `lustrous-action`, `lustrous-close-request`, `lustrous-select`, `lustrous-clear`, `lustrous-open-change-complete`, `lustrous-open-change`, `lustrous-submenu-open-change`, `lustrous-click`, `lustrous-copy`, `lustrous-search`, `lustrous-snack-dismiss`, `lustrous-actions-open-change`, `lustrous-items-open-change`, `lustrous-edit-commit`, `lustrous-edit-cancel`) across all 24 dispatching modules to `{ bubbles: false, composed: false }` (matching native `<details>` `toggle`, Popover `toggle`, and `<dialog>` `close`). Nested form controls or overlays (in light DOM or Shadow DOM) can no longer collide with ancestor `<lustrous-tabs>`, `<lustrous-sidebar>`, `<lustrous-dialog>`, or disclosure listeners. Direct element listeners (`@lustrous-*`, `el.addEventListener(...)`) continue working unchanged, and form-associated controls retain bubbling native `input` (`bubbles: true, composed: true`) and `change` (`bubbles: true, composed: false`) events for `<form>`-level delegation. If your app delegated `lustrous-*` events on an ancestor element, bind directly on the emitting component or listen to native `change`/`input` on `<form>`.
+- **Explicit cancelable wrapper forwarding (`<lustrous-dialog>`, `<lustrous-popover>`, `<lustrous-keyboard-shortcuts-modal>`, `<lustrous-sidebar-drawer>`):** Replaced implicit Shadow DOM event leakage with explicit cancelable forwarding of `lustrous-close-request`, `lustrous-action`, and `lustrous-open-change-complete` across composite overlay wrappers, and decoupled `<lustrous-sidebar>` → `<lustrous-sidebar-drawer>` mobile dismissal onto a dedicated internal cancelable `lustrous-sidebar-collapse-request` event.
+
+### Fixed
+
+- **Meridian Studio reference app (`examples/app`):** Added `e.target !== e.currentTarget` guards on `<lustrous-tabs @lustrous-change>` in Theme Studio (`theming-page.ts`, where changing the slotted Reviewer Role `<lustrous-select>` previously collided with tab selection) and on `<lustrous-dialog @lustrous-action>` in `services-page.ts`.
+
 ## [0.7.1] - 2026-12-28
 
 _Performance, SSR, and bundle-size patch release: deduplicates and minifies theme CSS, hoists duplicate TypeScript `__decorate` helpers with zero runtime dependencies, defers closed split-button menus and tooltip bubbles, trims per-instance lightbox dark CSS, and optimizes large-menu navigation._
@@ -321,6 +338,14 @@ _Initial release._
 [#28]: https://github.com/ghchinoy/lustrous-lit/pull/28
 [#29]: https://github.com/ghchinoy/lustrous-lit/pull/29
 [#30]: https://github.com/ghchinoy/lustrous-lit/pull/30
+[0.8.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.7.1...v0.8.0
+[0.7.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.6.1...v0.7.0
+[0.6.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.4.1...v0.5.0
+[0.4.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ghchinoy/lustrous-lit/releases/tag/v0.1.0

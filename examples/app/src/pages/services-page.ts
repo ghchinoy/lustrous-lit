@@ -784,6 +784,7 @@ export class MeridianServicesPage extends LustrousElement {
           }
         }}
         @lustrous-action=${(e: CustomEvent<{ action: "primary" | "secondary" }>) => {
+          if (e.target !== e.currentTarget) return;
           if (e.detail.action === "primary") {
             this.confirmRestart();
           } else {

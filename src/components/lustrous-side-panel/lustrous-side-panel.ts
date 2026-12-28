@@ -312,8 +312,8 @@ export class LustrousSidePanel extends LustrousElement {
   private requestClose(e: KeyboardEvent): void {
     const ev = new CustomEvent("lustrous-close-request", {
       detail: { reason: "escape" },
-      bubbles: true,
-      composed: true,
+      bubbles: false,
+      composed: false,
       cancelable: true,
     });
     if (this.dispatchEvent(ev)) e.preventDefault();

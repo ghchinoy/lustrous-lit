@@ -29,8 +29,8 @@ let uid = 0;
  *
  * @slot trailing - Optional trailing actions rendered after the clear button.
  * @fires input - Native `input` event on each edit (composed).
- * @fires lustrous-search - `CustomEvent<{ value: string }>` when Enter is pressed (`bubbles: true, composed: true`).
- * @fires lustrous-clear - `CustomEvent<void>` when the built-in clear action runs (`bubbles: true, composed: true`).
+ * @fires lustrous-search - `CustomEvent<{ value: string }>` when Enter is pressed (`bubbles: false, composed: false`).
+ * @fires lustrous-clear - `CustomEvent<void>` when the built-in clear action runs (`bubbles: false, composed: false`).
  * @csspart surface - The outer pill container.
  * @csspart input - The native `<input type="search">`.
  * @csspart clear - The clear `<lustrous-icon-button>`.
@@ -229,8 +229,8 @@ export class LustrousSearchBar extends LustrousElement {
       this.dispatchEvent(
         new CustomEvent("lustrous-search", {
           detail: { value: this.value },
-          bubbles: true,
-          composed: true,
+          bubbles: false,
+          composed: false,
         }),
       );
       return;
@@ -259,7 +259,7 @@ export class LustrousSearchBar extends LustrousElement {
     this.value = "";
     if (this.input) this.input.value = "";
     this.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
-    this.dispatchEvent(new CustomEvent("lustrous-clear", { bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("lustrous-clear", { bubbles: false, composed: false }));
     this.input?.focus();
   }
 

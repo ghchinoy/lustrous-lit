@@ -378,11 +378,20 @@ export class LustrousSidebar extends LustrousElement {
     if (next === this.collapsed) return;
     const ev = new CustomEvent("lustrous-change", {
       detail: { collapsed: next },
-      bubbles: true,
-      composed: true,
+      bubbles: false,
+      composed: false,
       cancelable: true,
     });
-    if (this.dispatchEvent(ev)) this.collapsed = next;
+    if (!this.dispatchEvent(ev)) return;
+    if (next) {
+      const drawerReq = new CustomEvent("lustrous-sidebar-collapse-request", {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      });
+      if (!this.dispatchEvent(drawerReq)) return;
+    }
+    this.collapsed = next;
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -1952,8 +1961,8 @@ export class LustrousSidebarSection extends LustrousSidebarPart {
     const next = !this.expanded;
     const ev = new CustomEvent("lustrous-toggle", {
       detail: { open: next },
-      bubbles: true,
-      composed: true,
+      bubbles: false,
+      composed: false,
       cancelable: true,
     });
     if (this.dispatchEvent(ev)) this.expanded = next;
@@ -2893,8 +2902,8 @@ export class LustrousSidebarItem extends LustrousSidebarPart {
       this.dispatchEvent(
         new CustomEvent<{ open: boolean }>("lustrous-actions-open-change", {
           detail: { open: effectiveActions },
-          bubbles: true,
-          composed: true,
+          bubbles: false,
+          composed: false,
         }),
       );
     }
@@ -2903,8 +2912,8 @@ export class LustrousSidebarItem extends LustrousSidebarPart {
       this.dispatchEvent(
         new CustomEvent<{ open: boolean }>("lustrous-items-open-change", {
           detail: { open: effectiveItems },
-          bubbles: true,
-          composed: true,
+          bubbles: false,
+          composed: false,
         }),
       );
     }
@@ -3076,8 +3085,8 @@ export class LustrousSidebarItem extends LustrousSidebarPart {
         this.actionsOpen = false;
         const ev = new CustomEvent("lustrous-edit-commit", {
           detail: { value: trimmed },
-          bubbles: true,
-          composed: true,
+          bubbles: false,
+          composed: false,
           cancelable: true,
         });
         if (this.dispatchEvent(ev)) this.editing = false;
@@ -3085,8 +3094,8 @@ export class LustrousSidebarItem extends LustrousSidebarPart {
         this.nestOpen = false;
         this.actionsOpen = false;
         const ev = new CustomEvent("lustrous-edit-cancel", {
-          bubbles: true,
-          composed: true,
+          bubbles: false,
+          composed: false,
           cancelable: true,
         });
         if (this.dispatchEvent(ev)) this.editing = false;
@@ -3099,8 +3108,8 @@ export class LustrousSidebarItem extends LustrousSidebarPart {
       this.nestOpen = false;
       this.actionsOpen = false;
       const ev = new CustomEvent("lustrous-edit-cancel", {
-        bubbles: true,
-        composed: true,
+        bubbles: false,
+        composed: false,
         cancelable: true,
       });
       if (this.dispatchEvent(ev)) this.editing = false;
@@ -3639,17 +3648,16 @@ export class LustrousSidebarDrawer extends LustrousModal {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.addEventListener("lustrous-change", this.onSidebarChange);
+    this.addEventListener("lustrous-sidebar-collapse-request", this.onSidebarCollapseRequest);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.removeEventListener("lustrous-change", this.onSidebarChange);
+    this.removeEventListener("lustrous-sidebar-collapse-request", this.onSidebarCollapseRequest);
   }
 
-  private onSidebarChange = (e: Event): void => {
-    const detail = (e as CustomEvent<{ collapsed?: boolean }>).detail;
-    if ((e.target as Element | null)?.localName !== "lustrous-sidebar" || !detail?.collapsed || !this.open) return;
+  private onSidebarCollapseRequest = (e: Event): void => {
+    if ((e.target as Element | null)?.localName !== "lustrous-sidebar" || !this.open) return;
     e.preventDefault();
     this.requestClose("dismiss");
   };

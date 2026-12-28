@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { css, fixture, setViewport } from "../../test/fixture.js";
+import "../lustrous-banner/lustrous-banner.js";
+import type { LustrousBanner } from "../lustrous-banner/lustrous-banner.js";
 import "../lustrous-prose-text/lustrous-prose-text.js";
+import "../lustrous-split-button/lustrous-split-button.js";
+import type { LustrousSplitButton } from "../lustrous-split-button/lustrous-split-button.js";
 import "../lustrous-tooltip/lustrous-tooltip.js";
 import type { LustrousDialog } from "./lustrous-dialog.js";
 import "./lustrous-dialog.js";
@@ -314,5 +318,48 @@ describe("lustrous-dialog", () => {
     } finally {
       await setViewport(1200, 800);
     }
+  });
+
+  it("ignores lustrous-action and lustrous-close-request from slotted children while forwarding cancelable modal Escape close requests", async () => {
+    const el = await fixture<LustrousDialog>(`
+      <lustrous-dialog modal open dismissible heading="Review changes" primary-action="Save" secondary-action="Cancel">
+        <lustrous-banner id="inner-banner" heading="Heads up" primary-action="Retry" dismissible></lustrous-banner>
+        <lustrous-split-button id="inner-split"></lustrous-split-button>
+      </lustrous-dialog>
+    `);
+    const banner = el.querySelector<LustrousBanner>("#inner-banner")!;
+    const split = el.querySelector<LustrousSplitButton>("#inner-split")!;
+    split.actions = [{ label: "Run check" }];
+    await Promise.all([el.updateComplete, banner.updateComplete, split.updateComplete]);
+
+    const dialogActions = vi.fn();
+    const dialogCloseRequests: string[] = [];
+    let preventEscape = true;
+    el.addEventListener("lustrous-action", (e) => dialogActions(e.detail.action));
+    el.addEventListener("lustrous-close-request", (e) => {
+      dialogCloseRequests.push(e.detail.reason);
+      if (preventEscape && e.detail.reason === "escape") e.preventDefault();
+    });
+
+    // Slotted banner action + close and split-button action do not bubble to dialog.
+    banner.shadowRoot!.querySelector<HTMLElement>("lustrous-button")!.shadowRoot!.querySelector("button")!.click();
+    banner.shadowRoot!.querySelector<HTMLElement>("lustrous-icon-button")!.shadowRoot!.querySelector("button")!.click();
+    split.shadowRoot!.querySelector<HTMLButtonElement>("[part=face]")!.click();
+    await el.updateComplete;
+    expect(dialogActions).not.toHaveBeenCalled();
+    expect(dialogCloseRequests).toEqual([]);
+    expect(el.open).toBe(true);
+
+    // Escape on the inner modal forwards cancelable lustrous-close-request on <lustrous-dialog>.
+    await userEvent.keyboard("{Escape}");
+    await el.updateComplete;
+    expect(dialogCloseRequests).toEqual(["escape"]);
+    expect(el.open).toBe(true);
+
+    preventEscape = false;
+    await userEvent.keyboard("{Escape}");
+    await el.updateComplete;
+    expect(dialogCloseRequests).toEqual(["escape", "escape"]);
+    expect(el.open).toBe(false);
   });
 });

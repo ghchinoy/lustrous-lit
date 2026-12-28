@@ -51,7 +51,7 @@ let uid = 0;
  * @slot caption - Optional rich caption content at the end of the header row.
  * @fires input - Native `input` event on user selection (composed).
  * @fires change - Native-style `change` event on user selection (bubbles).
- * @fires lustrous-change - `CustomEvent<{ value: string }>` on user selection (`bubbles: true, composed: true`).
+ * @fires lustrous-change - `CustomEvent<{ value: string }>` on user selection (`bubbles: false, composed: false`).
  * @csspart header - The label and caption row.
  * @csspart label - The `<label>` element.
  * @csspart caption - The caption container.
@@ -701,8 +701,8 @@ export class LustrousSelect extends LustrousElement {
       this.dispatchEvent(
         new CustomEvent("lustrous-change", {
           detail: { value: this.value },
-          bubbles: true,
-          composed: true,
+          bubbles: false,
+          composed: false,
         }),
       );
     }
@@ -724,8 +724,8 @@ export class LustrousSelect extends LustrousElement {
     this.dispatchEvent(
       new CustomEvent("lustrous-change", {
         detail: { value: this.value },
-        bubbles: true,
-        composed: true,
+        bubbles: false,
+        composed: false,
       }),
     );
   };

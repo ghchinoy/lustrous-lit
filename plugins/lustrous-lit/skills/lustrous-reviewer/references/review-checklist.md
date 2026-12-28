@@ -70,8 +70,8 @@ Canonical rule definitions enforced by `scripts/audit-lustrous.mjs` and manual r
 ### `OVR-01` — `dismissedAt = 0` Initialization (**FAIL**)
 - **Why:** Suppresses trigger clicks during the first `300ms` after page load (`performance.now() < 300`). Always initialize `private dismissedAt = -Infinity`.
 
-### `OVR-02` — Un-guarded Bubbling Overlay Events (**WARN**)
-- **Why:** `lustrous-toggle` and `lustrous-close-request` bubble and compose across shadow roots. Composite listeners must start with `if (e.target !== e.currentTarget) return;`.
+### `OVR-02` — Un-guarded Container Event Listeners (**WARN**)
+- **Why:** Prior to `@ghchinoy/lustrous-lit@0.8.0`, shared events (`lustrous-change`, `lustrous-toggle`, `lustrous-action`, `lustrous-close-request`) bubbled and composed across Shadow DOM boundaries, causing nested controls (e.g. `<lustrous-select>` inside `<lustrous-tabs>`, or `<lustrous-banner>` inside `<lustrous-dialog>`) to trigger ancestor container handlers. Even though `v0.8.0+` dispatches public `lustrous-*` events with `{ bubbles: false, composed: false }`, guarding container listeners (`<lustrous-tabs>`, `<lustrous-sidebar>`, `<lustrous-dialog>`, `<lustrous-collapsible-card>`, `<lustrous-collapsible-container>`, `<lustrous-popover>`, `<lustrous-modal>`, `<lustrous-bottom-sheet>`, `<lustrous-side-panel>`, `<lustrous-keyboard-shortcuts-modal>`) with `if (e.target !== e.currentTarget) return;` protects apps on `v0.7.x` and provides defense-in-depth against custom bubbling events.
 
 ### `SSR-01` — Un-guarded `this.attachInternals()` (**FAIL**)
 - **Why:** Calling `this.attachInternals()` directly in a class field or constructor throws in Node.js `@lit-labs/ssr` where `attachInternals` is absent unless shimmed.

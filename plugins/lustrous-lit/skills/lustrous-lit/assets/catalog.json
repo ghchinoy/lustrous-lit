@@ -1,6 +1,6 @@
 {
   "package": "@ghchinoy/lustrous-lit",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "breakpoints": {
     "mobile": "(max-width: 768px)",
     "aboveMobile": "(width > 768px)",
@@ -2181,6 +2181,11 @@
       ],
       "events": [
         {
+          "name": "lustrous-open-change-complete",
+          "type": "CustomEvent",
+          "description": "`CustomEvent<{ open: boolean }>` after the enter or exit transition settles."
+        },
+        {
           "name": "lustrous-toggle",
           "type": "CustomEvent",
           "description": "`CustomEvent<{ open: boolean }>` when opened or closed."
@@ -3508,7 +3513,7 @@
         {
           "name": "lustrous-change",
           "type": "CustomEvent",
-          "description": "`CustomEvent<{ value: string }>` on user selection (`bubbles: true, composed: true`)."
+          "description": "`CustomEvent<{ value: string }>` on user selection (`bubbles: false, composed: false`)."
         }
       ],
       "slots": [
@@ -3719,7 +3724,7 @@
         {
           "name": "lustrous-search",
           "type": "CustomEvent",
-          "description": "`CustomEvent<{ value: string }>` when Enter is pressed (`bubbles: true, composed: true`)."
+          "description": "`CustomEvent<{ value: string }>` when Enter is pressed (`bubbles: false, composed: false`)."
         },
         {
           "name": "input",
@@ -3729,7 +3734,7 @@
         {
           "name": "lustrous-clear",
           "type": "CustomEvent",
-          "description": "`CustomEvent<void>` when the built-in clear action runs (`bubbles: true, composed: true`)."
+          "description": "`CustomEvent<void>` when the built-in clear action runs (`bubbles: false, composed: false`)."
         }
       ],
       "slots": [
@@ -4070,7 +4075,7 @@
         {
           "name": "lustrous-change",
           "type": "CustomEvent",
-          "description": "`CustomEvent<{ value: string }>` on user selection (`bubbles: true, composed: true`)."
+          "description": "`CustomEvent<{ value: string }>` on user selection (`bubbles: false, composed: false`)."
         }
       ],
       "slots": [

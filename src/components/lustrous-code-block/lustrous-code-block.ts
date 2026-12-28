@@ -135,8 +135,8 @@ export class LustrousCodeBlock extends LustrousElement {
     this.dispatchEvent(
       new CustomEvent<{ code: string }>("lustrous-copy", {
         detail: { code },
-        bubbles: true,
-        composed: true,
+        bubbles: false,
+        composed: false,
       }),
     );
     clearTimeout(this.resetTimer);

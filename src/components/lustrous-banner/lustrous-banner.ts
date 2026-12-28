@@ -462,23 +462,23 @@ export class LustrousBanner extends LustrousElement {
     this.dispatchEvent(
       new CustomEvent("lustrous-action", {
         detail: { action },
-        bubbles: true,
-        composed: true,
+        bubbles: false,
+        composed: false,
         cancelable: true,
       }),
     );
   }
 
   private onSurfaceClick() {
-    this.dispatchEvent(new CustomEvent("lustrous-click", { bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("lustrous-click", { bubbles: false, composed: false }));
   }
 
   private onClose(e: Event) {
     e.stopPropagation();
     const ev = new CustomEvent("lustrous-close-request", {
       detail: { reason: "dismiss" },
-      bubbles: true,
-      composed: true,
+      bubbles: false,
+      composed: false,
       cancelable: true,
     });
     if (this.dispatchEvent(ev)) this.hidden = true;

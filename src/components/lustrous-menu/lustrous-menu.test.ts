@@ -345,8 +345,8 @@ describe("lustrous-menu", () => {
     let vetoReason: LustrousMenuOpenChangeReason | null = null;
     el.addEventListener("lustrous-open-change", (e: LustrousMenuOpenChangeEvent) => {
       events.push({ open: e.detail.open, reason: e.detail.reason, hasSource: Boolean(e.detail.sourceEvent), cancelable: e.cancelable });
-      expect(e.bubbles).toBe(true);
-      expect(e.composed).toBe(true);
+      expect(e.bubbles).toBe(false);
+      expect(e.composed).toBe(false);
       if (vetoReason === e.detail.reason) e.preventDefault();
     });
     el.addEventListener("lustrous-toggle", (e) => toggles.push((e as CustomEvent<{ open: boolean }>).detail.open));

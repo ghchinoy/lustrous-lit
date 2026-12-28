@@ -31,5 +31,5 @@ Form-associated toggle switch (`role="switch"`) with `size="m | s"`, a 44×44px 
 
 ## Events
 
-- `lustrous-change` (`CustomEvent<{ checked: boolean }>`) — Dispatched on user toggle (`bubbles: true, composed: true`).
+- `lustrous-change` (`CustomEvent<{ checked: boolean }>`) — Dispatched on user toggle (`bubbles: false, composed: false`).
 - `change` / `input` — Native form control events.

@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires Lit 3 (^3.0.0) and TypeScript 5+.
 metadata:
   author: ghchinoy
-  version: "0.7.1"
+  version: "0.8.0"
 ---
 
 # Authoring Lustrous Custom Elements (`lustrous-component-author`)
@@ -132,9 +132,9 @@ registerLustrousIcons({
 
 ## 4. Non-Negotiable Engineering Rules
 
-1. **Form Association (`ElementInternals`):** Set `static formAssociated = true`, guard `typeof this.attachInternals === "function"`, snapshot `defaultValue` / `defaultChecked` in `connectedCallback()`, implement `formDisabledCallback`, `formResetCallback`, and `formStateRestoreCallback`, sync `setFormValue` + `setValidity`, and emit composed `input` and `lustrous-change` (`LustrousChangeDetail`).
+1. **Form Association (`ElementInternals`):** Set `static formAssociated = true`, guard `typeof this.attachInternals === "function"`, snapshot `defaultValue` / `defaultChecked` in `connectedCallback()`, implement `formDisabledCallback`, `formResetCallback`, and `formStateRestoreCallback`, sync `setFormValue` + `setValidity`, and emit composed `input`, light-DOM-bubbling `change`, and non-bubbling `lustrous-change` (`{ bubbles: false, composed: false, detail }`).
 2. **Closed `[popover]` Display Reset:** Author `display: flex` or `display: grid` on a `[popover]` surface overrides the browser UA `display: none` rule! Always include `[popover]:not(:popover-open) { display: none; }`.
 3. **Initialize `dismissedAt = -Infinity` (Never `0`):** Re-open suppression guards (`performance.now() - this.dismissedAt < 300`) drop clicks during the first `300ms` of page load in fast automated tests if initialized to `0`.
-4. **Layered Overlay Event Guards:** `lustrous-toggle` and `lustrous-close-request` are `bubbles: true, composed: true`. Always check `if (e.target !== e.currentTarget) return;` on composite wrappers and gate `Escape` via `LustrousShortcutScopeController.canHandleEscape(event)`.
+4. **Non-Bubbling `lustrous-*` Events & Explicit Wrapper Forwarding:** Dispatch all public `lustrous-*` component events (`lustrous-change`, `lustrous-toggle`, `lustrous-action`, `lustrous-close-request`, etc.) with `{ bubbles: false, composed: false }` so nested controls never collide with ancestor containers (e.g., `<lustrous-select>` inside `<lustrous-tabs>`). Composite wrappers (`<lustrous-dialog modal>`, `<lustrous-popover mobile-drawer>`, `<lustrous-keyboard-shortcuts-modal>`) explicitly forward inner cancelable events, guard handlers with `if (e.target !== e.currentTarget) return;`, and gate `Escape` via `LustrousShortcutScopeController.canHandleEscape(event)`.
 5. **`@lit-labs/ssr` Safety:** Never touch `window`, `document`, `ResizeObserver`, `IntersectionObserver`, `getComputedStyle()`, `showPopover()`, or `showModal()` in module scope, field initializers, `constructor()`, `willUpdate()`, or `render()`.
 6. **High-Contrast (`forced-colors: active`) & RTL:** Add explicit `1px solid CanvasText` / `ButtonBorder` borders on elevated surfaces (shadows vanish in Windows High Contrast), pair `Highlight` / `HighlightText` with `GrayText` on custom indicators, use logical CSS properties (`padding-inline`, `inset-inline-end`), and reverse horizontal roving `ArrowLeft`/`ArrowRight` when `getComputedStyle(this).direction === "rtl"`.

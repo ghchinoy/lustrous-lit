@@ -31,5 +31,5 @@ Form-associated toolbar and page search input with a decorative leading `search`
 
 ## Events
 
-- `lustrous-search` (`CustomEvent<{ value: string }>`) — Fired on `Enter` (`bubbles: true, composed: true`).
-- `lustrous-clear` (`CustomEvent<void>`) — Fired when cleared (`bubbles: true, composed: true`).
+- `lustrous-search` (`CustomEvent<{ value: string }>`) — Fired on `Enter` (`bubbles: false, composed: false`).
+- `lustrous-clear` (`CustomEvent<void>`) — Fired when cleared (`bubbles: false, composed: false`).

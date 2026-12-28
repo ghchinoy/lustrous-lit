@@ -337,7 +337,7 @@ export class LustrousTooltip extends LustrousElement {
         bubble.hidePopover?.();
       }
       if (changed.has("open") && changed.get("open") !== undefined) {
-        this.dispatchEvent(new CustomEvent("lustrous-toggle", { detail: { open: this.open }, bubbles: true, composed: true }));
+        this.dispatchEvent(new CustomEvent("lustrous-toggle", { detail: { open: this.open }, bubbles: false, composed: false }));
       }
     }
   }

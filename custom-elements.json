@@ -8896,6 +8896,24 @@
             },
             {
               "kind": "method",
+              "name": "onModalCloseRequest",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "CustomEvent<{ reason: string }>"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "onModalToggle",
               "privacy": "private",
               "return": {
@@ -18758,6 +18776,42 @@
             },
             {
               "kind": "method",
+              "name": "onDialogCloseRequest",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "CustomEvent<{ reason: string }>"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "onDialogAction",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "CustomEvent<{ action: \"primary\" | \"secondary\" }>"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "onDialogOpenChangeComplete",
               "privacy": "private",
               "return": {
@@ -18776,6 +18830,13 @@
             }
           ],
           "events": [
+            {
+              "name": "lustrous-open-change-complete",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "description": "`CustomEvent<{ open: boolean }>` after the enter or exit transition settles."
+            },
             {
               "name": "lustrous-toggle",
               "type": {
@@ -28292,6 +28353,24 @@
             },
             {
               "kind": "method",
+              "name": "onDrawerCloseRequest",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "CustomEvent<{ reason: string }>"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "onDrawerToggle",
               "privacy": "private",
               "return": {
@@ -32447,7 +32526,7 @@
               "type": {
                 "text": "CustomEvent"
               },
-              "description": "`CustomEvent<{ value: string }>` on user selection (`bubbles: true, composed: true`)."
+              "description": "`CustomEvent<{ value: string }>` on user selection (`bubbles: false, composed: false`)."
             }
           ],
           "attributes": [
@@ -34848,7 +34927,7 @@
               "type": {
                 "text": "CustomEvent"
               },
-              "description": "`CustomEvent<{ value: string }>` when Enter is pressed (`bubbles: true, composed: true`)."
+              "description": "`CustomEvent<{ value: string }>` when Enter is pressed (`bubbles: false, composed: false`)."
             },
             {
               "name": "input",
@@ -34862,7 +34941,7 @@
               "type": {
                 "text": "CustomEvent"
               },
-              "description": "`CustomEvent<void>` when the built-in clear action runs (`bubbles: true, composed: true`)."
+              "description": "`CustomEvent<void>` when the built-in clear action runs (`bubbles: false, composed: false`)."
             }
           ],
           "attributes": [
@@ -41117,7 +41196,7 @@
               "type": {
                 "text": "CustomEvent"
               },
-              "description": "`CustomEvent<{ value: string }>` on user selection (`bubbles: true, composed: true`)."
+              "description": "`CustomEvent<{ value: string }>` on user selection (`bubbles: false, composed: false`)."
             }
           ],
           "attributes": [
@@ -46609,7 +46688,7 @@
             },
             {
               "kind": "field",
-              "name": "onSidebarChange",
+              "name": "onSidebarCollapseRequest",
               "privacy": "private"
             },
             {

@@ -209,7 +209,7 @@ export class LustrousTabs extends LustrousElement {
   private select(v: string) {
     if (v === this.selectedValue) return;
     this.value = v;
-    this.dispatchEvent(new CustomEvent("lustrous-change", { detail: { value: v }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("lustrous-change", { detail: { value: v }, bubbles: false, composed: false }));
   }
 
   private onKeydown(e: KeyboardEvent) {

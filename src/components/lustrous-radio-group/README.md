@@ -39,5 +39,5 @@ Form-associated `role="radiogroup"` container and `role="radio"` options with ro
 
 ## Events
 
-- `lustrous-change` (`CustomEvent<{ value: string }>`) — Dispatched on user selection (`bubbles: true, composed: true`).
+- `lustrous-change` (`CustomEvent<{ value: string }>`) — Dispatched on user selection (`bubbles: false, composed: false`).
 - `change` / `input` — Native-style form events on user selection.

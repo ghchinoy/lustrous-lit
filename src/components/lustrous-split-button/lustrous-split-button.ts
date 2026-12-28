@@ -161,8 +161,8 @@ export class LustrousSplitButton extends LustrousElement {
     this.dispatchEvent(
       new CustomEvent("lustrous-action", {
         detail: { action, index },
-        bubbles: true,
-        composed: true,
+        bubbles: false,
+        composed: false,
       }),
     );
   }

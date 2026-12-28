@@ -35,6 +35,7 @@ export type KeyboardShortcutSectionItem = LustrousKeyboardShortcutSection;
  * @slot - Optional supplementary content below the shortcut sections.
  * @slot trigger - Optional trigger element that opens the modal on click.
  * @fires lustrous-toggle - `CustomEvent<{ open: boolean }>` when opened or closed.
+ * @fires lustrous-open-change-complete - `CustomEvent<{ open: boolean }>` after the enter or exit transition settles.
  * @fires lustrous-close-request - `CustomEvent<{ reason: "escape" | "scrim" | "dismiss" }>` (cancelable).
  * @fires lustrous-action - `CustomEvent<{ action: "secondary" }>` (cancelable) when the close action is clicked.
  * @csspart dialog - The inner `<lustrous-dialog>`.
@@ -117,11 +118,40 @@ export class LustrousKeyboardShortcutsModal extends LustrousElement {
     if (this.open !== e.detail.open) this.open = e.detail.open;
   }
 
+  private onDialogCloseRequest(e: CustomEvent<{ reason: string }>): void {
+    if (e.target !== e.currentTarget) return;
+    const ev = new CustomEvent("lustrous-close-request", {
+      detail: e.detail,
+      bubbles: false,
+      composed: false,
+      cancelable: true,
+    });
+    if (!this.dispatchEvent(ev)) e.preventDefault();
+  }
+
+  private onDialogAction(e: CustomEvent<{ action: "primary" | "secondary" }>): void {
+    if (e.target !== e.currentTarget) return;
+    const ev = new CustomEvent("lustrous-action", {
+      detail: e.detail,
+      bubbles: false,
+      composed: false,
+      cancelable: true,
+    });
+    if (!this.dispatchEvent(ev)) e.preventDefault();
+  }
+
   private onDialogOpenChangeComplete(e: CustomEvent<{ open: boolean }>): void {
     if (e.target !== e.currentTarget) return;
     if (!e.detail.open) {
       this.keepingBodyMounted = false;
     }
+    this.dispatchEvent(
+      new CustomEvent("lustrous-open-change-complete", {
+        detail: { open: e.detail.open },
+        bubbles: false,
+        composed: false,
+      }),
+    );
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -142,8 +172,8 @@ export class LustrousKeyboardShortcutsModal extends LustrousElement {
       this.dispatchEvent(
         new CustomEvent("lustrous-toggle", {
           detail: { open: this.open },
-          bubbles: true,
-          composed: true,
+          bubbles: false,
+          composed: false,
         }),
       );
     }
@@ -169,6 +199,8 @@ export class LustrousKeyboardShortcutsModal extends LustrousElement {
         .returnFocus=${this.returnFocus}
         .fallbackReturnFocus=${this.triggerController.trigger}
         .initialFocus=${this.initialFocus}
+        @lustrous-close-request=${this.onDialogCloseRequest}
+        @lustrous-action=${this.onDialogAction}
         @lustrous-toggle=${this.onDialogToggle}
         @lustrous-open-change-complete=${this.onDialogOpenChangeComplete}
       >

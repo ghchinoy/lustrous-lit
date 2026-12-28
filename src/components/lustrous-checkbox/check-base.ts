@@ -87,7 +87,7 @@ export class LustrousCheckBase extends LustrousElement {
   protected afterUserChange(): void {
     this.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
     this.dispatchEvent(new Event("change", { bubbles: true }));
-    this.dispatchEvent(new CustomEvent("lustrous-change", { detail: { checked: this.checked }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("lustrous-change", { detail: { checked: this.checked }, bubbles: false, composed: false }));
   }
 
   protected get validationAnchor(): HTMLElement | undefined {

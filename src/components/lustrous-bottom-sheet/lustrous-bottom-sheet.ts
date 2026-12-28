@@ -464,8 +464,8 @@ export class LustrousBottomSheet extends LustrousModal {
     if (!this.open || this.exiting) return;
     const ev = new CustomEvent("lustrous-close-request", {
       detail: { reason: "swipe" },
-      bubbles: true,
-      composed: true,
+      bubbles: false,
+      composed: false,
       cancelable: true,
     });
     if (this.dispatchEvent(ev)) this.open = false;

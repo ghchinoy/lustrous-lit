@@ -338,7 +338,7 @@ export class LustrousModal extends LustrousElement {
 
   private dispatchOpenChangeComplete(open: boolean): void {
     this.dispatchEvent(
-      new CustomEvent("lustrous-open-change-complete", { detail: { open }, bubbles: true, composed: true }),
+      new CustomEvent("lustrous-open-change-complete", { detail: { open }, bubbles: false, composed: false }),
     );
   }
 
@@ -479,8 +479,8 @@ export class LustrousModal extends LustrousElement {
     if (!this.open || this.exiting) return;
     const ev = new CustomEvent("lustrous-close-request", {
       detail: { reason },
-      bubbles: true,
-      composed: true,
+      bubbles: false,
+      composed: false,
       cancelable: true,
     });
     if (this.dispatchEvent(ev)) this.open = false;
@@ -567,8 +567,8 @@ export class LustrousModal extends LustrousElement {
     }
     const ev = new CustomEvent("lustrous-close-request", {
       detail: { reason: "escape" },
-      bubbles: true,
-      composed: true,
+      bubbles: false,
+      composed: false,
       cancelable: true,
     });
     if (this.dispatchEvent(ev)) this.open = false;
@@ -669,7 +669,7 @@ export class LustrousModal extends LustrousElement {
       }
     }
     if (changed.get("open") !== undefined) {
-      this.dispatchEvent(new CustomEvent("lustrous-toggle", { detail: { open: this.open }, bubbles: true, composed: true }));
+      this.dispatchEvent(new CustomEvent("lustrous-toggle", { detail: { open: this.open }, bubbles: false, composed: false }));
     }
     if (enterGen !== undefined) {
       const gen = enterGen;

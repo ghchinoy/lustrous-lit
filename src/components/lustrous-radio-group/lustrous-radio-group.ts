@@ -242,8 +242,8 @@ export class LustrousRadio extends LustrousElement {
       this.dispatchEvent(
         new CustomEvent("lustrous-change", {
           detail: { checked: true, value: this.value },
-          bubbles: true,
-          composed: true,
+          bubbles: false,
+          composed: false,
         }),
       );
     }
@@ -297,7 +297,7 @@ export class LustrousRadio extends LustrousElement {
  *
  * @slot - Child `<lustrous-radio>` elements.
  * @fires change - Native-style `change` event on user selection (bubbles).
- * @fires lustrous-change - `CustomEvent<{ value: string }>` on user selection (`bubbles: true, composed: true`).
+ * @fires lustrous-change - `CustomEvent<{ value: string }>` on user selection (`bubbles: false, composed: false`).
  * @csspart radiogroup - The `role="radiogroup"` container.
  * @csspart label - The group label heading.
  * @csspart items - The vertical or horizontal radio list container.
@@ -490,8 +490,8 @@ export class LustrousRadioGroup extends LustrousElement {
       this.dispatchEvent(
         new CustomEvent("lustrous-change", {
           detail: { value: this.value },
-          bubbles: true,
-          composed: true,
+          bubbles: false,
+          composed: false,
         }),
       );
     }

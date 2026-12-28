@@ -47,5 +47,5 @@ html`
 
 ## Events
 
-- `lustrous-change` (`CustomEvent<{ value: string }>`) — Dispatched on user selection (`bubbles: true, composed: true`).
+- `lustrous-change` (`CustomEvent<{ value: string }>`) — Dispatched on user selection (`bubbles: false, composed: false`).
 - `input` / `change` — Native-style form events on user selection.

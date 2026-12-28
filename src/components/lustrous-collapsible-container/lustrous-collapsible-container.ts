@@ -125,8 +125,8 @@ export class LustrousCollapsibleContainer extends LustrousElement {
     if (next === this.expanded) return;
     const ev = new CustomEvent<LustrousCollapsibleToggleDetail>("lustrous-toggle", {
       detail: { open: next, expanded: next },
-      bubbles: true,
-      composed: true,
+      bubbles: false,
+      composed: false,
       cancelable: true,
     });
     if (this.dispatchEvent(ev)) {

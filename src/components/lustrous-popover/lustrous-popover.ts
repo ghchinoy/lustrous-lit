@@ -749,13 +749,24 @@ export class LustrousPopover extends LustrousElement {
   private onAction(action: "primary" | "secondary"): void {
     const ev = new CustomEvent("lustrous-action", {
       detail: { action },
-      bubbles: true,
-      composed: true,
+      bubbles: false,
+      composed: false,
       cancelable: true,
     });
     if (this.dispatchEvent(ev)) {
       this.open = false;
     }
+  }
+
+  private onDrawerCloseRequest(e: CustomEvent<{ reason: string }>): void {
+    if (e.target !== e.currentTarget) return;
+    const ev = new CustomEvent("lustrous-close-request", {
+      detail: e.detail,
+      bubbles: false,
+      composed: false,
+      cancelable: true,
+    });
+    if (!this.dispatchEvent(ev)) e.preventDefault();
   }
 
   private onDrawerToggle(e: CustomEvent<{ open: boolean }>): void {
@@ -929,7 +940,7 @@ export class LustrousPopover extends LustrousElement {
       }
       if (changed.get("open") !== undefined) {
         this.dispatchEvent(
-          new CustomEvent("lustrous-toggle", { detail: { open: this.open }, bubbles: true, composed: true }),
+          new CustomEvent("lustrous-toggle", { detail: { open: this.open }, bubbles: false, composed: false }),
         );
       }
       return;
@@ -1073,6 +1084,7 @@ export class LustrousPopover extends LustrousElement {
             .open=${this.open && !this.blocked}
             .returnFocus=${this.trigger}
             label=${drawerLabel}
+            @lustrous-close-request=${this.onDrawerCloseRequest}
             @lustrous-toggle=${this.onDrawerToggle}
           >
             ${this.renderBodyContent(false)}

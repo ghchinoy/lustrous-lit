@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { fixture, setViewport } from "../../test/fixture.js";
+import "../lustrous-banner/lustrous-banner.js";
+import type { LustrousBanner } from "../lustrous-banner/lustrous-banner.js";
 import type { LustrousKbd } from "../lustrous-kbd/lustrous-kbd.js";
 import type { LustrousKeyboardShortcutsModal } from "./lustrous-keyboard-shortcuts-modal.js";
 import "./lustrous-keyboard-shortcuts-modal.js";
@@ -110,5 +112,50 @@ describe("lustrous-keyboard-shortcuts-modal", () => {
     expect(el.open).toBe(true);
     expect(el.shadowRoot!.querySelector("lustrous-dialog")).not.toBeNull();
     expect(el.shadowRoot!.querySelectorAll("lustrous-kbd")).toHaveLength(1);
+  });
+
+  it("forwards cancelable lustrous-close-request and lustrous-action while isolating slotted child events", async () => {
+    const el = await fixture<LustrousKeyboardShortcutsModal>(`
+      <lustrous-keyboard-shortcuts-modal open heading="Shortcuts" close-label="Done">
+        <lustrous-banner id="slot-banner" heading="Tip" primary-action="Learn" dismissible></lustrous-banner>
+      </lustrous-keyboard-shortcuts-modal>
+    `);
+    el.sections = [{ title: "General", rows: [{ description: "Search", keys: ["⌘", "K"] }] }];
+    const banner = el.querySelector<LustrousBanner>("#slot-banner")!;
+    await Promise.all([el.updateComplete, banner.updateComplete]);
+    const dialog = el.shadowRoot!.querySelector("lustrous-dialog")!;
+    await dialog.updateComplete;
+
+    const actions: string[] = [];
+    const closeReasons: string[] = [];
+    const completed: boolean[] = [];
+    let cancelAction = true;
+    el.addEventListener("lustrous-action", (e) => {
+      actions.push(e.detail.action);
+      if (cancelAction) e.preventDefault();
+    });
+    el.addEventListener("lustrous-close-request", (e) => closeReasons.push(e.detail.reason));
+    el.addEventListener("lustrous-open-change-complete", (e) => completed.push(e.detail.open));
+
+    // Slotted banner events must not leak out of <lustrous-keyboard-shortcuts-modal>.
+    banner.shadowRoot!.querySelector<HTMLElement>("lustrous-button")!.shadowRoot!.querySelector("button")!.click();
+    banner.shadowRoot!.querySelector<HTMLElement>("lustrous-icon-button")!.shadowRoot!.querySelector("button")!.click();
+    await el.updateComplete;
+    expect(actions).toEqual([]);
+    expect(closeReasons).toEqual([]);
+
+    // Clicking the modal's own secondary close action forwards cancelable lustrous-action.
+    const closeActionBtn = dialog.shadowRoot!.querySelector<HTMLElement>("lustrous-button")!.shadowRoot!.querySelector("button")!;
+    closeActionBtn.click();
+    await el.updateComplete;
+    expect(actions).toEqual(["secondary"]);
+    expect(el.open).toBe(true);
+
+    cancelAction = false;
+    await userEvent.keyboard("{Escape}");
+    await el.updateComplete;
+    expect(closeReasons).toEqual(["escape"]);
+    expect(el.open).toBe(false);
+    await expect.poll(() => completed).toContain(false);
   });
 });

@@ -1,6 +1,6 @@
 # Component API Catalog
 
-Generated from `custom-elements.json` for `@ghchinoy/lustrous-lit@0.7.1` (74 custom elements).
+Generated from `custom-elements.json` for `@ghchinoy/lustrous-lit@0.8.0` (74 custom elements).
 
 | Tag | Module Import | Form | Own Attributes / Properties | Events | CSS Parts |
 | :-- | :-- | :-- | :-- | :-- | :-- |
@@ -27,7 +27,7 @@ Generated from `custom-elements.json` for `@ghchinoy/lustrous-lit@0.7.1` (74 cus
 | `<lustrous-icon-button>` | `.../components/lustrous-icon-button` | Yes | `icon`, `collapsed-direction`, `variant`, `size`, `icon-filled`, `muted`, `badge`, `badge-label` | — | `button`, `badge` |
 | `<lustrous-image>` | `.../components/lustrous-image` | — | `src`, `alt`, `decorative`, `object-fit`, `aspect-ratio`, `loading`, `decoding`, `referrerpolicy`, `draggable`, `srcset`, `sizes` | `load`, `error` | `img` |
 | `<lustrous-kbd>` | `.../components/lustrous-kbd` | — | `keys`, `size` | — | `group`, `key` |
-| `<lustrous-keyboard-shortcuts-modal>` | `.../components/lustrous-keyboard-shortcuts-modal` | — | `open`, `heading`, `size`, `dismissible`, `close-label`, `.sections`, `.returnFocus`, `.initialFocus` | `lustrous-toggle`, `lustrous-close-request`, `lustrous-action` | `dialog`, `sections`, `section`, `section-title`, `row` |
+| `<lustrous-keyboard-shortcuts-modal>` | `.../components/lustrous-keyboard-shortcuts-modal` | — | `open`, `heading`, `size`, `dismissible`, `close-label`, `.sections`, `.returnFocus`, `.initialFocus` | `lustrous-open-change-complete`, `lustrous-toggle`, `lustrous-close-request`, `lustrous-action` | `dialog`, `sections`, `section`, `section-title`, `row` |
 | `<lustrous-link>` | `.../components/lustrous-link` | — | `href`, `target`, `rel`, `download`, `variant`, `underline`, `disabled`, `external` | — | `link`, `external-icon` |
 | `<lustrous-list>` | `.../components/lustrous-list` | — | `label` | — | — |
 | `<lustrous-list-item>` | `.../components/lustrous-list` | — | `label`, `description`, `start-icon`, `end-icon`, `selected`, `disabled`, `static`, `href`, `target`, `rel`, `truncate` | — | `row` |

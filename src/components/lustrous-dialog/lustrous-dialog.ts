@@ -389,8 +389,8 @@ export class LustrousDialog extends LustrousElement {
     const ariaDisabled = action === "primary" ? this.primaryAriaDisabled : this.secondaryAriaDisabled;
     const ev = new CustomEvent("lustrous-action", {
       detail: { action },
-      bubbles: true,
-      composed: true,
+      bubbles: false,
+      composed: false,
       cancelable: true,
     });
     if (this.dispatchEvent(ev) && this.modal && !ariaDisabled) this.open = false;
@@ -400,11 +400,22 @@ export class LustrousDialog extends LustrousElement {
     this.onClose?.(e);
     const ev = new CustomEvent("lustrous-close-request", {
       detail: { reason: "dismiss" },
-      bubbles: true,
-      composed: true,
+      bubbles: false,
+      composed: false,
       cancelable: true,
     });
     if (this.dispatchEvent(ev) && this.modal) this.open = false;
+  }
+
+  private onModalCloseRequest(e: CustomEvent<{ reason: string }>): void {
+    if (e.target !== e.currentTarget) return;
+    const ev = new CustomEvent("lustrous-close-request", {
+      detail: e.detail,
+      bubbles: false,
+      composed: false,
+      cancelable: true,
+    });
+    if (!this.dispatchEvent(ev)) e.preventDefault();
   }
 
   private onModalToggle(e: CustomEvent<{ open: boolean }>): void {
@@ -422,8 +433,8 @@ export class LustrousDialog extends LustrousElement {
     this.dispatchEvent(
       new CustomEvent("lustrous-open-change-complete", {
         detail: { open: e.detail.open },
-        bubbles: true,
-        composed: true,
+        bubbles: false,
+        composed: false,
       }),
     );
   }
@@ -435,7 +446,7 @@ export class LustrousDialog extends LustrousElement {
     }
     if (this.modal && changed.has("open") && changed.get("open") !== undefined) {
       this.dispatchEvent(
-        new CustomEvent("lustrous-toggle", { detail: { open: this.open }, bubbles: true, composed: true }),
+        new CustomEvent("lustrous-toggle", { detail: { open: this.open }, bubbles: false, composed: false }),
       );
     }
   }
@@ -553,6 +564,7 @@ export class LustrousDialog extends LustrousElement {
           .fallbackReturnFocus=${fallbackFocus}
           .initialFocus=${initialFocus}
           label=${modalLabel}
+          @lustrous-close-request=${this.onModalCloseRequest}
           @lustrous-toggle=${this.onModalToggle}
           @lustrous-open-change-complete=${this.onModalOpenChangeComplete}
         >
@@ -569,6 +581,7 @@ export class LustrousDialog extends LustrousElement {
         .fallbackReturnFocus=${fallbackFocus}
         .initialFocus=${initialFocus}
         label=${modalLabel}
+        @lustrous-close-request=${this.onModalCloseRequest}
         @lustrous-toggle=${this.onModalToggle}
         @lustrous-open-change-complete=${this.onModalOpenChangeComplete}
       >

@@ -70,15 +70,17 @@ describe("lustrous-live-region", () => {
     await expect.poll(() => span.textContent).toBe("Reply received");
   });
 
-  it("auto-clears after clear-after-ms and fires bubbling composed lustrous-clear", async () => {
+  it("auto-clears after clear-after-ms and fires non-bubbling lustrous-clear", async () => {
     const wrap = await fixture<HTMLDivElement>(
       `<div><lustrous-live-region message="Copied" clear-after-ms="120"></lustrous-live-region></div>`,
     );
     const el = wrap.querySelector<LustrousLiveRegion>("lustrous-live-region")!;
     const span = region(el);
     const onClear = vi.fn();
+    const onAncestorClear = vi.fn();
     let eventProps: { bubbles: boolean; composed: boolean } | undefined;
-    wrap.addEventListener("lustrous-clear", (e) => {
+    wrap.addEventListener("lustrous-clear", onAncestorClear);
+    el.addEventListener("lustrous-clear", (e) => {
       onClear();
       eventProps = { bubbles: e.bubbles, composed: e.composed };
       el.message = "";
@@ -89,7 +91,8 @@ describe("lustrous-live-region", () => {
 
     await expect.poll(() => span.textContent).toBe("");
     expect(onClear).toHaveBeenCalledOnce();
-    expect(eventProps).toEqual({ bubbles: true, composed: true });
+    expect(onAncestorClear).not.toHaveBeenCalled();
+    expect(eventProps).toEqual({ bubbles: false, composed: false });
   });
 
   it("cancels pending timers on disconnect and announces cleanly on reconnect", async () => {

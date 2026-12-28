@@ -213,8 +213,8 @@ export class LustrousElicitation extends LustrousElement {
     this.dispatchEvent(
       new CustomEvent("lustrous-select", {
         detail: { index, item: this.items[index] },
-        bubbles: true,
-        composed: true,
+        bubbles: false,
+        composed: false,
       }),
     );
   }
@@ -223,8 +223,8 @@ export class LustrousElicitation extends LustrousElement {
     this.dispatchEvent(
       new CustomEvent("lustrous-action", {
         detail: { action: "primary" },
-        bubbles: true,
-        composed: true,
+        bubbles: false,
+        composed: false,
       }),
     );
   }

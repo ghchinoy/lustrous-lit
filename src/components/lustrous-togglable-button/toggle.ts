@@ -11,8 +11,8 @@ export function requestToggle(host: HTMLElement & { selected: boolean }): void {
   const next = !host.selected;
   const ev = new CustomEvent("lustrous-change", {
     detail: { selected: next },
-    bubbles: true,
-    composed: true,
+    bubbles: false,
+    composed: false,
     cancelable: true,
   });
   if (host.dispatchEvent(ev)) {

@@ -159,8 +159,8 @@ export class LustrousLiveRegion extends LustrousElement {
           this.announced = null;
           this.dispatchEvent(
             new CustomEvent<void>("lustrous-clear", {
-              bubbles: true,
-              composed: true,
+              bubbles: false,
+              composed: false,
             }),
           );
         }, clearAfterMs);

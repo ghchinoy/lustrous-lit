@@ -179,8 +179,8 @@ export class LustrousCollapsibleCard extends LustrousElement {
     this.dispatchEvent(
       new CustomEvent("lustrous-toggle", {
         detail: { open: this.open },
-        bubbles: true,
-        composed: true,
+        bubbles: false,
+        composed: false,
       }),
     );
   }
