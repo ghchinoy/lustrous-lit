@@ -1,7 +1,7 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { DocumentListenersController } from "../../internal/document-listeners.js";
-import { composedContains, firstFocusable } from "../../internal/floating.js";
+import { composedContains, isFocusable } from "../../internal/floating.js";
 import { ModalTriggerController } from "../../internal/modal-trigger.js";
 import { registerOpenModal, unregisterOpenModal } from "../../internal/modal-registry.js";
 import { prefersReducedMotion } from "../../internal/motion.js";
@@ -639,7 +639,7 @@ export class LustrousModal extends LustrousElement {
       const auto = findFlat(nodes, (n) => n.hasAttribute("autofocus"));
       const resolvedInitial = typeof this.initialFocus === "function" ? this.initialFocus() : this.initialFocus;
       const explicit = resolvedInitial?.isConnected ? resolvedInitial : undefined;
-      const target = explicit ?? auto ?? findFlat(nodes, (n) => !n.hasAttribute("disabled") && firstFocusable([n]) === n);
+      const target = explicit ?? auto ?? findFlat(nodes, (n) => !n.hasAttribute("disabled") && isFocusable(n));
       if (target) target.focus({ preventScroll: true });
       else d.focus({ preventScroll: true });
       enterGen = gen;

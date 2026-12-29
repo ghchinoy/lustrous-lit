@@ -27847,6 +27847,15 @@
             },
             {
               "kind": "field",
+              "name": "keepingDrawerMounted",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
               "name": "trigger",
               "type": {
                 "text": "HTMLElement | undefined"
@@ -28372,6 +28381,24 @@
             {
               "kind": "method",
               "name": "onDrawerToggle",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "CustomEvent<{ open: boolean }>"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "onDrawerOpenChangeComplete",
               "privacy": "private",
               "return": {
                 "type": {
@@ -34757,6 +34784,70 @@
             },
             {
               "kind": "field",
+              "name": "autocomplete",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "autocomplete"
+            },
+            {
+              "kind": "field",
+              "name": "inputmode",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "inputmode"
+            },
+            {
+              "kind": "field",
+              "name": "spellcheckAttr",
+              "type": {
+                "text": "LustrousSpellcheckAttr | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "autocorrectAttr",
+              "type": {
+                "text": "LustrousAutocorrectAttr | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "autocapitalizeAttr",
+              "type": {
+                "text": "string | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "spellcheck",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Forwarded to the inner `<input type=\"search\">` (`spellcheck=\"false\"` disables spellchecking)."
+            },
+            {
+              "kind": "field",
+              "name": "autocorrect",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Forwarded to the inner `<input type=\"search\">` (`autocorrect=\"off\"` or `.autocorrect=${false}` disables system autocorrect)."
+            },
+            {
+              "kind": "field",
+              "name": "autocapitalize",
+              "type": {
+                "text": "string"
+              },
+              "description": "Forwarded to the inner `<input type=\"search\">` (`\"off\" | \"none\" | \"on\" | \"sentences\" | \"words\" | \"characters\"`)."
+            },
+            {
+              "kind": "field",
               "name": "focused",
               "type": {
                 "text": "boolean"
@@ -34949,6 +35040,27 @@
               "name": "aria-label"
             },
             {
+              "type": {
+                "text": "\"true\" | \"false\""
+              },
+              "description": "Forwarded to the inner `<input type=\"search\">`; omitted by default.",
+              "name": "spellcheck"
+            },
+            {
+              "type": {
+                "text": "\"on\" | \"off\""
+              },
+              "description": "Forwarded to the inner `<input type=\"search\">` (`autocorrect=\"off\"` disables Safari/WKWebView system autocorrect).",
+              "name": "autocorrect"
+            },
+            {
+              "type": {
+                "text": "\"off\" | \"none\" | \"on\" | \"sentences\" | \"words\" | \"characters\""
+              },
+              "description": "Forwarded to the inner `<input type=\"search\">`; omitted by default.",
+              "name": "autocapitalize"
+            },
+            {
               "name": "value",
               "type": {
                 "text": "string"
@@ -35018,6 +35130,20 @@
                 "text": "string | undefined"
               },
               "fieldName": "name"
+            },
+            {
+              "name": "autocomplete",
+              "type": {
+                "text": "string | undefined"
+              },
+              "fieldName": "autocomplete"
+            },
+            {
+              "name": "inputmode",
+              "type": {
+                "text": "string | undefined"
+              },
+              "fieldName": "inputmode"
             }
           ],
           "superclass": {
@@ -49969,7 +50095,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "`<lustrous-text-area>` — Form-associated multi-line outlined textarea extending `LustrousTextInput`.\n\nInherits `label`, `caption`, `value`, `size`, `border-radius`, `placeholder`, `supporting-text`,\n`error`, `validation-state`, `leading-icon` / `slot=\"leading\"`, `trailing-icon` / `slot=\"trailing\"`,\n`leading-text` / `trailing-text`, `character-count`, `maxlength` / `minlength`, `required`,\n`disabled`, `readonly`, `name`, `autocomplete`, vertical overflow edge fades, and form reset, plus:\n- `rows` (default `4`), `min-rows`, `max-rows`\n- `auto-grow` (default `true`): expands between `min-rows` and `max-rows` as the user types\n- `resize` (`\"none\" | \"vertical\" | \"horizontal\" | \"both\"`): resize handle when `auto-grow=\"false\"`",
+          "description": "`<lustrous-text-area>` — Form-associated multi-line outlined textarea extending `LustrousTextInput`.\n\nInherits `label`, `caption`, `value`, `size`, `border-radius`, `placeholder`, `supporting-text`,\n`error`, `validation-state`, `leading-icon` / `slot=\"leading\"`, `trailing-icon` / `slot=\"trailing\"`,\n`leading-text` / `trailing-text`, `character-count`, `maxlength` / `minlength`, `required`,\n`disabled`, `readonly`, `name`, `autocomplete`, `inputmode`, `spellcheck`, `autocorrect`,\n`autocapitalize`, vertical overflow edge fades, and form reset, plus:\n- `rows` (default `4`), `min-rows`, `max-rows`\n- `auto-grow` (default `true`): expands between `min-rows` and `max-rows` as the user types\n- `resize` (`\"none\" | \"vertical\" | \"horizontal\" | \"both\"`): resize handle when `auto-grow=\"false\"`",
           "name": "LustrousTextArea",
           "slots": [
             {
@@ -50141,19 +50267,13 @@
             },
             {
               "kind": "method",
-              "name": "adjustHeight",
+              "name": "clearAutoGrowStyles",
               "privacy": "private",
               "return": {
                 "type": {
                   "text": "void"
                 }
-              },
-              "parameters": [
-                {
-                  "name": "valueOnly",
-                  "default": "false"
-                }
-              ]
+              }
             },
             {
               "kind": "method",
@@ -50517,6 +50637,78 @@
             },
             {
               "kind": "field",
+              "name": "spellcheckAttr",
+              "type": {
+                "text": "LustrousSpellcheckAttr | undefined"
+              },
+              "privacy": "protected",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "autocorrectAttr",
+              "type": {
+                "text": "LustrousAutocorrectAttr | undefined"
+              },
+              "privacy": "protected",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "autocapitalizeAttr",
+              "type": {
+                "text": "string | undefined"
+              },
+              "privacy": "protected",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "spellcheck",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Forwarded to the inner `<input>` / `<textarea>` (`spellcheck=\"false\"` disables spellchecking).",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "autocorrect",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Forwarded to the inner `<input>` / `<textarea>` (`autocorrect=\"off\"` or `.autocorrect=${false}` disables system autocorrect).",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "autocapitalize",
+              "type": {
+                "text": "string"
+              },
+              "description": "Forwarded to the inner `<input>` / `<textarea>` (`\"off\" | \"none\" | \"on\" | \"sentences\" | \"words\" | \"characters\"`).",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "focused",
               "type": {
                 "text": "boolean"
@@ -50734,6 +50926,18 @@
               "name": "pendingOverflowMetrics",
               "type": {
                 "text": "{ readonly offset: number; readonly max: number } | undefined"
+              },
+              "privacy": "protected",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "pendingLayoutPromise",
+              "type": {
+                "text": "Promise<void> | undefined"
               },
               "privacy": "protected",
               "inheritedFrom": {
@@ -51001,6 +51205,20 @@
               "return": {
                 "type": {
                   "text": "void"
+                }
+              },
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "getUpdateComplete",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "Promise<boolean>"
                 }
               },
               "inheritedFrom": {
@@ -51296,6 +51514,39 @@
             },
             {
               "name": "dir",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "type": {
+                "text": "\"true\" | \"false\""
+              },
+              "description": "Forwarded to the inner control; omitted by default to preserve platform defaults.",
+              "name": "spellcheck",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "type": {
+                "text": "\"on\" | \"off\""
+              },
+              "description": "Forwarded to the inner control (`autocorrect=\"off\"` disables Safari/WKWebView system autocorrect).",
+              "name": "autocorrect",
+              "inheritedFrom": {
+                "name": "LustrousTextInput",
+                "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+              }
+            },
+            {
+              "type": {
+                "text": "\"off\" | \"none\" | \"on\" | \"sentences\" | \"words\" | \"characters\""
+              },
+              "description": "Forwarded to the inner control; omitted by default.",
+              "name": "autocapitalize",
               "inheritedFrom": {
                 "name": "LustrousTextInput",
                 "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
@@ -51687,6 +51938,24 @@
       "path": "src/components/lustrous-text-input/lustrous-text-input.ts",
       "declarations": [
         {
+          "kind": "function",
+          "name": "scheduleTextInputOverflowBatch",
+          "return": {
+            "type": {
+              "text": "Promise<void>"
+            }
+          },
+          "parameters": [
+            {
+              "name": "el",
+              "type": {
+                "text": "LustrousTextInput"
+              }
+            }
+          ],
+          "description": "Batches post-render overflow scrim reads across all text inputs updated in the same microtask turn."
+        },
+        {
           "kind": "class",
           "description": "`<lustrous-text-input>` — Form-associated single-line outlined text field.\n\n- Static `label` and optional `caption` (`caption` attribute or `slot=\"caption\"`) above the frame;\n  unlabelled fields derive their accessible name from `aria-label`.\n- Sizes: `m` (44px, default) and `s` (36px), default `border-radius=\"m\"` (10px),\n  resting `outline` border (≥ 3:1 WCAG 1.4.11 contrast) and 2px `primary` focus border.\n- Supports `leading-icon` / `slot=\"leading\"`, `trailing-icon` / `slot=\"trailing\"`,\n  `leading-text` / `trailing-text` affixes, `supporting-text`, `error`,\n  `validation-state=\"validating | success | error\"` (with `<lustrous-spinner size=\"xs\">`),\n  `character-count` + `maxlength`, overflow edge fades, native constraint validation, and form reset.",
           "name": "LustrousTextInput",
@@ -51979,6 +52248,54 @@
             },
             {
               "kind": "field",
+              "name": "spellcheckAttr",
+              "type": {
+                "text": "LustrousSpellcheckAttr | undefined"
+              },
+              "privacy": "protected"
+            },
+            {
+              "kind": "field",
+              "name": "autocorrectAttr",
+              "type": {
+                "text": "LustrousAutocorrectAttr | undefined"
+              },
+              "privacy": "protected"
+            },
+            {
+              "kind": "field",
+              "name": "autocapitalizeAttr",
+              "type": {
+                "text": "string | undefined"
+              },
+              "privacy": "protected"
+            },
+            {
+              "kind": "field",
+              "name": "spellcheck",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Forwarded to the inner `<input>` / `<textarea>` (`spellcheck=\"false\"` disables spellchecking)."
+            },
+            {
+              "kind": "field",
+              "name": "autocorrect",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Forwarded to the inner `<input>` / `<textarea>` (`autocorrect=\"off\"` or `.autocorrect=${false}` disables system autocorrect)."
+            },
+            {
+              "kind": "field",
+              "name": "autocapitalize",
+              "type": {
+                "text": "string"
+              },
+              "description": "Forwarded to the inner `<input>` / `<textarea>` (`\"off\" | \"none\" | \"on\" | \"sentences\" | \"words\" | \"characters\"`)."
+            },
+            {
+              "kind": "field",
               "name": "focused",
               "type": {
                 "text": "boolean"
@@ -52128,6 +52445,14 @@
               "name": "pendingOverflowMetrics",
               "type": {
                 "text": "{ readonly offset: number; readonly max: number } | undefined"
+              },
+              "privacy": "protected"
+            },
+            {
+              "kind": "field",
+              "name": "pendingLayoutPromise",
+              "type": {
+                "text": "Promise<void> | undefined"
               },
               "privacy": "protected"
             },
@@ -52359,6 +52684,16 @@
             },
             {
               "kind": "method",
+              "name": "getUpdateComplete",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "Promise<boolean>"
+                }
+              }
+            },
+            {
+              "kind": "method",
               "name": "formResetCallback",
               "return": {
                 "type": {
@@ -52563,6 +52898,27 @@
               "name": "dir"
             },
             {
+              "type": {
+                "text": "\"true\" | \"false\""
+              },
+              "description": "Forwarded to the inner control; omitted by default to preserve platform defaults.",
+              "name": "spellcheck"
+            },
+            {
+              "type": {
+                "text": "\"on\" | \"off\""
+              },
+              "description": "Forwarded to the inner control (`autocorrect=\"off\"` disables Safari/WKWebView system autocorrect).",
+              "name": "autocorrect"
+            },
+            {
+              "type": {
+                "text": "\"off\" | \"none\" | \"on\" | \"sentences\" | \"words\" | \"characters\""
+              },
+              "description": "Forwarded to the inner control; omitted by default.",
+              "name": "autocapitalize"
+            },
+            {
               "name": "label",
               "type": {
                 "text": "string"
@@ -52755,6 +53111,14 @@
         }
       ],
       "exports": [
+        {
+          "kind": "js",
+          "name": "scheduleTextInputOverflowBatch",
+          "declaration": {
+            "name": "scheduleTextInputOverflowBatch",
+            "module": "src/components/lustrous-text-input/lustrous-text-input.ts"
+          }
+        },
         {
           "kind": "js",
           "name": "LustrousTextInput",

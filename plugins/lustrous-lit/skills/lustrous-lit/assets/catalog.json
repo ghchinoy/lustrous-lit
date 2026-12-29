@@ -1,6 +1,6 @@
 {
   "package": "@ghchinoy/lustrous-lit",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "breakpoints": {
     "mobile": "(max-width: 768px)",
     "aboveMobile": "(width > 768px)",
@@ -3716,6 +3716,31 @@
           "reflects": true
         },
         {
+          "name": "autocomplete",
+          "attribute": "autocomplete",
+          "type": "string | undefined"
+        },
+        {
+          "name": "inputmode",
+          "attribute": "inputmode",
+          "type": "string | undefined"
+        },
+        {
+          "name": "spellcheck",
+          "type": "boolean",
+          "description": "Forwarded to the inner `<input type=\"search\">` (`spellcheck=\"false\"` disables spellchecking)."
+        },
+        {
+          "name": "autocorrect",
+          "type": "boolean",
+          "description": "Forwarded to the inner `<input type=\"search\">` (`autocorrect=\"off\"` or `.autocorrect=${false}` disables system autocorrect)."
+        },
+        {
+          "name": "autocapitalize",
+          "type": "string",
+          "description": "Forwarded to the inner `<input type=\"search\">` (`\"off\" | \"none\" | \"on\" | \"sentences\" | \"words\" | \"characters\"`)."
+        },
+        {
           "name": "form",
           "type": "HTMLFormElement | null"
         }
@@ -5751,6 +5776,21 @@
           "name": "inputmode",
           "attribute": "inputmode",
           "type": "string | undefined"
+        },
+        {
+          "name": "spellcheck",
+          "type": "boolean",
+          "description": "Forwarded to the inner `<input>` / `<textarea>` (`spellcheck=\"false\"` disables spellchecking)."
+        },
+        {
+          "name": "autocorrect",
+          "type": "boolean",
+          "description": "Forwarded to the inner `<input>` / `<textarea>` (`autocorrect=\"off\"` or `.autocorrect=${false}` disables system autocorrect)."
+        },
+        {
+          "name": "autocapitalize",
+          "type": "string",
+          "description": "Forwarded to the inner `<input>` / `<textarea>` (`\"off\" | \"none\" | \"on\" | \"sentences\" | \"words\" | \"characters\"`)."
         },
         {
           "name": "form",

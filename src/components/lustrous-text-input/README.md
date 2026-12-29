@@ -44,6 +44,10 @@ Form-associated single-line outlined text field with static `label`, `caption`, 
 | `maxlength` / `minlength` | `maxlength` / `minlength` | `number` | `undefined` | Character length constraints. |
 | `pattern` | `pattern` | `string` | `undefined` | Regular expression constraint. |
 | `autocomplete` | `autocomplete` | `string` | `undefined` | Native autofill hint. |
+| `inputmode` | `inputmode` | `string` | `undefined` | Virtual keyboard input mode hint. |
+| `spellcheck` | `spellcheck` | `boolean` (`"true" \| "false"` attr) | omitted (platform default) | Forwarded to the inner control (`spellcheck="false"` disables spellcheck). |
+| `autocorrect` | `autocorrect` | `boolean` (`"on" \| "off"` attr) | omitted (platform default) | Forwarded to the inner control (`autocorrect="off"` disables Safari/WKWebView system autocorrect). |
+| `autocapitalize` | `autocapitalize` | `string` | omitted (platform default) | Forwarded to the inner control (`"off" \| "none" \| "on" \| "sentences" \| "words" \| "characters"`). |
 | `readonly` | `readonly` | `boolean` | `false` | Marks the value read-only. |
 | `required` | `required` | `boolean` | `false` | Marks the field required. |
 | `disabled` | `disabled` | `boolean` | `false` | Disables the field. |

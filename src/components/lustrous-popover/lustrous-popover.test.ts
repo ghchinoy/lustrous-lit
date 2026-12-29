@@ -101,6 +101,7 @@ describe("lustrous-popover", () => {
     try {
       await setViewport(390, 844);
       const { el, btn } = await make("mobile-drawer", '<a slot="content" href="#d">Details</a>');
+      expect(el.shadowRoot!.querySelector("lustrous-bottom-sheet")).toBeNull();
       await userEvent.click(btn);
       await el.updateComplete;
       await tick(30);
@@ -119,6 +120,7 @@ describe("lustrous-popover", () => {
       await el.updateComplete;
       expect(el.open).toBe(false);
       expect(onToggle).toHaveBeenCalledWith(false);
+      await expect.poll(() => el.shadowRoot!.querySelector("lustrous-bottom-sheet"), { timeout: 1500 }).toBeNull();
     } finally {
       await setViewport(1200, 800);
     }

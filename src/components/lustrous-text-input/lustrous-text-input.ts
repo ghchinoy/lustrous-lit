@@ -6,6 +6,14 @@ import { FORM_ARIA_OBSERVED_ATTRIBUTES, FormAriaController, formAriaStyles } fro
 import { formFieldChromeStyles } from "../../internal/form-field-chrome.js";
 import { observeResize } from "../../internal/resize-observer.js";
 import { attrRules } from "../../internal/style-gen.js";
+import {
+  normalizeAutocapitalizeAttr,
+  normalizeAutocorrectAttr,
+  normalizeSpellcheckAttr,
+  TEXT_EDITING_OBSERVED_ATTRIBUTES,
+  type LustrousAutocorrectAttr,
+  type LustrousSpellcheckAttr,
+} from "../../internal/text-editing-attrs.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import { radius, type LustrousRadiusToken } from "../../theme/tokens.js";
@@ -19,6 +27,46 @@ export type LustrousTextInputSize = "m" | "s";
 export type LustrousValidationState = "default" | "validating" | "success" | "error";
 
 let uid = 0;
+
+const pendingOverflow = new Set<LustrousTextInput>();
+let overflowBatchPromise: Promise<void> | null = null;
+let resolveOverflowBatch: (() => void) | null = null;
+
+/** Batches post-render overflow scrim reads across all text inputs updated in the same microtask turn. */
+export function scheduleTextInputOverflowBatch(el: LustrousTextInput): Promise<void> {
+  pendingOverflow.add(el);
+  if (!overflowBatchPromise) {
+    overflowBatchPromise = new Promise<void>((resolve) => {
+      resolveOverflowBatch = resolve;
+    });
+    queueMicrotask(flushOverflowBatch);
+  }
+  return overflowBatchPromise;
+}
+
+function cancelOverflowBatch(el: LustrousTextInput): void {
+  pendingOverflow.delete(el);
+}
+
+function flushOverflowBatch(): void {
+  const resolve = resolveOverflowBatch;
+  overflowBatchPromise = null;
+  resolveOverflowBatch = null;
+  if (pendingOverflow.size > 0) {
+    const queued = [...pendingOverflow];
+    pendingOverflow.clear();
+    const measured: Array<{ el: LustrousTextInput; metrics: { readonly offset: number; readonly max: number } }> = [];
+    for (const el of queued) {
+      if (!el.isConnected) continue;
+      const metrics = el.readOverflowMetrics();
+      if (metrics) measured.push({ el, metrics });
+    }
+    for (const { el, metrics } of measured) {
+      el.applyOverflowMetrics(metrics);
+    }
+  }
+  resolve?.();
+}
 
 /** Horizontal & vertical overflow edge-fade masks for scrollable text controls. */
 const H_BOTH = "linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%)";
@@ -61,6 +109,9 @@ const scrimCss = `
  * @slot leading - Custom leading content replacing `leading-icon`.
  * @slot trailing - Trailing action (e.g. `<lustrous-icon-button size="s">`), replacing `trailing-icon` and status indicators.
  * @slot caption - Rich caption content at the end of the header row.
+ * @attr {"true" | "false"} spellcheck - Forwarded to the inner control; omitted by default to preserve platform defaults.
+ * @attr {"on" | "off"} autocorrect - Forwarded to the inner control (`autocorrect="off"` disables Safari/WKWebView system autocorrect).
+ * @attr {"off" | "none" | "on" | "sentences" | "words" | "characters"} autocapitalize - Forwarded to the inner control; omitted by default.
  * @fires input - Native `input` event on each edit (composed).
  * @fires change - Native-style `change` event on commit (bubbles).
  * @csspart header - The label and caption row.
@@ -311,6 +362,40 @@ export class LustrousTextInput extends LustrousElement {
   @property() autocomplete?: string;
   @property() inputmode?: string;
 
+  protected spellcheckAttr?: LustrousSpellcheckAttr;
+  protected autocorrectAttr?: LustrousAutocorrectAttr;
+  protected autocapitalizeAttr?: string;
+
+  /** Forwarded to the inner `<input>` / `<textarea>` (`spellcheck="false"` disables spellchecking). */
+  override get spellcheck(): boolean {
+    return this.spellcheckAttr !== undefined ? this.spellcheckAttr === "true" : true;
+  }
+  override set spellcheck(value: boolean) {
+    const prev = this.spellcheckAttr;
+    this.spellcheckAttr = normalizeSpellcheckAttr(value);
+    if (this.spellcheckAttr !== prev) this.requestUpdate("spellcheck", prev);
+  }
+
+  /** Forwarded to the inner `<input>` / `<textarea>` (`autocorrect="off"` or `.autocorrect=${false}` disables system autocorrect). */
+  override get autocorrect(): boolean {
+    return this.autocorrectAttr !== undefined ? this.autocorrectAttr === "on" : true;
+  }
+  override set autocorrect(value: boolean) {
+    const prev = this.autocorrectAttr;
+    this.autocorrectAttr = normalizeAutocorrectAttr(value);
+    if (this.autocorrectAttr !== prev) this.requestUpdate("autocorrect", prev);
+  }
+
+  /** Forwarded to the inner `<input>` / `<textarea>` (`"off" | "none" | "on" | "sentences" | "words" | "characters"`). */
+  override get autocapitalize(): string {
+    return this.autocapitalizeAttr ?? "";
+  }
+  override set autocapitalize(value: string) {
+    const prev = this.autocapitalizeAttr;
+    this.autocapitalizeAttr = normalizeAutocapitalizeAttr(value);
+    if (this.autocapitalizeAttr !== prev) this.requestUpdate("autocapitalize", prev);
+  }
+
   @state() protected focused = false;
   @state() private hasTrailingSlot = false;
   @state() private hasLeadingSlot = false;
@@ -332,14 +417,31 @@ export class LustrousTextInput extends LustrousElement {
   private counterTimer?: ReturnType<typeof setTimeout>;
   private lastCounterThreshold = -1;
   protected pendingOverflowMetrics?: { readonly offset: number; readonly max: number };
+  protected pendingLayoutPromise?: Promise<void>;
 
   static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, "aria-label", "dir", ...FORM_ARIA_OBSERVED_ATTRIBUTES];
+    return [
+      ...super.observedAttributes,
+      "aria-label",
+      "dir",
+      ...TEXT_EDITING_OBSERVED_ATTRIBUTES,
+      ...FORM_ARIA_OBSERVED_ATTRIBUTES,
+    ];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
     if (name === "aria-label" || name === "dir") this.requestUpdate();
+    else if (name === "spellcheck") {
+      this.spellcheckAttr = normalizeSpellcheckAttr(value);
+      this.requestUpdate();
+    } else if (name === "autocorrect") {
+      this.autocorrectAttr = normalizeAutocorrectAttr(value);
+      this.requestUpdate();
+    } else if (name === "autocapitalize") {
+      this.autocapitalizeAttr = normalizeAutocapitalizeAttr(value);
+      this.requestUpdate();
+    }
     this.formAria.handleAttributeChange(name);
   }
 
@@ -371,6 +473,7 @@ export class LustrousTextInput extends LustrousElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    cancelOverflowBatch(this);
     this.unobserveScrim?.();
     this.unobserveScrim = undefined;
     if (this.scrollRaf && typeof cancelAnimationFrame === "function") {
@@ -437,25 +540,36 @@ export class LustrousTextInput extends LustrousElement {
     });
   }
 
+  /** @internal Phase 1 read helper for batched overflow measurement. */
+  readOverflowMetrics(): { readonly offset: number; readonly max: number } | null {
+    const pending = this.pendingOverflowMetrics;
+    this.pendingOverflowMetrics = undefined;
+    if (pending) return pending;
+    const el = this.input;
+    if (!el) return null;
+    const y = this.scrimAxis === "y";
+    // Empty inputs cannot overflow (and empty textareas cannot scroll vertically) — skip layout read.
+    if (!this.value && (y || !this.placeholder)) {
+      return { offset: 0, max: 0 };
+    }
+    const offset = y ? el.scrollTop : Math.abs(el.scrollLeft);
+    const max = y ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
+    return { offset, max };
+  }
+
+  /** @internal Phase 2 write helper for batched overflow measurement. */
+  applyOverflowMetrics(metrics: { readonly offset: number; readonly max: number }): void {
+    this.updateOverflow(metrics);
+  }
+
   protected updateOverflow(metrics?: { readonly offset: number; readonly max: number }): void {
     if (this.scrollRaf && typeof cancelAnimationFrame === "function") {
       cancelAnimationFrame(this.scrollRaf);
       this.scrollRaf = 0;
     }
-    const pending = metrics ?? this.pendingOverflowMetrics;
-    this.pendingOverflowMetrics = undefined;
-    let offset: number;
-    let max: number;
-    if (pending) {
-      offset = pending.offset;
-      max = pending.max;
-    } else {
-      const el = this.input;
-      if (!el) return;
-      const y = this.scrimAxis === "y";
-      offset = y ? el.scrollTop : Math.abs(el.scrollLeft);
-      max = y ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
-    }
+    const resolved = metrics ?? this.readOverflowMetrics();
+    if (!resolved) return;
+    const { offset, max } = resolved;
     const start = max > 1 && offset > 1;
     const end = max > 1 && max - offset > 1;
     const next = start && end ? "both" : start ? "start" : end ? "end" : "";
@@ -570,9 +684,19 @@ export class LustrousTextInput extends LustrousElement {
     super.updated(changed);
     this.syncValidity();
     const layoutSynced = this.syncLayout(changed);
-    if (layoutSynced || changed.has("value") || changed.has("placeholder") || changed.has("size")) {
-      this.updateOverflow();
+    if (!isServer && !layoutSynced && (changed.has("value") || changed.has("placeholder") || changed.has("size"))) {
+      this.pendingLayoutPromise = scheduleTextInputOverflowBatch(this);
     }
+  }
+
+  protected override async getUpdateComplete(): Promise<boolean> {
+    const result = await super.getUpdateComplete();
+    if (this.pendingLayoutPromise) {
+      const p = this.pendingLayoutPromise;
+      this.pendingLayoutPromise = undefined;
+      await p;
+    }
+    return result;
   }
 
   formResetCallback(): void {
@@ -652,6 +776,9 @@ export class LustrousTextInput extends LustrousElement {
         pattern=${ifDefined(this.pattern)}
         autocomplete=${ifDefined(this.autocomplete as AutoFill | undefined)}
         inputmode=${ifDefined(this.inputmode)}
+        spellcheck=${ifDefined(this.spellcheckAttr)}
+        autocorrect=${ifDefined(this.autocorrectAttr)}
+        autocapitalize=${ifDefined(this.autocapitalizeAttr)}
         aria-label=${this.controlAriaLabel ?? nothing}
         aria-invalid=${this.formAria.resolveAriaInvalid(this.isError) ?? nothing}
         aria-busy=${this.validationState === "validating" ? "true" : nothing}

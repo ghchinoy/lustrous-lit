@@ -27,6 +27,11 @@ Form-associated toolbar and page search input with a decorative leading `search`
 | `showClear` | `show-clear` | `"auto" \| "false"` | `"auto"` | Shows clear button when `value` is non-empty. |
 | `clearLabel` | `clear-label` | `string` | `"Clear search"` | Accessible label for the clear button. |
 | `name` | `name` | `string` | `undefined` | Form submission key. |
+| `autocomplete` | `autocomplete` | `string` | `"off"` | Native autofill hint forwarded to the inner search input. |
+| `inputmode` | `inputmode` | `string` | `undefined` | Virtual keyboard input mode hint. |
+| `spellcheck` | `spellcheck` | `boolean` (`"true" \| "false"` attr) | omitted (platform default) | Forwarded to the inner `<input type="search">`. |
+| `autocorrect` | `autocorrect` | `boolean` (`"on" \| "off"` attr) | omitted (platform default) | Forwarded to the inner `<input type="search">` (`autocorrect="off"` disables system autocorrect). |
+| `autocapitalize` | `autocapitalize` | `string` | omitted (platform default) | Forwarded to the inner `<input type="search">`. |
 | `disabled` | `disabled` | `boolean` | `false` | Disables the search input. |
 
 ## Events

@@ -1,26 +1,54 @@
-import { css, html, nothing, type PropertyValues } from "lit";
+import { css, html, isServer, nothing, type PropertyValues } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
 import { observeResize } from "../../internal/resize-observer.js";
 import { lustrousType } from "../../theme/theme.js";
-import { LustrousTextInput } from "../lustrous-text-input/lustrous-text-input.js";
+import { LustrousTextInput, scheduleTextInputOverflowBatch } from "../lustrous-text-input/lustrous-text-input.js";
 
-const pendingAutoGrow = new Set<LustrousTextArea>();
+const pendingAutoGrowRaf = new Set<LustrousTextArea>();
 let autoGrowBatchRaf = 0;
 
+const pendingAutoGrowMicro = new Map<LustrousTextArea, boolean>();
+let autoGrowMicroPromise: Promise<void> | null = null;
+let resolveAutoGrowMicro: (() => void) | null = null;
+
 function scheduleAutoGrowBatch(el: LustrousTextArea): void {
-  pendingAutoGrow.add(el);
+  pendingAutoGrowRaf.add(el);
   if (autoGrowBatchRaf || typeof requestAnimationFrame !== "function") return;
   autoGrowBatchRaf = requestAnimationFrame(() => {
     autoGrowBatchRaf = 0;
-    flushAutoGrowBatch();
+    const queued = [...pendingAutoGrowRaf].map((item) => [item, false] as const);
+    pendingAutoGrowRaf.clear();
+    flushAutoGrowQueue(queued);
   });
 }
 
+function scheduleAutoGrowMicrotask(el: LustrousTextArea, valueOnly: boolean): Promise<void> {
+  const prev = pendingAutoGrowMicro.get(el);
+  // If any update in this batch changed layout props (valueOnly=false), preserve full recalc.
+  pendingAutoGrowMicro.set(el, prev === undefined ? valueOnly : prev && valueOnly);
+  if (!autoGrowMicroPromise) {
+    autoGrowMicroPromise = new Promise<void>((resolve) => {
+      resolveAutoGrowMicro = resolve;
+    });
+    queueMicrotask(() => {
+      const resolve = resolveAutoGrowMicro;
+      autoGrowMicroPromise = null;
+      resolveAutoGrowMicro = null;
+      const queued = [...pendingAutoGrowMicro.entries()];
+      pendingAutoGrowMicro.clear();
+      flushAutoGrowQueue(queued);
+      resolve?.();
+    });
+  }
+  return autoGrowMicroPromise;
+}
+
 function cancelAutoGrowBatch(el: LustrousTextArea): void {
-  pendingAutoGrow.delete(el);
-  if (pendingAutoGrow.size === 0 && autoGrowBatchRaf && typeof cancelAnimationFrame === "function") {
+  pendingAutoGrowRaf.delete(el);
+  pendingAutoGrowMicro.delete(el);
+  if (pendingAutoGrowRaf.size === 0 && autoGrowBatchRaf && typeof cancelAnimationFrame === "function") {
     cancelAnimationFrame(autoGrowBatchRaf);
     autoGrowBatchRaf = 0;
   }
@@ -33,43 +61,51 @@ interface AutoGrowBatchItem {
   readonly prevHeight: string;
   readonly min: number;
   readonly max: number;
+  readonly isEmpty: boolean;
+  readonly skipCollapse: boolean;
   scrollHeight: number;
   target: number;
   overflows: boolean;
 }
 
-function flushAutoGrowBatch(): void {
-  if (pendingAutoGrow.size === 0) return;
-  const queued = [...pendingAutoGrow];
-  pendingAutoGrow.clear();
+function flushAutoGrowQueue(queued: ReadonlyArray<readonly [LustrousTextArea, boolean]>): void {
+  if (queued.length === 0) return;
 
   // Phase 1: Read scrollTop & compute bounds for all queued instances before any style write
   const items: AutoGrowBatchItem[] = [];
-  for (const el of queued) {
+  for (const [el, valueOnly] of queued) {
     if (!el.isConnected || !el.autoGrow) continue;
-    const item = el.prepareAutoGrowRead();
+    const item = el.prepareAutoGrowRead(valueOnly);
     if (item) items.push(item);
   }
   if (items.length === 0) return;
 
-  // Phase 2: Collapse all queued textareas to 0px so Phase 3 shares a single layout pass
+  // Phase 2: Collapse only non-empty textareas that cannot skip collapse so Phase 3 shares one layout pass
   for (const item of items) {
-    item.ta.style.setProperty("height", "0px");
+    if (!item.isEmpty && !item.skipCollapse) {
+      item.ta.style.setProperty("height", "0px");
+    }
   }
 
-  // Phase 3: Read scrollHeight for all queued textareas in one batch
+  // Phase 3: Read scrollHeight for all non-empty textareas in one batch (empty textareas deterministically use min)
   for (const item of items) {
-    item.scrollHeight = item.ta.scrollHeight;
+    item.scrollHeight = item.isEmpty ? item.min : item.ta.scrollHeight;
   }
 
   // Phase 4: Write final height, overflow-y, and zero-read scrim metrics
   for (const item of items) {
     const target = Math.min(Math.max(item.scrollHeight, item.min), item.max);
-    const overflows = item.scrollHeight > item.max;
+    const overflows = !item.isEmpty && item.scrollHeight > item.max;
     item.target = target;
     item.overflows = overflows;
-    item.ta.style.setProperty("height", `${target}px`);
-    item.ta.style.setProperty("overflow-y", overflows ? "auto" : "hidden");
+    const targetCss = `${target}px`;
+    if (item.ta.style.height !== targetCss) {
+      item.ta.style.setProperty("height", targetCss);
+    }
+    const nextOverflow = overflows ? "auto" : "hidden";
+    if (item.ta.style.overflowY !== nextOverflow) {
+      item.ta.style.setProperty("overflow-y", nextOverflow);
+    }
     item.el.finishAutoGrowWrite(item);
   }
 
@@ -87,7 +123,8 @@ function flushAutoGrowBatch(): void {
  * Inherits `label`, `caption`, `value`, `size`, `border-radius`, `placeholder`, `supporting-text`,
  * `error`, `validation-state`, `leading-icon` / `slot="leading"`, `trailing-icon` / `slot="trailing"`,
  * `leading-text` / `trailing-text`, `character-count`, `maxlength` / `minlength`, `required`,
- * `disabled`, `readonly`, `name`, `autocomplete`, vertical overflow edge fades, and form reset, plus:
+ * `disabled`, `readonly`, `name`, `autocomplete`, `inputmode`, `spellcheck`, `autocorrect`,
+ * `autocapitalize`, vertical overflow edge fades, and form reset, plus:
  * - `rows` (default `4`), `min-rows`, `max-rows`
  * - `auto-grow` (default `true`): expands between `min-rows` and `max-rows` as the user types
  * - `resize` (`"none" | "vertical" | "horizontal" | "both"`): resize handle when `auto-grow="false"`
@@ -236,14 +273,20 @@ export class LustrousTextArea extends LustrousTextInput {
   }
 
   protected override syncLayout(changed: PropertyValues): boolean {
+    if (isServer) return false;
     const layoutChanged =
       changed.has("rows") ||
       changed.has("minRows") ||
       changed.has("maxRows") ||
       changed.has("autoGrow") ||
       changed.has("size");
-    if (layoutChanged || (this.autoGrow && changed.has("value"))) {
-      this.adjustHeight(!layoutChanged);
+    if (layoutChanged && !this.autoGrow) {
+      this.clearAutoGrowStyles();
+      this.pendingLayoutPromise = scheduleTextInputOverflowBatch(this);
+      return true;
+    }
+    if (this.autoGrow && (layoutChanged || changed.has("value"))) {
+      this.pendingLayoutPromise = scheduleAutoGrowMicrotask(this, !layoutChanged);
       return true;
     }
     return false;
@@ -257,25 +300,44 @@ export class LustrousTextArea extends LustrousTextInput {
     return { min, max };
   }
 
-  /** @internal Phase 1 helper for `flushAutoGrowBatch()`. */
-  prepareAutoGrowRead(): AutoGrowBatchItem | null {
+  private clearAutoGrowStyles(): void {
+    const ta = this.input as HTMLTextAreaElement | undefined;
+    if (!ta?.style) return;
+    const prevHeight = ta.style.height;
+    this.lastTargetHeight = undefined;
+    this.lastMeasuredValue = undefined;
+    this.pendingOverflowMetrics = undefined;
+    ta.style.removeProperty("height");
+    ta.style.removeProperty("overflow-y");
+    if (ta.style.height !== prevHeight) this.suppressNextScrimResize();
+  }
+
+  /** @internal Phase 1 helper for `flushAutoGrowQueue()`. */
+  prepareAutoGrowRead(valueOnly = false): AutoGrowBatchItem | null {
     const ta = this.input as HTMLTextAreaElement | undefined;
     if (!ta?.style) return null;
     const { min, max } = this.getHeightBounds();
+    const isEmpty = this.value.length === 0;
+    const prevValue = this.lastMeasuredValue;
+    const isAppend = prevValue !== undefined && this.value.startsWith(prevValue);
+    const atMinHeight = this.lastTargetHeight !== undefined && this.lastTargetHeight <= min;
+    const skipCollapse = valueOnly && this.lastTargetHeight !== undefined && (isAppend || atMinHeight);
     return {
       el: this,
       ta,
-      prevScroll: ta.scrollTop,
+      prevScroll: isEmpty ? 0 : ta.scrollTop,
       prevHeight: ta.style.height,
       min,
       max,
+      isEmpty,
+      skipCollapse,
       scrollHeight: 0,
       target: min,
       overflows: false,
     };
   }
 
-  /** @internal Phase 4 helper for `flushAutoGrowBatch()`. */
+  /** @internal Phase 4 helper for `flushAutoGrowQueue()`. */
   finishAutoGrowWrite(item: AutoGrowBatchItem): void {
     this.lastTargetHeight = item.target;
     this.lastMeasuredValue = this.value;
@@ -285,53 +347,6 @@ export class LustrousTextArea extends LustrousTextInput {
     const maxScroll = item.overflows ? Math.max(0, item.scrollHeight - item.target) : 0;
     const offset = item.overflows ? Math.min(item.prevScroll, maxScroll) : 0;
     this.updateOverflow({ offset, max: maxScroll });
-  }
-
-  private adjustHeight(valueOnly = false): void {
-    const ta = this.input as HTMLTextAreaElement | undefined;
-    if (!ta?.style) return;
-    const prevHeight = ta.style.height;
-    if (!this.autoGrow) {
-      this.lastTargetHeight = undefined;
-      this.lastMeasuredValue = undefined;
-      this.pendingOverflowMetrics = undefined;
-      ta.style.removeProperty("height");
-      ta.style.removeProperty("overflow-y");
-      if (ta.style.height !== prevHeight) this.suppressNextScrimResize();
-      return;
-    }
-    const { min, max } = this.getHeightBounds();
-    const prevScroll = ta.scrollTop;
-    const prevValue = this.lastMeasuredValue;
-    const isAppend = prevValue !== undefined && this.value.startsWith(prevValue);
-    const atMinHeight = this.lastTargetHeight !== undefined && this.lastTargetHeight <= min;
-    const canSkipCollapse = valueOnly && this.lastTargetHeight !== undefined && (isAppend || atMinHeight);
-
-    if (!canSkipCollapse) {
-      ta.style.setProperty("height", "0px");
-    }
-    const scrollHeight = ta.scrollHeight;
-    const target = Math.min(Math.max(scrollHeight, min), max);
-    const overflows = scrollHeight > max;
-    const targetCss = `${target}px`;
-    if (ta.style.height !== targetCss) {
-      ta.style.setProperty("height", targetCss);
-    }
-    const nextOverflow = overflows ? "auto" : "hidden";
-    if (ta.style.overflowY !== nextOverflow) {
-      ta.style.setProperty("overflow-y", nextOverflow);
-    }
-    if (overflows && prevScroll > 0) {
-      ta.scrollTop = prevScroll;
-    }
-    this.lastTargetHeight = target;
-    this.lastMeasuredValue = this.value;
-    if (ta.style.height !== prevHeight) {
-      this.suppressNextScrimResize();
-    }
-    const maxScroll = overflows ? Math.max(0, scrollHeight - target) : 0;
-    const offset = overflows ? Math.min(prevScroll, maxScroll) : 0;
-    this.pendingOverflowMetrics = { offset, max: maxScroll };
   }
 
   protected override renderControl(msg: string) {
@@ -349,6 +364,10 @@ export class LustrousTextArea extends LustrousTextInput {
       maxlength=${ifDefined(this.maxlength)}
       minlength=${ifDefined(this.minlength)}
       autocomplete=${ifDefined(this.autocomplete as AutoFill | undefined)}
+      inputmode=${ifDefined(this.inputmode)}
+      spellcheck=${ifDefined(this.spellcheckAttr)}
+      autocorrect=${ifDefined(this.autocorrectAttr)}
+      autocapitalize=${ifDefined(this.autocapitalizeAttr)}
       aria-label=${this.controlAriaLabel ?? nothing}
       aria-invalid=${this.formAria.resolveAriaInvalid(this.isError) ?? nothing}
       aria-busy=${this.validationState === "validating" ? "true" : nothing}

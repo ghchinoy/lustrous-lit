@@ -1,17 +1,12 @@
 import { css, html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import "@ghchinoy/lustrous-lit/components/lustrous-badge";
-import "@ghchinoy/lustrous-lit/components/lustrous-bottom-sheet";
 import "@ghchinoy/lustrous-lit/components/lustrous-box";
 import "@ghchinoy/lustrous-lit/components/lustrous-button";
-import "@ghchinoy/lustrous-lit/components/lustrous-code-block";
-import "@ghchinoy/lustrous-lit/components/lustrous-dialog";
 import "@ghchinoy/lustrous-lit/components/lustrous-flex";
 import "@ghchinoy/lustrous-lit/components/lustrous-icon-button";
 import "@ghchinoy/lustrous-lit/components/lustrous-image";
 import "@ghchinoy/lustrous-lit/components/lustrous-live-region";
-import "@ghchinoy/lustrous-lit/components/lustrous-photo-lightbox";
-import "@ghchinoy/lustrous-lit/components/lustrous-popover";
 import "@ghchinoy/lustrous-lit/components/lustrous-pressable";
 import "@ghchinoy/lustrous-lit/components/lustrous-progress-bar";
 import "@ghchinoy/lustrous-lit/components/lustrous-search-bar";
@@ -283,6 +278,12 @@ export class MeridianServicesPage extends LustrousElement {
   @state() private selectedServiceId: string | null = "edge-gateway";
   @state() private shareServiceId: string | null = null;
   @state() private restartServiceId: string | null = null;
+  @state() private shareSheetReady = false;
+  @state() private restartDialogReady = false;
+  @state() private topologyLightboxReady = false;
+  @state() private topologyLightboxOpen = false;
+  @state() private policyPopoverReady = false;
+  @state() private policyPopoverOpen = false;
   @state() private filterAnnouncement = "";
   @state() private filterAnnouncementKey = 0;
 
@@ -388,12 +389,47 @@ export class MeridianServicesPage extends LustrousElement {
     this.selectedServiceId = e.detail.serviceId;
   }
 
+  private async openShareService(serviceId: string): Promise<void> {
+    if (!this.shareSheetReady) {
+      await Promise.all([
+        import("@ghchinoy/lustrous-lit/components/lustrous-bottom-sheet"),
+        import("@ghchinoy/lustrous-lit/components/lustrous-code-block"),
+      ]);
+      this.shareSheetReady = true;
+    }
+    this.shareServiceId = serviceId;
+  }
+
+  private async openRestartService(serviceId: string): Promise<void> {
+    if (!this.restartDialogReady) {
+      await import("@ghchinoy/lustrous-lit/components/lustrous-dialog");
+      this.restartDialogReady = true;
+    }
+    this.restartServiceId = serviceId;
+  }
+
+  private async openTopologyLightbox(): Promise<void> {
+    if (!this.topologyLightboxReady) {
+      await import("@ghchinoy/lustrous-lit/components/lustrous-photo-lightbox");
+      this.topologyLightboxReady = true;
+    }
+    this.topologyLightboxOpen = true;
+  }
+
+  private async openPolicyPopover(): Promise<void> {
+    if (!this.policyPopoverReady) {
+      await import("@ghchinoy/lustrous-lit/components/lustrous-popover");
+      this.policyPopoverReady = true;
+    }
+    this.policyPopoverOpen = true;
+  }
+
   private handleShareService(e: CustomEvent<{ serviceId: string }>): void {
-    this.shareServiceId = e.detail.serviceId;
+    void this.openShareService(e.detail.serviceId);
   }
 
   private handleRequestRestart(e: CustomEvent<{ serviceId: string }>): void {
-    this.restartServiceId = e.detail.serviceId;
+    void this.openRestartService(e.detail.serviceId);
   }
 
   private confirmRestart(): void {
@@ -467,26 +503,50 @@ export class MeridianServicesPage extends LustrousElement {
                 <lustrous-flex direction="column" gap="l">
                   <lustrous-flex direction="column" gap="xs">
                     <lustrous-text variant="overline" muted>Live Mesh Topology (Click to Expand)</lustrous-text>
-                    <lustrous-photo-lightbox
-                      .src=${diagramUrl}
-                      heading="${selected.name} mesh topology"
-                    >
-                      <lustrous-pressable
-                        slot="trigger"
-                        border
-                        border-radius="l"
-                        overflow="hidden"
-                        width="full"
-                        aria-describedby="topology-summary"
-                      >
-                        <lustrous-image
+                    ${this.topologyLightboxReady
+                      ? html`<lustrous-photo-lightbox
+                          .open=${this.topologyLightboxOpen}
                           .src=${diagramUrl}
-                          alt="${selected.name} mesh topology (${selected.status}) — activate to expand"
-                          aspect-ratio="16/9"
-                          object-fit="cover"
-                        ></lustrous-image>
-                      </lustrous-pressable>
-                    </lustrous-photo-lightbox>
+                          heading="${selected.name} mesh topology"
+                          @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
+                            if (e.target === e.currentTarget) {
+                              this.topologyLightboxOpen = e.detail.open;
+                            }
+                          }}
+                        >
+                          <lustrous-pressable
+                            slot="trigger"
+                            border
+                            border-radius="l"
+                            overflow="hidden"
+                            width="full"
+                            aria-describedby="topology-summary"
+                          >
+                            <lustrous-image
+                              .src=${diagramUrl}
+                              alt="${selected.name} mesh topology (${selected.status}) — activate to expand"
+                              aspect-ratio="16/9"
+                              object-fit="cover"
+                            ></lustrous-image>
+                          </lustrous-pressable>
+                        </lustrous-photo-lightbox>`
+                      : html`<lustrous-pressable
+                          border
+                          border-radius="l"
+                          overflow="hidden"
+                          width="full"
+                          aria-describedby="topology-summary"
+                          @click=${() => {
+                            void this.openTopologyLightbox();
+                          }}
+                        >
+                          <lustrous-image
+                            .src=${diagramUrl}
+                            alt="${selected.name} mesh topology (${selected.status}) — activate to expand"
+                            aspect-ratio="16/9"
+                            object-fit="cover"
+                          ></lustrous-image>
+                        </lustrous-pressable>`}
                     <lustrous-text id="topology-summary" variant="caption" muted>
                       Anycast Ingress (${selected.rps} TLS 1.3) routes to ${selected.slug}-az1 and
                       ${selected.slug}-az2 (${selected.status}, ${selected.region}, ${selected.version}, P95
@@ -537,7 +597,7 @@ export class MeridianServicesPage extends LustrousElement {
                     size="s"
                     icon="share2"
                     @click=${() => {
-                      this.shareServiceId = selected.id;
+                      void this.openShareService(selected.id);
                     }}
                   >
                     Share Endpoint
@@ -547,7 +607,7 @@ export class MeridianServicesPage extends LustrousElement {
                     size="s"
                     icon="replay"
                     @click=${() => {
-                      this.restartServiceId = selected.id;
+                      void this.openRestartService(selected.id);
                     }}
                   >
                     Restart Pods
@@ -592,39 +652,58 @@ export class MeridianServicesPage extends LustrousElement {
                   </lustrous-text>
                 </lustrous-flex>
 
-                <lustrous-popover
-                  heading="SLO Burn-Rate Policy"
-                  size="m"
-                  side="bottom"
-                  align="end"
-                  mobile-drawer
-                  close-label="Close SLO policy inspector"
-                >
-                  <lustrous-button slot="trigger" variant="tonal" size="s" icon="sliders">
-                    SLO Policy
-                  </lustrous-button>
-                  <lustrous-flex slot="content" direction="column" gap="s">
-                    <lustrous-text variant="body-small" muted>
-                      Automated canary halts trigger whenever 5-minute error burn exceeds 14.4x budget.
-                    </lustrous-text>
-                    <lustrous-box background="surface-container" border-radius="m" padding="s">
-                      <lustrous-flex direction="column" gap="xs">
-                        <lustrous-flex justify="space-between">
-                          <lustrous-text variant="caption" muted>Availability Target</lustrous-text>
-                          <lustrous-text variant="caption" class="mono">99.95%</lustrous-text>
-                        </lustrous-flex>
-                        <lustrous-flex justify="space-between">
-                          <lustrous-text variant="caption" muted>P95 Latency Ceiling</lustrous-text>
-                          <lustrous-text variant="caption" class="mono">25.0 ms</lustrous-text>
-                        </lustrous-flex>
-                        <lustrous-flex justify="space-between">
-                          <lustrous-text variant="caption" muted>Auto-Drain Window</lustrous-text>
-                          <lustrous-text variant="caption" class="mono">45s</lustrous-text>
-                        </lustrous-flex>
+                ${this.policyPopoverReady
+                  ? html`<lustrous-popover
+                      .open=${this.policyPopoverOpen}
+                      heading="SLO Burn-Rate Policy"
+                      size="m"
+                      side="bottom"
+                      align="end"
+                      mobile-drawer
+                      close-label="Close SLO policy inspector"
+                      @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
+                        if (e.target === e.currentTarget) {
+                          this.policyPopoverOpen = e.detail.open;
+                        }
+                      }}
+                    >
+                      <lustrous-button slot="trigger" variant="tonal" size="s" icon="sliders">
+                        SLO Policy
+                      </lustrous-button>
+                      <lustrous-flex slot="content" direction="column" gap="s">
+                        <lustrous-text variant="body-small" muted>
+                          Automated canary halts trigger whenever 5-minute error burn exceeds 14.4x budget.
+                        </lustrous-text>
+                        <lustrous-box background="surface-container" border-radius="m" padding="s">
+                          <lustrous-flex direction="column" gap="xs">
+                            <lustrous-flex justify="space-between">
+                              <lustrous-text variant="caption" muted>Availability Target</lustrous-text>
+                              <lustrous-text variant="caption" class="mono">99.95%</lustrous-text>
+                            </lustrous-flex>
+                            <lustrous-flex justify="space-between">
+                              <lustrous-text variant="caption" muted>P95 Latency Ceiling</lustrous-text>
+                              <lustrous-text variant="caption" class="mono">25.0 ms</lustrous-text>
+                            </lustrous-flex>
+                            <lustrous-flex justify="space-between">
+                              <lustrous-text variant="caption" muted>Auto-Drain Window</lustrous-text>
+                              <lustrous-text variant="caption" class="mono">45s</lustrous-text>
+                            </lustrous-flex>
+                          </lustrous-flex>
+                        </lustrous-box>
                       </lustrous-flex>
-                    </lustrous-box>
-                  </lustrous-flex>
-                </lustrous-popover>
+                    </lustrous-popover>`
+                  : html`<lustrous-button
+                      variant="tonal"
+                      size="s"
+                      icon="sliders"
+                      aria-haspopup="dialog"
+                      aria-expanded="false"
+                      @click=${() => {
+                        void this.openPolicyPopover();
+                      }}
+                    >
+                      SLO Policy
+                    </lustrous-button>`}
               </lustrous-flex>
 
               <lustrous-flex align="center" wrap="wrap" gap="m">
@@ -717,97 +796,101 @@ export class MeridianServicesPage extends LustrousElement {
         announcement-key=${String(this.filterAnnouncementKey)}
       ></lustrous-live-region>
 
-      <lustrous-bottom-sheet
-        .open=${Boolean(shareTarget)}
-        default-snap-point="1"
-        label=${shareTarget ? `Share ${shareTarget.name}` : "Share service endpoint"}
-        @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
-          if (e.target === e.currentTarget && !e.detail.open) {
-            this.shareServiceId = null;
-          }
-        }}
-      >
-        ${shareTarget
-          ? html`
-              <lustrous-flex direction="column" gap="l" padding-top="s">
-                <lustrous-flex direction="column" gap="xs">
-                  <lustrous-text heading="2" variant="headline-small">
-                    Share ${shareTarget.name}
-                  </lustrous-text>
-                  <lustrous-text variant="body-small" muted>
-                    Internal mesh endpoint and curl health check for on-call handoffs.
-                  </lustrous-text>
-                </lustrous-flex>
+      ${this.shareSheetReady
+        ? html`<lustrous-bottom-sheet
+            .open=${Boolean(shareTarget)}
+            default-snap-point="1"
+            label=${shareTarget ? `Share ${shareTarget.name}` : "Share service endpoint"}
+            @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
+              if (e.target === e.currentTarget && !e.detail.open) {
+                this.shareServiceId = null;
+              }
+            }}
+          >
+            ${shareTarget
+              ? html`
+                  <lustrous-flex direction="column" gap="l" padding-top="s">
+                    <lustrous-flex direction="column" gap="xs">
+                      <lustrous-text heading="2" variant="headline-small">
+                        Share ${shareTarget.name}
+                      </lustrous-text>
+                      <lustrous-text variant="body-small" muted>
+                        Internal mesh endpoint and curl health check for on-call handoffs.
+                      </lustrous-text>
+                    </lustrous-flex>
 
-                <lustrous-code-block
-                  label="Internal Mesh Endpoint"
-                  .code=${`curl -H "Authorization: Bearer $SVID_TOKEN" ${shareTarget.endpoint}/healthz`}
-                ></lustrous-code-block>
+                    <lustrous-code-block
+                      label="Internal Mesh Endpoint"
+                      .code=${`curl -H "Authorization: Bearer $SVID_TOKEN" ${shareTarget.endpoint}/healthz`}
+                    ></lustrous-code-block>
 
-                <lustrous-flex justify="end" gap="s">
-                  <lustrous-button
-                    variant="on-surface"
-                    @click=${() => {
-                      this.shareServiceId = null;
-                    }}
-                  >
-                    Done
-                  </lustrous-button>
-                  <lustrous-button
-                    variant="accent"
-                    icon="link"
-                    @click=${() => {
-                      const name = shareTarget.name;
-                      this.shareServiceId = null;
-                      showSnack(`Copied mesh endpoint for ${name}.`, { variant: "positive" });
-                    }}
-                  >
-                    Copy Deep Link
-                  </lustrous-button>
-                </lustrous-flex>
-              </lustrous-flex>
-            `
-          : nothing}
-      </lustrous-bottom-sheet>
+                    <lustrous-flex justify="end" gap="s">
+                      <lustrous-button
+                        variant="on-surface"
+                        @click=${() => {
+                          this.shareServiceId = null;
+                        }}
+                      >
+                        Done
+                      </lustrous-button>
+                      <lustrous-button
+                        variant="accent"
+                        icon="link"
+                        @click=${() => {
+                          const name = shareTarget.name;
+                          this.shareServiceId = null;
+                          showSnack(`Copied mesh endpoint for ${name}.`, { variant: "positive" });
+                        }}
+                      >
+                        Copy Deep Link
+                      </lustrous-button>
+                    </lustrous-flex>
+                  </lustrous-flex>
+                `
+              : nothing}
+          </lustrous-bottom-sheet>`
+        : nothing}
 
-      <lustrous-dialog
-        modal
-        dismissible
-        size="m"
-        heading=${restartTarget ? `Restart ${restartTarget.name}?` : "Restart service?"}
-        primary-action="Restart Rolling Pods"
-        secondary-action="Cancel"
-        .open=${Boolean(restartTarget)}
-        @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
-          if (e.target === e.currentTarget && !e.detail.open) {
-            this.restartServiceId = null;
-          }
-        }}
-        @lustrous-action=${(e: CustomEvent<{ action: "primary" | "secondary" }>) => {
-          if (e.target !== e.currentTarget) return;
-          if (e.detail.action === "primary") {
-            this.confirmRestart();
-          } else {
-            this.restartServiceId = null;
-          }
-        }}
-      >
-        ${restartTarget
-          ? html`
-              <lustrous-flex direction="column" gap="m">
-                <lustrous-text variant="body-medium">
-                  This drains existing connections across <strong>${restartTarget.region}</strong> with a 45-second
-                  grace period and cycles pods on revision <strong>${restartTarget.version}</strong>.
-                </lustrous-text>
-                <lustrous-box background="warning-container" border-radius="m" padding="m">
-                  <lustrous-text variant="body-small">
-                    Active canary observers will pause automatic promotion until all replacement pods pass readiness.
-                  </lustrous-text>
-                </lustrous-box>
-              </lustrous-flex>
-            `
-          : nothing}
-      </lustrous-dialog>
+      ${this.restartDialogReady
+        ? html`<lustrous-dialog
+            modal
+            dismissible
+            size="m"
+            heading=${restartTarget ? `Restart ${restartTarget.name}?` : "Restart service?"}
+            primary-action="Restart Rolling Pods"
+            secondary-action="Cancel"
+            .open=${Boolean(restartTarget)}
+            @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
+              if (e.target === e.currentTarget && !e.detail.open) {
+                this.restartServiceId = null;
+              }
+            }}
+            @lustrous-action=${(e: CustomEvent<{ action: "primary" | "secondary" }>) => {
+              if (e.target !== e.currentTarget) return;
+              if (e.detail.action === "primary") {
+                this.confirmRestart();
+              } else {
+                this.restartServiceId = null;
+              }
+            }}
+          >
+            ${restartTarget
+              ? html`
+                  <lustrous-flex direction="column" gap="m">
+                    <lustrous-text variant="body-medium">
+                      This drains existing connections across <strong>${restartTarget.region}</strong> with a 45-second
+                      grace period and cycles pods on revision <strong>${restartTarget.version}</strong>.
+                    </lustrous-text>
+                    <lustrous-box background="warning-container" border-radius="m" padding="m">
+                      <lustrous-text variant="body-small">
+                        Active canary observers will pause automatic promotion until all replacement pods pass readiness.
+                      </lustrous-text>
+                    </lustrous-box>
+                  </lustrous-flex>
+                `
+              : nothing}
+          </lustrous-dialog>`
+        : nothing}
     `;
   }
 }

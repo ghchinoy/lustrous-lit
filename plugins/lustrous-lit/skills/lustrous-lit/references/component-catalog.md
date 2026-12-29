@@ -1,6 +1,6 @@
 # Component API Catalog
 
-Generated from `custom-elements.json` for `@ghchinoy/lustrous-lit@0.8.0` (74 custom elements).
+Generated from `custom-elements.json` for `@ghchinoy/lustrous-lit@0.8.1` (74 custom elements).
 
 | Tag | Module Import | Form | Own Attributes / Properties | Events | CSS Parts |
 | :-- | :-- | :-- | :-- | :-- | :-- |
@@ -43,7 +43,7 @@ Generated from `custom-elements.json` for `@ghchinoy/lustrous-lit@0.8.0` (74 cus
 | `<lustrous-radio>` | `.../components/lustrous-radio-group` | — | `value`, `checked`, `disabled`, `supporting-text`, `.isDisabled` | `lustrous-radio-select`, `change`, `lustrous-change`, `lustrous-radio-sync` | `button`, `ring`, `dot`, `label` |
 | `<lustrous-radio-group>` | `.../components/lustrous-radio-group` | Yes | `label`, `name`, `value`, `orientation`, `required`, `disabled`, `error`, `supporting-text`, `.form`, `.validity`, `.validationMessage` | `input`, `change`, `lustrous-change` | `radiogroup`, `label`, `items`, `supporting` |
 | `<lustrous-scrollable-box>` | `.../components/lustrous-scrollable-box` | — | `scrim`, `scrim-size`, `mobile-scrim-size`, `overflow-edge-threshold`, `scroll-padding-top`, `scroll-padding-bottom`, `suppress-start-scrim`, `scrollbar`, `compact`, `label`, `.scrollElement` | `scroll` | `viewport`, `content` |
-| `<lustrous-search-bar>` | `.../components/lustrous-search-bar` | Yes | `value`, `placeholder`, `icon`, `variant`, `size`, `show-clear`, `clear-label`, `disabled`, `name`, `.form` | `lustrous-search`, `input`, `lustrous-clear` | `surface`, `input`, `clear` |
+| `<lustrous-search-bar>` | `.../components/lustrous-search-bar` | Yes | `value`, `placeholder`, `icon`, `variant`, `size`, `show-clear`, `clear-label`, `disabled`, `name`, `autocomplete`, `inputmode`, `.spellcheck`, `.autocorrect`, `.autocapitalize`, `.form` | `lustrous-search`, `input`, `lustrous-clear` | `surface`, `input`, `clear` |
 | `<lustrous-segmented-control>` | `.../components/lustrous-segmented-control` | — | `.options`, `value`, `label`, `variant`, `size` | `lustrous-change` | `track`, `indicator`, `segment`, `segment-selected` |
 | `<lustrous-segmented-list>` | `.../components/lustrous-segmented-list` | — | `border-radius`, `divider`, `as`, `gap`, `label` | — | — |
 | `<lustrous-segmented-list-button>` | `.../components/lustrous-segmented-list` | — | *(inherited)* | — | — |
@@ -71,7 +71,7 @@ Generated from `custom-elements.json` for `@ghchinoy/lustrous-lit@0.8.0` (74 cus
 | `<lustrous-tabs>` | `.../components/lustrous-tabs` | — | `.tabs`, `value`, `label`, `variant`, `align` | `lustrous-change` | `list`, `tab`, `tab-selected`, `panel` |
 | `<lustrous-text>` | `.../components/lustrous-text` | — | `variant`, `mobile-variant`, `tone`, `muted`, `shimmer`, `wrap`, `max-lines`, `text-align`, `overflow-wrap`, `block`, `visually-hidden`, `heading`, `padding`, `mobile-padding`, `margin` | — | — |
 | `<lustrous-text-area>` | `.../components/lustrous-text-area` | Yes | `rows`, `min-rows`, `max-rows`, `auto-grow`, `resize` | — | — |
-| `<lustrous-text-input>` | `.../components/lustrous-text-input` | Yes | `label`, `caption`, `value`, `type`, `size`, `border-radius`, `placeholder`, `supporting-text`, `error`, `validation-state`, `leading-icon`, `trailing-icon`, `leading-text`, `trailing-text`, `character-count`, `disabled`, `required`, `readonly`, `name`, `maxlength`, `minlength`, `pattern`, `autocomplete`, `inputmode`, `.form`, `.validity`, `.validationMessage` | `change`, `input` | `header`, `label`, `caption`, `field`, `input`, `leading`, `trailing`, `supporting`, `counter` |
+| `<lustrous-text-input>` | `.../components/lustrous-text-input` | Yes | `label`, `caption`, `value`, `type`, `size`, `border-radius`, `placeholder`, `supporting-text`, `error`, `validation-state`, `leading-icon`, `trailing-icon`, `leading-text`, `trailing-text`, `character-count`, `disabled`, `required`, `readonly`, `name`, `maxlength`, `minlength`, `pattern`, `autocomplete`, `inputmode`, `.spellcheck`, `.autocorrect`, `.autocapitalize`, `.form`, `.validity`, `.validationMessage` | `change`, `input` | `header`, `label`, `caption`, `field`, `input`, `leading`, `trailing`, `supporting`, `counter` |
 | `<lustrous-timeline>` | `.../components/lustrous-timeline` | — | `label` | — | — |
 | `<lustrous-timeline-item>` | `.../components/lustrous-timeline` | — | `heading`, `heading-variant`, `time-label`, `status`, `marker-label`, `icon`, `compact`, `hide-connector` | — | `row`, `marker`, `connector`, `content` |
 | `<lustrous-togglable-button>` | `.../components/lustrous-togglable-button` | Yes | `selected` | `lustrous-change` | — |

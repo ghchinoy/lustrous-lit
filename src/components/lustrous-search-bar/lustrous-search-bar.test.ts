@@ -235,4 +235,33 @@ describe("lustrous-search-bar", () => {
     await expect.poll(() => parseFloat(css(surface, "height"))).toBeGreaterThanOrEqual(44);
     await setViewport(1200, 800);
   });
+
+  it("forwards spellcheck, autocorrect, autocapitalize, autocomplete, and inputmode while preserving defaults", async () => {
+    const el = await fixture<LustrousSearchBar>(`<lustrous-search-bar placeholder="Search lexicon"></lustrous-search-bar>`);
+    expect(input(el).getAttribute("autocomplete")).toBe("off");
+    expect(input(el).hasAttribute("spellcheck")).toBe(false);
+    expect(input(el).hasAttribute("autocorrect")).toBe(false);
+    expect(input(el).hasAttribute("autocapitalize")).toBe(false);
+    expect(input(el).hasAttribute("inputmode")).toBe(false);
+
+    el.setAttribute("spellcheck", "false");
+    el.setAttribute("autocorrect", "off");
+    el.setAttribute("autocapitalize", "none");
+    el.inputmode = "search";
+    el.autocomplete = "on";
+    await el.updateComplete;
+    expect(input(el).getAttribute("spellcheck")).toBe("false");
+    expect(input(el).getAttribute("autocorrect")).toBe("off");
+    expect(input(el).getAttribute("autocapitalize")).toBe("none");
+    expect(input(el).getAttribute("inputmode")).toBe("search");
+    expect(input(el).getAttribute("autocomplete")).toBe("on");
+
+    el.removeAttribute("spellcheck");
+    el.removeAttribute("autocorrect");
+    el.removeAttribute("autocapitalize");
+    await el.updateComplete;
+    expect(input(el).hasAttribute("spellcheck")).toBe(false);
+    expect(input(el).hasAttribute("autocorrect")).toBe(false);
+    expect(input(el).hasAttribute("autocapitalize")).toBe(false);
+  });
 });

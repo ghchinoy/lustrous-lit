@@ -129,41 +129,41 @@ describe("lustrous-text-area", () => {
     expect(css(field, "background-color")).toBe(expectedBg);
   });
 
-  it("runs adjustHeight() once and updateOverflow() once per keystroke", async () => {
+  it("batches auto-grow and overflow updates once per keystroke", async () => {
     const el = await fixture<LustrousTextArea>(`<lustrous-text-area label="Message"></lustrous-text-area>`);
     el.focus();
     await el.updateComplete;
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))));
 
-    const adjustHeightSpy = vi.spyOn(el as unknown as { adjustHeight: () => void }, "adjustHeight");
+    const prepareSpy = vi.spyOn(el, "prepareAutoGrowRead");
     const updateOverflowSpy = vi.spyOn(el as unknown as { updateOverflow: () => void }, "updateOverflow");
 
     await userEvent.keyboard("a");
     await el.updateComplete;
 
     expect(el.value).toBe("a");
-    expect(adjustHeightSpy).toHaveBeenCalledTimes(1);
+    expect(prepareSpy).toHaveBeenCalledTimes(1);
     expect(updateOverflowSpy).toHaveBeenCalledTimes(1);
 
     // Toggling autoGrow from true to false clears inline height and refreshes overflow once
-    adjustHeightSpy.mockClear();
+    prepareSpy.mockClear();
     updateOverflowSpy.mockClear();
     el.autoGrow = false;
     await el.updateComplete;
 
     expect(ta(el).style.height).toBe("");
     expect(ta(el).style.overflowY).toBe("");
-    expect(adjustHeightSpy).toHaveBeenCalledTimes(1);
+    expect(prepareSpy).toHaveBeenCalledTimes(0);
     expect(updateOverflowSpy).toHaveBeenCalledTimes(1);
 
-    // Typing when autoGrow is false skips adjustHeight() and runs updateOverflow() once
-    adjustHeightSpy.mockClear();
+    // Typing when autoGrow is false skips prepareAutoGrowRead() and runs updateOverflow() once
+    prepareSpy.mockClear();
     updateOverflowSpy.mockClear();
     await userEvent.keyboard("b");
     await el.updateComplete;
 
     expect(el.value).toBe("ab");
-    expect(adjustHeightSpy).toHaveBeenCalledTimes(0);
+    expect(prepareSpy).toHaveBeenCalledTimes(0);
     expect(updateOverflowSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -255,5 +255,25 @@ describe("lustrous-text-area", () => {
     } finally {
       rafSpy.mockRestore();
     }
+  });
+
+  it("forwards spellcheck, autocorrect, autocapitalize, and inputmode onto inner textarea", async () => {
+    const el = await fixture<LustrousTextArea>(
+      `<lustrous-text-area label="Quenya notes" spellcheck="false" autocorrect="off" autocapitalize="sentences" inputmode="text"></lustrous-text-area>`,
+    );
+    expect(ta(el).getAttribute("spellcheck")).toBe("false");
+    expect(ta(el).getAttribute("autocorrect")).toBe("off");
+    expect(ta(el).getAttribute("autocapitalize")).toBe("sentences");
+    expect(ta(el).getAttribute("inputmode")).toBe("text");
+
+    el.removeAttribute("spellcheck");
+    el.removeAttribute("autocorrect");
+    el.removeAttribute("autocapitalize");
+    el.inputmode = undefined;
+    await el.updateComplete;
+    expect(ta(el).hasAttribute("spellcheck")).toBe(false);
+    expect(ta(el).hasAttribute("autocorrect")).toBe(false);
+    expect(ta(el).hasAttribute("autocapitalize")).toBe(false);
+    expect(ta(el).hasAttribute("inputmode")).toBe(false);
   });
 });

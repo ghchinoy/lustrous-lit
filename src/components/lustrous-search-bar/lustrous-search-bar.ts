@@ -1,7 +1,16 @@
 import { css, html, nothing } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
+import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
 import { FORM_ARIA_OBSERVED_ATTRIBUTES, FormAriaController, formAriaStyles } from "../../internal/form-aria.js";
+import {
+  normalizeAutocapitalizeAttr,
+  normalizeAutocorrectAttr,
+  normalizeSpellcheckAttr,
+  TEXT_EDITING_OBSERVED_ATTRIBUTES,
+  type LustrousAutocorrectAttr,
+  type LustrousSpellcheckAttr,
+} from "../../internal/text-editing-attrs.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import { lustrousBase, lustrousType } from "../../theme/theme.js";
 import { close } from "../../icons/close.js";
@@ -28,6 +37,9 @@ let uid = 0;
  * - Pressing `Escape` clears a non-empty query (keeping focus) and propagates when empty.
  *
  * @slot trailing - Optional trailing actions rendered after the clear button.
+ * @attr {"true" | "false"} spellcheck - Forwarded to the inner `<input type="search">`; omitted by default.
+ * @attr {"on" | "off"} autocorrect - Forwarded to the inner `<input type="search">` (`autocorrect="off"` disables Safari/WKWebView system autocorrect).
+ * @attr {"off" | "none" | "on" | "sentences" | "words" | "characters"} autocapitalize - Forwarded to the inner `<input type="search">`; omitted by default.
  * @fires input - Native `input` event on each edit (composed).
  * @fires lustrous-search - `CustomEvent<{ value: string }>` when Enter is pressed (`bubbles: false, composed: false`).
  * @fires lustrous-clear - `CustomEvent<void>` when the built-in clear action runs (`bubbles: false, composed: false`).
@@ -175,6 +187,42 @@ export class LustrousSearchBar extends LustrousElement {
   @property({ attribute: "clear-label" }) clearLabel = "Clear search";
   @property({ type: Boolean, reflect: true }) disabled = false;
   @property({ reflect: true }) name?: string;
+  @property() autocomplete?: string;
+  @property() inputmode?: string;
+
+  private spellcheckAttr?: LustrousSpellcheckAttr;
+  private autocorrectAttr?: LustrousAutocorrectAttr;
+  private autocapitalizeAttr?: string;
+
+  /** Forwarded to the inner `<input type="search">` (`spellcheck="false"` disables spellchecking). */
+  override get spellcheck(): boolean {
+    return this.spellcheckAttr !== undefined ? this.spellcheckAttr === "true" : true;
+  }
+  override set spellcheck(value: boolean) {
+    const prev = this.spellcheckAttr;
+    this.spellcheckAttr = normalizeSpellcheckAttr(value);
+    if (this.spellcheckAttr !== prev) this.requestUpdate("spellcheck", prev);
+  }
+
+  /** Forwarded to the inner `<input type="search">` (`autocorrect="off"` or `.autocorrect=${false}` disables system autocorrect). */
+  override get autocorrect(): boolean {
+    return this.autocorrectAttr !== undefined ? this.autocorrectAttr === "on" : true;
+  }
+  override set autocorrect(value: boolean) {
+    const prev = this.autocorrectAttr;
+    this.autocorrectAttr = normalizeAutocorrectAttr(value);
+    if (this.autocorrectAttr !== prev) this.requestUpdate("autocorrect", prev);
+  }
+
+  /** Forwarded to the inner `<input type="search">` (`"off" | "none" | "on" | "sentences" | "words" | "characters"`). */
+  override get autocapitalize(): string {
+    return this.autocapitalizeAttr ?? "";
+  }
+  override set autocapitalize(value: string) {
+    const prev = this.autocapitalizeAttr;
+    this.autocapitalizeAttr = normalizeAutocapitalizeAttr(value);
+    if (this.autocapitalizeAttr !== prev) this.requestUpdate("autocapitalize", prev);
+  }
 
   @state() private focused = false;
   @state() private formDisabled = false;
@@ -186,12 +234,27 @@ export class LustrousSearchBar extends LustrousElement {
   private readonly formAria = new FormAriaController(this, `${this.uid}-host-desc`);
 
   static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, "aria-label", ...FORM_ARIA_OBSERVED_ATTRIBUTES];
+    return [
+      ...super.observedAttributes,
+      "aria-label",
+      ...TEXT_EDITING_OBSERVED_ATTRIBUTES,
+      ...FORM_ARIA_OBSERVED_ATTRIBUTES,
+    ];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
     if (name === "aria-label") this.requestUpdate();
+    else if (name === "spellcheck") {
+      this.spellcheckAttr = normalizeSpellcheckAttr(value);
+      this.requestUpdate();
+    } else if (name === "autocorrect") {
+      this.autocorrectAttr = normalizeAutocorrectAttr(value);
+      this.requestUpdate();
+    } else if (name === "autocapitalize") {
+      this.autocapitalizeAttr = normalizeAutocapitalizeAttr(value);
+      this.requestUpdate();
+    }
     this.formAria.handleAttributeChange(name);
   }
 
@@ -280,7 +343,11 @@ export class LustrousSearchBar extends LustrousElement {
         part="input"
         type="search"
         enterkeyhint="search"
-        autocomplete="off"
+        autocomplete=${(this.autocomplete ?? "off") as AutoFill}
+        inputmode=${ifDefined(this.inputmode)}
+        spellcheck=${ifDefined(this.spellcheckAttr)}
+        autocorrect=${ifDefined(this.autocorrectAttr)}
+        autocapitalize=${ifDefined(this.autocapitalizeAttr)}
         dir=${this.value ? "auto" : nothing}
         .value=${live(this.value)}
         placeholder=${this.placeholder}

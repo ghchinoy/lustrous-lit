@@ -301,6 +301,7 @@ export class LustrousPopover extends LustrousElement {
   @query(".panel") protected panel!: HTMLDivElement;
   @query(".scroll") private scrollEl?: HTMLDivElement;
   @state() private hasContentSlot = false;
+  @state() private keepingDrawerMounted = false;
   protected trigger?: HTMLElement;
   private cleanupPosition?: () => void;
   private lastPopoverMode?: "auto" | "manual";
@@ -778,6 +779,14 @@ export class LustrousPopover extends LustrousElement {
     }
   }
 
+  private onDrawerOpenChangeComplete(e: CustomEvent<{ open: boolean }>): void {
+    if (e.target !== e.currentTarget) return;
+    e.stopPropagation();
+    if (!e.detail.open && !(this.open && !this.blocked)) {
+      this.keepingDrawerMounted = false;
+    }
+  }
+
   private resolvedAlignOffset(): FloatingOptions["alignOffset"] {
     const extra = this.alignOffset;
     if (!this.arrow || this.align === "center") return extra;
@@ -893,6 +902,15 @@ export class LustrousPopover extends LustrousElement {
 
     if (changed.has("open")) {
       this.shortcutScope.setActive(this.open);
+    }
+    if (!this.isMobileDrawer) {
+      this.keepingDrawerMounted = false;
+    } else if (this.open && !this.blocked) {
+      this.keepingDrawerMounted = true;
+    } else if (changed.has("open") && changed.get("open") === true) {
+      this.keepingDrawerMounted = true;
+    } else if (this.blocked && !this.open) {
+      this.keepingDrawerMounted = false;
     }
     if (changed.has("maxHeight")) {
       setHostVar(this, "--_lustrous-popover-max-height", this.maxHeight || undefined);
@@ -1079,13 +1097,14 @@ export class LustrousPopover extends LustrousElement {
               tabindex=${interactive ? this.scrollFocus.tabIndex("scroll") : nothing}
             >${this.renderBodyContent(this.isModal)}</div>`}
       </div>
-      ${this.isMobileDrawer
+      ${this.isMobileDrawer && ((this.open && !this.blocked) || this.keepingDrawerMounted)
         ? html`<lustrous-bottom-sheet
             .open=${this.open && !this.blocked}
             .returnFocus=${this.trigger}
             label=${drawerLabel}
             @lustrous-close-request=${this.onDrawerCloseRequest}
             @lustrous-toggle=${this.onDrawerToggle}
+            @lustrous-open-change-complete=${this.onDrawerOpenChangeComplete}
           >
             ${this.renderBodyContent(false)}
           </lustrous-bottom-sheet>`

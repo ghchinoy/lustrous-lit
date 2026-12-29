@@ -262,4 +262,49 @@ describe("lustrous-text-input", () => {
     await el.updateComplete;
     expect(status.textContent).toBe("11 of 10 characters, 1 over limit");
   });
+
+  it("forwards spellcheck, autocorrect, and autocapitalize attributes and properties while preserving defaults when omitted", async () => {
+    const el = await fixture<LustrousTextInput>(`<lustrous-text-input label="Elvish gloss"></lustrous-text-input>`);
+    expect(input(el).hasAttribute("spellcheck")).toBe(false);
+    expect(input(el).hasAttribute("autocorrect")).toBe(false);
+    expect(input(el).hasAttribute("autocapitalize")).toBe(false);
+
+    // Declarative HTML attributes
+    el.setAttribute("spellcheck", "false");
+    el.setAttribute("autocorrect", "off");
+    el.setAttribute("autocapitalize", "none");
+    await el.updateComplete;
+    expect(input(el).getAttribute("spellcheck")).toBe("false");
+    expect(input(el).getAttribute("autocorrect")).toBe("off");
+    expect(input(el).getAttribute("autocapitalize")).toBe("none");
+    expect(el.spellcheck).toBe(false);
+    expect(el.autocorrect).toBe(false);
+    expect(el.autocapitalize).toBe("none");
+
+    // Removing attributes restores omitted native defaults
+    el.removeAttribute("spellcheck");
+    el.removeAttribute("autocorrect");
+    el.removeAttribute("autocapitalize");
+    await el.updateComplete;
+    expect(input(el).hasAttribute("spellcheck")).toBe(false);
+    expect(input(el).hasAttribute("autocorrect")).toBe(false);
+    expect(input(el).hasAttribute("autocapitalize")).toBe(false);
+
+    // IDL property bindings
+    el.spellcheck = false;
+    el.autocorrect = false;
+    el.autocapitalize = "words";
+    await el.updateComplete;
+    expect(input(el).getAttribute("spellcheck")).toBe("false");
+    expect(input(el).getAttribute("autocorrect")).toBe("off");
+    expect(input(el).getAttribute("autocapitalize")).toBe("words");
+
+    el.spellcheck = true;
+    el.autocorrect = true;
+    el.autocapitalize = "";
+    await el.updateComplete;
+    expect(input(el).getAttribute("spellcheck")).toBe("true");
+    expect(input(el).getAttribute("autocorrect")).toBe("on");
+    expect(input(el).hasAttribute("autocapitalize")).toBe(false);
+  });
 });

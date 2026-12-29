@@ -8,6 +8,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-29
+
+_Text-editing pass-throughs, Stitch-calibrated `DESIGN.md`, and overlay/form performance release: forwards `spellcheck`, `autocorrect`, and `autocapitalize` onto native text inputs, eliminates quadratic modal focus scans and per-instance form layout thrashing, defers closed mobile popover drawers, and ships a validated root `DESIGN.md`._
+
+### Added
+
+- **Text-editing attribute forwarding (`<lustrous-text-input>`, `<lustrous-text-area>`, `<lustrous-search-bar>`):** Added shared `src/internal/text-editing-attrs.ts` helpers and `HTMLElement`-compatible `spellcheck`, `autocorrect`, and `autocapitalize` attributes/properties (plus `inputmode` forwarding on `<lustrous-text-area>` and optional `autocomplete`/`inputmode` on `<lustrous-search-bar>`), forwarding normalized content attributes (`spellcheck="false"`, `autocorrect="off"`, `autocapitalize="none"`) directly to the inner Shadow DOM `<input>`/`<textarea>` for Safari/WKWebView compatibility while omitting them when unset to preserve platform defaults ([#31]).
+- **Stitch-calibrated `DESIGN.md` & CI token-sync guard:** Added root `DESIGN.md` adhering to the Design Alpha specification (published on npm via `exports`/`files` and mirrored into `plugins/lustrous-lit/skills/lustrous-lit/assets/DESIGN.md`) with automated YAML frontmatter vs `src/theme/tokens.ts` verification in `scripts/sync-plugin.mjs` and `.github/workflows/release.yml`.
+
+### Changed
+
+- **Performance (`<lustrous-modal>`, `src/internal/floating.ts`): O(N) modal initial-focus lookup:** Added `isFocusable(el)` and replaced `firstFocusable([n]) === n` in `LustrousModal` so opening modals, dialogs, bottom sheets, sidebar drawers, shortcut modals, and lightboxes no longer runs redundant descendant `querySelector` scans on every non-focusable node.
+- **Performance (`<lustrous-popover>`): deferred closed mobile drawer:** Gated `<lustrous-bottom-sheet>` rendering in `mobile-drawer` mode behind `(open && !blocked) || keepingDrawerMounted` (unmounting after `lustrous-open-change-complete`), avoiding eager bottom-sheet upgrades for closed mobile popovers.
+- **Performance (`<lustrous-text-input>`, `<lustrous-text-area>`): microtask-batched layout reads:** Batched post-render overflow scrim reads (`scheduleTextInputOverflowBatch`) and textarea auto-grow measurements (`scheduleAutoGrowMicrotask` sharing the 5-phase `flushAutoGrowQueue` engine) across all fields updated in the same microtask turn—skipping DOM layout reads completely on empty fields while preserving `await el.updateComplete` readiness before first paint.
+- **Meridian Studio reference app (`examples/app`):** Lazy-loaded closed overlays (`lustrous-bottom-sheet`, `lustrous-code-block`, `lustrous-dialog`, `lustrous-photo-lightbox`, `lustrous-popover`) on demand in `services-page.ts`.
+
 ## [0.8.0] - 2026-12-28
 
 _Event-isolation release: eliminates shared-event collisions between nested controls and ancestor containers by making all public `lustrous-*` component events non-bubbling and non-composed (`bubbles: false, composed: false`), adds explicit cancelable wrapper forwarding, and enforces container event guards (`OVR-02`) in the reviewer linter._
@@ -338,6 +354,8 @@ _Initial release._
 [#28]: https://github.com/ghchinoy/lustrous-lit/pull/28
 [#29]: https://github.com/ghchinoy/lustrous-lit/pull/29
 [#30]: https://github.com/ghchinoy/lustrous-lit/pull/30
+[#31]: https://github.com/ghchinoy/lustrous-lit/issues/31
+[0.8.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.6.1...v0.7.0

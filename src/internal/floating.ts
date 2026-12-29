@@ -460,9 +460,13 @@ const FOCUSABLE_SELECTOR = [
   "lustrous-link:not([disabled]):not([tabindex='-1'])",
 ].join(", ");
 
+export function isFocusable(el: Element): el is HTMLElement {
+  return el.matches(FOCUSABLE_SELECTOR);
+}
+
 export function firstFocusable(nodes: Iterable<Element>): HTMLElement | undefined {
   for (const n of nodes) {
-    if (n.matches(FOCUSABLE_SELECTOR)) return n as HTMLElement;
+    if (isFocusable(n)) return n;
     const inner = n.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
     if (inner) return inner;
   }
