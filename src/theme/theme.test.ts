@@ -282,19 +282,20 @@ describe("Lustrous theme & tokens", () => {
     );
     expect(lightBgMatches).toHaveLength(1);
 
-    // lightboxDarkDeclarations omits unused platter tokens while covering all required lightbox chrome tokens.
-    expect(lightboxDarkDeclarations.cssText).not.toContain("--lustrous-platter-");
+    // lightboxDarkDeclarations includes full dark & platter tokens so arbitrary slotted controls stay legible on light pages.
+    expect(lightboxDarkDeclarations.cssText).toContain("--lustrous-platter-background:");
     for (const key of [
       "on-surface",
       "on-surface-variant",
       "surface",
       "surface-bright",
+      "surface-container",
+      "surface-container-low",
       "surface-container-high",
+      "outline-variant",
+      "category-cobalt",
       "scrim",
       "scrim-immersive",
-      "state-hover",
-      "state-focus",
-      "state-pressed",
       "elevation1",
       "elevation2",
     ]) {

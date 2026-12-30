@@ -527,4 +527,76 @@ describe("lustrous-popover", () => {
       await setViewport(1200, 800);
     }
   });
+
+  it("focuses freshly mounted shadow close/action buttons on modal open and restores trigger focus on Escape, Close click, and Action click", async () => {
+    await import("../lustrous-button/lustrous-button.js");
+    const wrap = await fixture<HTMLElement>(`
+      <div style="padding: 140px">
+        <lustrous-popover id="slo" heading="SLO Burn-Rate Policy" close-label="Close SLO policy inspector" content="Automated canary halts trigger at 14.4x.">
+          <lustrous-button id="slo-trigger" slot="trigger" variant="tonal" size="s">SLO Policy</lustrous-button>
+        </lustrous-popover>
+        <lustrous-popover id="act" heading="Confirm" close-label="Close" primary-action="Apply" content="Save settings?">
+          <lustrous-button id="act-trigger" slot="trigger">Confirm</lustrous-button>
+        </lustrous-popover>
+      </div>
+    `);
+    const slo = wrap.querySelector<LustrousPopover>("#slo")!;
+    const sloTrigger = wrap.querySelector<HTMLElement>("#slo-trigger")!;
+    const act = wrap.querySelector<LustrousPopover>("#act")!;
+    const actTrigger = wrap.querySelector<HTMLElement>("#act-trigger")!;
+    await Promise.all([slo.updateComplete, act.updateComplete]);
+
+    // 1. Click trigger -> focus lands on newly mounted shadow [part=close-button], never document.body.
+    await userEvent.click(sloTrigger);
+    await slo.updateComplete;
+    const closeBtn = slo.shadowRoot!.querySelector<HTMLElement>("[part=close-button]")!;
+    expect(closeBtn).toBeTruthy();
+    expect(document.activeElement).toBe(slo);
+    expect(slo.shadowRoot!.activeElement).toBe(closeBtn);
+
+    // 2. Press Escape -> modal lock released before focus returns to <lustrous-button slot="trigger">.
+    await userEvent.keyboard("{Escape}");
+    await slo.updateComplete;
+    expect(slo.open).toBe(false);
+    expect(document.activeElement).toBe(sloTrigger);
+
+    // 3. Re-open and click [part=close-button] (focus inside panel before render unmounts it) -> restores trigger focus.
+    await tick(320);
+    await userEvent.click(sloTrigger);
+    await slo.updateComplete;
+    const closeBtn2 = slo.shadowRoot!.querySelector<HTMLElement>("[part=close-button]")!;
+    expect(slo.shadowRoot!.activeElement).toBe(closeBtn2);
+    await userEvent.click(closeBtn2);
+    await slo.updateComplete;
+    expect(slo.open).toBe(false);
+    expect(document.activeElement).toBe(sloTrigger);
+
+    // 4. Modal popover with primary-action focuses primary button on open and restores trigger on click.
+    await userEvent.click(actTrigger);
+    await act.updateComplete;
+    const primaryBtn = act.shadowRoot!.querySelector<HTMLElement>("[part=actions] lustrous-button")!;
+    expect(act.shadowRoot!.activeElement).toBe(primaryBtn);
+    await userEvent.click(primaryBtn);
+    await act.updateComplete;
+    expect(act.open).toBe(false);
+    expect(document.activeElement).toBe(actTrigger);
+
+    // 5. Lazy-mounted modal popover starting with `open` focuses close button and restores trigger on Escape.
+    const lazyWrap = await fixture<HTMLElement>(`
+      <div style="padding: 140px">
+        <lustrous-popover open heading="Lazy" close-label="Close lazy" content="Opened on mount.">
+          <lustrous-button id="lazy-trigger" slot="trigger">Lazy Trigger</lustrous-button>
+        </lustrous-popover>
+      </div>
+    `);
+    const lazyPop = lazyWrap.querySelector<LustrousPopover>("lustrous-popover")!;
+    const lazyTrigger = lazyWrap.querySelector<HTMLElement>("#lazy-trigger")!;
+    await lazyPop.updateComplete;
+    const lazyClose = lazyPop.shadowRoot!.querySelector<HTMLElement>("[part=close-button]")!;
+    expect(lazyPop.shadowRoot!.activeElement).toBe(lazyClose);
+    await userEvent.keyboard("{Escape}");
+    await lazyPop.updateComplete;
+    expect(lazyPop.open).toBe(false);
+    expect(document.activeElement).toBe(lazyTrigger);
+  });
 });

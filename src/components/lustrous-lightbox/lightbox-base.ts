@@ -4,8 +4,7 @@ import { composedContains } from "../../internal/floating.js";
 import { prefersReducedMotion } from "../../internal/motion.js";
 import { getLustrousLabels } from "../../theme/labels.js";
 import { LustrousShortcutController } from "../../theme/shortcuts.js";
-import { derivedThemeDecls } from "../../theme/theme.js";
-import { darkColors, lightColors, type LustrousColorToken } from "../../theme/tokens.js";
+import { lustrousDarkDeclarations } from "../../theme/theme.js";
 import { arrowBack } from "../../icons/arrowBack.js";
 import { chevronLeft } from "../../icons/chevronLeft.js";
 import { chevronRight } from "../../icons/chevronRight.js";
@@ -40,43 +39,13 @@ export type LightboxNavigation = LustrousLightboxNavigation;
 /** CORS mode accepted by `cross-origin` / `ambient-cross-origin`. */
 export type LustrousLightboxCrossOrigin = "" | "anonymous" | "use-credentials";
 
-const LIGHTBOX_DARK_COLOR_KEYS: readonly LustrousColorToken[] = [
-  "accent",
-  "accent-container",
-  "elevation1",
-  "elevation2",
-  "on-accent",
-  "on-accent-container",
-  "on-primary",
-  "on-surface",
-  "on-surface-low",
-  "on-surface-variant",
-  "outline",
-  "primary",
-  "scrim",
-  "scrim-immersive",
-  "state-disabled",
-  "state-disabled-label",
-  "state-focus",
-  "state-hover",
-  "state-pressed",
-  "surface",
-  "surface-bright",
-  "surface-container-high",
-  "surface-dim",
-];
-
 /**
- * Minimal dark-theme token subset scoped to the tokens referenced by `LustrousLightboxBase`,
- * `LustrousModal`, `<lustrous-icon-button>`, `<lustrous-skeleton>`, `lustrousStateLayer`,
- * and derived tokens. Omits unused platter & semantic color tokens to keep per-instance
- * SSR Declarative Shadow DOM stylesheets compact.
+ * Full dark-theme token declarations applied to `LustrousLightboxBase`'s `<dialog>` so both
+ * internal lightbox chrome and arbitrary slotted controls (`slot="actions"`, `<lustrous-kbd>`,
+ * `<lustrous-segmented-control>`, `<lustrous-badge>`, `<lustrous-box>`, platter menus, etc.)
+ * inherit WCAG 2.2 AA dark-mode tokens even when hosted inside a light-mode document.
  */
-export const lightboxDarkDeclarations = unsafeCSS(
-  LIGHTBOX_DARK_COLOR_KEYS.map((k) => `--lustrous-color-${k}:${darkColors[k] ?? lightColors[k]};`).join("") +
-    derivedThemeDecls +
-    "color-scheme:dark;",
-);
+export const lightboxDarkDeclarations = lustrousDarkDeclarations;
 
 const MAX_STAGE_HEIGHT = "calc(100vh - 180px)";
 const PLACEHOLDER_SIZE = `min(${MAX_STAGE_HEIGHT}, calc(100vw - 128px))`;

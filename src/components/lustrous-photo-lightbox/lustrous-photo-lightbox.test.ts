@@ -436,4 +436,58 @@ describe("lustrous-photo-lightbox", () => {
     await el.updateComplete;
     await expect.poll(() => dlg(el).open).toBe(false);
   });
+
+  it("scopes full dark-mode and platter tokens to slotted actions controls even on a light-mode page", async () => {
+    await Promise.all([
+      import("../lustrous-badge/lustrous-badge.js"),
+      import("../lustrous-box/lustrous-box.js"),
+      import("../lustrous-kbd/lustrous-kbd.js"),
+      import("../lustrous-segmented-control/lustrous-segmented-control.js"),
+    ]);
+    const { darkColors } = await import("../../theme/tokens.js");
+    const prevTheme = document.documentElement.getAttribute("data-theme");
+    document.documentElement.setAttribute("data-theme", "light");
+    try {
+      const el = await fixture<LustrousPhotoLightbox>(`
+        <lustrous-photo-lightbox open src="${SVG}" heading="Light page contrast test">
+          <div slot="actions" id="slot-actions">
+            <lustrous-kbd id="slot-kbd" keys="Esc"></lustrous-kbd>
+            <lustrous-badge id="slot-badge" tone="cobalt">RAW</lustrous-badge>
+            <lustrous-box id="slot-box" background="surface-container">Caption</lustrous-box>
+            <lustrous-segmented-control id="slot-seg" value="fit"></lustrous-segmented-control>
+          </div>
+        </lustrous-photo-lightbox>
+      `);
+      const seg = el.querySelector<HTMLElement & { options: Array<{ value: string; label: string }>; updateComplete: Promise<boolean> }>("#slot-seg")!;
+      seg.options = [
+        { value: "fit", label: "Fit" },
+        { value: "actual", label: "100%" },
+      ];
+      await Promise.all([el.updateComplete, seg.updateComplete]);
+
+      const actions = el.querySelector<HTMLElement>("#slot-actions")!;
+      const cs = getComputedStyle(actions);
+      expect(cs.getPropertyValue("--lustrous-color-surface-container").trim().toLowerCase()).toBe(
+        darkColors["surface-container"]!.toLowerCase(),
+      );
+      expect(cs.getPropertyValue("--lustrous-color-surface-container-low").trim().toLowerCase()).toBe(
+        darkColors["surface-container-low"]!.toLowerCase(),
+      );
+      expect(cs.getPropertyValue("--lustrous-color-outline-variant").trim().toLowerCase()).toBe(
+        darkColors["outline-variant"]!.toLowerCase(),
+      );
+      expect(cs.getPropertyValue("--lustrous-color-category-cobalt").trim().toLowerCase()).toBe(
+        darkColors["category-cobalt"]!.toLowerCase(),
+      );
+      expect(cs.getPropertyValue("--lustrous-platter-background").trim()).toContain("17, 24, 39");
+      expect(cs.colorScheme).toBe("dark");
+
+      el.open = false;
+      await el.updateComplete;
+      await expect.poll(() => dlg(el).open).toBe(false);
+    } finally {
+      if (prevTheme === null) document.documentElement.removeAttribute("data-theme");
+      else document.documentElement.setAttribute("data-theme", prevTheme);
+    }
+  });
 });

@@ -1,6 +1,6 @@
 # Component API Catalog
 
-Generated from `custom-elements.json` for `@ghchinoy/lustrous-lit@0.8.1` (74 custom elements).
+Generated from `custom-elements.json` for `@ghchinoy/lustrous-lit@0.8.2` (74 custom elements).
 
 | Tag | Module Import | Form | Own Attributes / Properties | Events | CSS Parts |
 | :-- | :-- | :-- | :-- | :-- | :-- |

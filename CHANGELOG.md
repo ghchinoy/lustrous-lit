@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-30
+
+_Accessibility patch release: fixes modal `<lustrous-popover>` open/close keyboard focus restoration and restores full dark-mode & platter token inheritance for slotted lightbox controls on light-mode pages._
+
+### Fixed
+
+- **Accessibility (`<lustrous-popover>`): modal open/close focus restoration (WCAG 2.2 SC 2.4.3):** Captured `focusWasInside` in `willUpdate()` before `render()` unmounts panel content, deferred Escape focus restoration until `closePopoverPanel()` releases the `inert` modal lock, focused `.panel` synchronously before locking outside subtrees when a newly mounted shadow child (`[part="close-button"]`, `[part="actions"] lustrous-button`) has not finished its first update, and awaited child `updateComplete` in `getUpdateComplete()` so focus lands reliably on the initial control on open and returns to `slot="trigger"` on close.
+- **Accessibility (`<lustrous-photo-lightbox>`, `<lustrous-video-lightbox>`): full dark token inheritance for slotted controls (WCAG 2.2 SC 1.4.3 & SC 1.4.11):** Restored full `lustrousDarkDeclarations` (all dark color, categorical, and platter tokens) on `LustrousLightboxBase`'s `<dialog>` so slotted `slot="actions"` controls (`<lustrous-kbd>`, `<lustrous-segmented-control>`, `<lustrous-badge>`, `<lustrous-box>`, menus) maintain full WCAG AA dark-mode contrast even on light-mode pages.
+
 ## [0.8.1] - 2026-12-29
 
 _Text-editing pass-throughs, Stitch-calibrated `DESIGN.md`, and overlay/form performance release: forwards `spellcheck`, `autocorrect`, and `autocapitalize` onto native text inputs, eliminates quadratic modal focus scans and per-instance form layout thrashing, defers closed mobile popover drawers, and ships a validated root `DESIGN.md`._
@@ -355,6 +364,7 @@ _Initial release._
 [#29]: https://github.com/ghchinoy/lustrous-lit/pull/29
 [#30]: https://github.com/ghchinoy/lustrous-lit/pull/30
 [#31]: https://github.com/ghchinoy/lustrous-lit/issues/31
+[0.8.2]: https://github.com/ghchinoy/lustrous-lit/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.7.0...v0.7.1

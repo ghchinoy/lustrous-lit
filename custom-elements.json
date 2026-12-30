@@ -18929,7 +18929,8 @@
         {
           "kind": "variable",
           "name": "lightboxDarkDeclarations",
-          "description": "Minimal dark-theme token subset scoped to the tokens referenced by `LustrousLightboxBase`,\n`LustrousModal`, `<lustrous-icon-button>`, `<lustrous-skeleton>`, `lustrousStateLayer`,\nand derived tokens. Omits unused platter & semantic color tokens to keep per-instance\nSSR Declarative Shadow DOM stylesheets compact."
+          "default": "lustrousDarkDeclarations",
+          "description": "Full dark-theme token declarations applied to `LustrousLightboxBase`'s `<dialog>` so both\ninternal lightbox chrome and arbitrary slotted controls (`slot=\"actions\"`, `<lustrous-kbd>`,\n`<lustrous-segmented-control>`, `<lustrous-badge>`, `<lustrous-box>`, platter menus, etc.)\ninherit WCAG 2.2 AA dark-mode tokens even when hosted inside a light-mode document."
         },
         {
           "kind": "class",
@@ -27928,6 +27929,23 @@
             },
             {
               "kind": "field",
+              "name": "openFocusGen",
+              "type": {
+                "text": "number"
+              },
+              "privacy": "private",
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "pendingOpenFocus",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
               "name": "viewport",
               "privacy": "private",
               "readonly": true,
@@ -28472,6 +28490,34 @@
             },
             {
               "kind": "method",
+              "name": "focusInitialTarget",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "panel",
+                  "type": {
+                    "text": "HTMLDivElement"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "restoreTriggerFocus",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
               "name": "openPopoverPanel",
               "privacy": "private",
               "return": {
@@ -28495,6 +28541,16 @@
                   "default": "false"
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "getUpdateComplete",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "Promise<boolean>"
+                }
+              }
             },
             {
               "kind": "method",

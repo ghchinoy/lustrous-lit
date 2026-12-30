@@ -1,4 +1,4 @@
-import { css, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
+import { css, html, isServer, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import {
   allFocusable,
@@ -311,6 +311,8 @@ export class LustrousPopover extends LustrousElement {
   protected openedByHover = false;
   private focusWasInside = false;
   private wasMobileDrawer = false;
+  private openFocusGen = 0;
+  private pendingOpenFocus?: Promise<void>;
   private readonly viewport = new LustrousViewportController(this);
   private readonly shortcutScope = new LustrousShortcutScopeController(this, { active: false });
   private readonly scrollFocus = new LustrousScrollFocusController(this, {
@@ -354,6 +356,8 @@ export class LustrousPopover extends LustrousElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    ++this.openFocusGen;
+    this.pendingOpenFocus = undefined;
     this.cleanupPosition?.();
     this.cleanupPosition = undefined;
     this.lastPopoverMode = undefined;
@@ -628,9 +632,8 @@ export class LustrousPopover extends LustrousElement {
     e.preventDefault();
     e.stopPropagation();
     this.dismissedAt = performance.now();
-    const focusInside = this.focusInPanel() || this.isModal;
+    this.focusWasInside = this.focusInPanel() || this.isModal;
     this.open = false;
-    if (focusInside && this.interactive) this.trigger?.focus();
   };
 
   private addManualDismiss(): void {
@@ -858,9 +861,75 @@ export class LustrousPopover extends LustrousElement {
     );
   }
 
+  private focusInitialTarget(panel: HTMLDivElement): void {
+    const gen = ++this.openFocusGen;
+    this.pendingOpenFocus = undefined;
+    const assigned = this.contentSlot?.assignedElements({ flatten: true }) ?? [];
+    const actions = panel.querySelectorAll<HTMLElement>("[part=actions]");
+    const closeBtns = panel.querySelectorAll<HTMLElement>("[part=close-button]");
+    const target = firstFocusable(assigned) ?? firstFocusable(actions) ?? firstFocusable(closeBtns);
+
+    if (target) {
+      target.focus({ preventScroll: true });
+      if (this.focusInPanel()) return;
+    }
+
+    // Move focus onto the panel synchronously before syncModalLock() marks the trigger subtree inert.
+    panel.focus({ preventScroll: true });
+
+    if (
+      !isServer &&
+      target &&
+      "updateComplete" in target &&
+      typeof (target as HTMLElement & { updateComplete?: Promise<unknown> }).updateComplete?.then === "function"
+    ) {
+      const done = Promise.resolve((target as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete)
+        .catch(() => {})
+        .then(() => {
+          if (this.pendingOpenFocus === done) this.pendingOpenFocus = undefined;
+          if (
+            gen !== this.openFocusGen ||
+            !this.open ||
+            !this.isConnected ||
+            !target.isConnected ||
+            !this.panel?.matches(":popover-open")
+          ) {
+            return;
+          }
+          const active = LustrousPopover.deepActive();
+          if (!this.focusInPanel() || active === panel) {
+            target.focus({ preventScroll: true });
+          }
+        });
+      this.pendingOpenFocus = done;
+    }
+  }
+
+  private restoreTriggerFocus(): void {
+    const trigger = this.trigger ?? this.resolveAssignedTrigger();
+    if (!trigger || !trigger.isConnected) return;
+    trigger.focus();
+    const active = LustrousPopover.deepActive();
+    if (
+      !isServer &&
+      !composedContains(trigger, active) &&
+      "updateComplete" in trigger &&
+      typeof (trigger as HTMLElement & { updateComplete?: Promise<unknown> }).updateComplete?.then === "function"
+    ) {
+      const gen = this.openFocusGen;
+      void Promise.resolve((trigger as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete)
+        .catch(() => {})
+        .then(() => {
+          if (gen !== this.openFocusGen || this.open || !this.isConnected || !trigger.isConnected) return;
+          trigger.focus();
+        });
+    }
+  }
+
   private openPopoverPanel(): void {
     const panel = this.panel;
     if (!panel) return;
+    if (!this.trigger) this.onTriggerSlotChange();
     const mode = this.popoverMode;
     const wasOpen = panel.matches(":popover-open");
     if (!wasOpen) {
@@ -871,16 +940,14 @@ export class LustrousPopover extends LustrousElement {
     this.startAutoPosition(panel);
     this.scrollFocus.scheduleMeasure();
     if (!wasOpen && this.moveFocusOnOpen) {
-      const assigned = this.contentSlot?.assignedElements({ flatten: true }) ?? [];
-      const actions = panel.querySelectorAll<HTMLElement>("[part=actions]");
-      const closeBtns = panel.querySelectorAll<HTMLElement>("[part=close-button]");
-      const target = firstFocusable(assigned) ?? firstFocusable(actions) ?? firstFocusable(closeBtns);
-      (target ?? panel).focus({ preventScroll: true });
+      this.focusInitialTarget(panel);
     }
     this.syncModalLock();
   }
 
   private closePopoverPanel(restoreFocus = false): void {
+    ++this.openFocusGen;
+    this.pendingOpenFocus = undefined;
     this.openedByHover = false;
     this.hoverIntent.reset();
     this.lastPopoverMode = undefined;
@@ -891,7 +958,15 @@ export class LustrousPopover extends LustrousElement {
     const focusInside = this.focusWasInside || this.focusInPanel();
     this.focusWasInside = false;
     if (this.panel?.matches(":popover-open")) this.panel.hidePopover?.();
-    if (restoreFocus && focusInside && this.interactive) this.trigger?.focus();
+    if (restoreFocus && focusInside && this.interactive) this.restoreTriggerFocus();
+  }
+
+  protected override async getUpdateComplete(): Promise<boolean> {
+    const result = await super.getUpdateComplete();
+    if (this.pendingOpenFocus) {
+      await this.pendingOpenFocus;
+    }
+    return result;
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -901,6 +976,10 @@ export class LustrousPopover extends LustrousElement {
     }
 
     if (changed.has("open")) {
+      if (!this.open && changed.get("open") === true) {
+        // Capture before render() unmounts the panel body (which would drop focus to document.body).
+        this.focusWasInside = this.focusWasInside || this.focusInPanel();
+      }
       this.shortcutScope.setActive(this.open);
     }
     if (!this.isMobileDrawer) {
