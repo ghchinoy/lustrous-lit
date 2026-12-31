@@ -298,10 +298,31 @@ function scanFile(fullPath) {
       for (const t of tokens) depth = Math.max(0, depth + t.delta);
       return depth > 0;
     };
+    const isInsideRoleNavigation = (slice) => {
+      const navMatches = [...slice.matchAll(/<([a-zA-Z0-9-]+)\b[^>]*\brole\s*=\s*["']navigation["'][^>]*>/g)];
+      for (let idx = navMatches.length - 1; idx >= 0; idx--) {
+        const navMatch = navMatches[idx];
+        const tag = navMatch[1];
+        const afterOpen = slice.slice(navMatch.index + navMatch[0].length);
+        const openRe = new RegExp(`<${tag}\\b[^>]*>`, "gi");
+        const closeRe = new RegExp(`</${tag}\\s*>`, "gi");
+        let depth = 1;
+        const tokens = [];
+        for (const o of afterOpen.matchAll(openRe)) {
+          if (!o[0].endsWith("/>")) tokens.push({ idx: o.index, delta: 1 });
+        }
+        for (const c of afterOpen.matchAll(closeRe)) tokens.push({ idx: c.index, delta: -1 });
+        tokens.sort((a, b) => a.idx - b.idx);
+        for (const t of tokens) {
+          depth += t.delta;
+          if (depth <= 0) break;
+        }
+        if (depth > 0) return true;
+      }
+      return false;
+    };
     const inProse = isInside("p") || isInside("lustrous-text") || isInside("lustrous-prose-text");
-    const inNav =
-      isInside("nav") ||
-      /<[a-zA-Z0-9-]+\b[^>]*\brole\s*=\s*["']navigation["'][^>]*>(?:(?!<\/[a-zA-Z0-9-]+\s*>).)*$/s.test(before);
+    const inNav = isInside("nav") || isInsideRoleNavigation(before);
     if (inProse || !inNav) {
       findings.push({
         severity: "WARN",

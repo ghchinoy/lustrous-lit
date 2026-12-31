@@ -426,6 +426,7 @@ export class LustrousSnackbar extends LustrousElement {
                       aria-hidden="true"
                       width="40"
                       height="40"
+                      referrerpolicy="no-referrer"
                       @error=${() => this.markThumbnailFailed(s.id, thumbnailSrc)}
                     />`
                   : nothing}

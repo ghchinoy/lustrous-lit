@@ -487,7 +487,7 @@ export class LustrousBanner extends LustrousElement {
   private renderMedia(inline: boolean): TemplateResult | typeof nothing {
     if (this.imageUrl) {
       const size = this.imageSize ?? (inline ? 24 : 72);
-      return html`<img src=${this.imageUrl} alt=${this.imageAlt} width=${size} height=${size} />`;
+      return html`<img src=${this.imageUrl} alt=${this.imageAlt} width=${size} height=${size} referrerpolicy="no-referrer" />`;
     }
     if (this.icon) return renderIcon(this.icon, inline ? "m" : "l");
     return nothing;

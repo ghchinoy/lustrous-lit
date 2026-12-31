@@ -8,6 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-31
+
+_Accessibility and security hardening release: ensures keyboard access for non-interactive modal triggers, sends `no-referrer` on banner and snackbar images, eliminates polynomial ReDoS in `audit-lustrous.mjs`, and hardens GitHub Actions workflows with least-privilege permissions and commit SHA pinning._
+
+### Fixed
+
+- **Accessibility (`ModalTriggerController`, `<lustrous-photo-lightbox>` stories): keyboard access for non-interactive modal triggers (WCAG 2.2 SC 2.1.1 & SC 4.1.2):** Upgraded `ModalTriggerController` (`src/internal/modal-trigger.ts`) so non-interactive triggers slotted into `slot="trigger"` receive `tabindex="0"`, `role="button"`, `alt`-derived `aria-label` when unlabelled, and `Enter` / `Space` activation (cleaning up added attributes cleanly when rebound or replaced), and updated `<lustrous-photo-lightbox>`'s `Interactive` story to use `<lustrous-pressable slot="trigger">`.
+
+### Security
+
+- **Privacy (`<lustrous-banner>`, `<lustrous-snackbar>`): image `referrerpolicy` hardening:** Added `referrerpolicy="no-referrer"` to rendered `<img>` elements in `<lustrous-banner>` and `<lustrous-snackbar>`, matching `<lustrous-image>` and lightbox components so external image requests never leak host `Referer` headers.
+- **CLI hardening (`plugins/lustrous-lit/skills/lustrous-reviewer/scripts/audit-lustrous.mjs`): linear-time `A11Y-04` landmark scan:** Replaced the backtracking `role="navigation"` negative-lookahead regex with linear tag-depth tracking (`isInsideRoleNavigation`) to eliminate polynomial ReDoS stalls on untrusted HTML/TS files.
+- **CI/CD hardening (`.github/workflows/`):** Scoped top-level `permissions` in `release.yml` to `contents: read` (keeping `contents: write` and `id-token: write` strictly on the `publish` job) and pinned all 23 external GitHub Actions references across all four workflows to immutable 40-character commit SHAs.
+
 ## [0.8.2] - 2026-12-30
 
 _Accessibility patch release: fixes modal `<lustrous-popover>` open/close keyboard focus restoration and restores full dark-mode & platter token inheritance for slotted lightbox controls on light-mode pages._
@@ -364,6 +378,7 @@ _Initial release._
 [#29]: https://github.com/ghchinoy/lustrous-lit/pull/29
 [#30]: https://github.com/ghchinoy/lustrous-lit/pull/30
 [#31]: https://github.com/ghchinoy/lustrous-lit/issues/31
+[0.8.3]: https://github.com/ghchinoy/lustrous-lit/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/ghchinoy/lustrous-lit/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.7.1...v0.8.0

@@ -123,6 +123,7 @@ describe("lustrous-snackbar", () => {
     expect(img).toBeTruthy();
     expect(img.alt).toBe("");
     expect(img.getAttribute("aria-hidden")).toBe("true");
+    expect(img.getAttribute("referrerpolicy")).toBe("no-referrer");
     expect(img.width).toBe(40);
     expect(img.height).toBe(40);
 

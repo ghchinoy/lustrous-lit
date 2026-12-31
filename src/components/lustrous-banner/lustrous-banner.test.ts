@@ -71,6 +71,7 @@ describe("lustrous-banner", () => {
     expect(badge.textContent).toBe("Paused");
     const img = banner(el).querySelector<HTMLElement>(".title-row img")!;
     expect(img.getAttribute("width")).toBe("20");
+    expect(img.getAttribute("referrerpolicy")).toBe("no-referrer");
     expect(css(img, "border-top-left-radius")).toBe("0px");
     expect(css(img, "object-fit")).toBe("contain");
   });

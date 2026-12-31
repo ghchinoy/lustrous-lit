@@ -5,6 +5,7 @@ import "../lustrous-box/lustrous-box.js";
 import "../lustrous-button/lustrous-button.js";
 import "../lustrous-icon-button/lustrous-icon-button.js";
 import "../lustrous-image/lustrous-image.js";
+import "../lustrous-pressable/lustrous-pressable.js";
 import "./lustrous-photo-lightbox.js";
 
 const PHOTO = `data:image/svg+xml;utf8,${encodeURIComponent(
@@ -49,16 +50,14 @@ export const Interactive: Story = {
   render: () => html`
     <lustrous-box padding="l">
       <lustrous-photo-lightbox heading="Alpine ridge twilight" src=${PHOTO}>
-        <lustrous-image
-          slot="trigger"
-          src=${PHOTO}
-          alt="Alpine ridge twilight (open preview)"
-          aspect-ratio="16/9"
-          object-fit="cover"
-          border-radius="l"
-          width="240"
-          cursor="pointer"
-        ></lustrous-image>
+        <lustrous-pressable slot="trigger" border-radius="l" overflow="hidden" width="240">
+          <lustrous-image
+            src=${PHOTO}
+            alt="Alpine ridge twilight (open preview)"
+            aspect-ratio="16/9"
+            object-fit="cover"
+          ></lustrous-image>
+        </lustrous-pressable>
         ${actions}
       </lustrous-photo-lightbox>
     </lustrous-box>

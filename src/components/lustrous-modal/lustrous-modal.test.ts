@@ -3,6 +3,7 @@ import { userEvent } from "vitest/browser";
 import { css, fixture } from "../../test/fixture.js";
 import "../lustrous-button/lustrous-button.js";
 import "../lustrous-icon-button/lustrous-icon-button.js";
+import "../lustrous-image/lustrous-image.js";
 import "../lustrous-tooltip/lustrous-tooltip.js";
 import type { LustrousModal } from "./lustrous-modal.js";
 import "./lustrous-modal.js";
@@ -298,5 +299,67 @@ describe("lustrous-modal", () => {
     await outer.updateComplete;
     expect(dlg(outer).matches(":modal")).toBe(true);
     await closeAndWait(outer);
+  });
+
+  it("upgrades non-interactive modal triggers for keyboard activation, restores focus on close, and cleans up on rebind", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div>
+        <lustrous-modal label="Preview">
+          <lustrous-image
+            slot="trigger"
+            id="img-trigger"
+            src="data:image/gif;base64,R0lGODlhAQABAAAAACw="
+            alt="Alpine ridge preview"
+          ></lustrous-image>
+          <div>
+            <button id="inside">Close inside</button>
+          </div>
+        </lustrous-modal>
+      </div>
+    `);
+    const el = wrap.querySelector<LustrousModal>("lustrous-modal")!;
+    const imgTrigger = wrap.querySelector<HTMLElement>("#img-trigger")!;
+    await el.updateComplete;
+
+    expect(imgTrigger.getAttribute("tabindex")).toBe("0");
+    expect(imgTrigger.getAttribute("role")).toBe("button");
+    expect(imgTrigger.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(imgTrigger.getAttribute("aria-label")).toBe("Alpine ridge preview");
+
+    // Enter activates the modal and Escape restores focus to the upgraded trigger.
+    imgTrigger.focus();
+    expect(document.activeElement).toBe(imgTrigger);
+    await userEvent.keyboard("{Enter}");
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    expect(document.activeElement).toBe(wrap.querySelector("#inside"));
+
+    const closed1 = waitComplete(el, false);
+    await userEvent.keyboard("{Escape}");
+    await el.updateComplete;
+    await closed1;
+    expect(document.activeElement).toBe(imgTrigger);
+
+    // Space also activates the modal.
+    await userEvent.keyboard(" ");
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    await closeAndWait(el);
+    expect(document.activeElement).toBe(imgTrigger);
+
+    // Rebinding slot="trigger" to a native button cleans up added attributes on the prior trigger
+    // without injecting extra tabindex/role on the native button.
+    const nativeBtn = document.createElement("button");
+    nativeBtn.slot = "trigger";
+    nativeBtn.textContent = "Native trigger";
+    imgTrigger.replaceWith(nativeBtn);
+    await el.updateComplete;
+
+    expect(imgTrigger.hasAttribute("tabindex")).toBe(false);
+    expect(imgTrigger.hasAttribute("role")).toBe(false);
+    expect(imgTrigger.hasAttribute("aria-label")).toBe(false);
+    expect(nativeBtn.hasAttribute("tabindex")).toBe(false);
+    expect(nativeBtn.hasAttribute("role")).toBe(false);
+    expect(nativeBtn.getAttribute("aria-haspopup")).toBe("dialog");
   });
 });
