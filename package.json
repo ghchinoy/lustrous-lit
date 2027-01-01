@@ -106,7 +106,8 @@
     "test:ssr": "node scripts/ssr-smoke.mjs && node scripts/ssr-hydrate.mjs",
     "check:clean": "node scripts/check-clean.mjs",
     "assess": "node scripts/assess-system.mjs",
-    "assess:perf": "node scripts/assess-perf.mjs"
+    "assess:perf": "node scripts/assess-perf.mjs",
+    "assess:report": "node scripts/assess-report.mjs"
   },
   "peerDependencies": {
     "lit": "^3.0.0"

@@ -71,8 +71,12 @@ Performance regressions and security drift must be caught locally before reachin
   - **Primitive Batch Mount (80 elements):** `< 250 ms` in headless Chromium.
   - **Overlay Open/Close Cycle (`<lustrous-modal>`, `<lustrous-popover>`):** `< 100 ms` per cycle.
   - **Form Batch Update (20 `<lustrous-text-input>` + 10 `<lustrous-text-area>`):** `< 120 ms` total.
+  - **Closed-Overlay Laziness:** `0` eager mobile bottom sheets, split-button menus, or lightbox media DOM/network requests when `open = false`.
+  - **`N` vs `4N` Scaling Check:** Modal open with `100` → `400` light-DOM children stays `< 150 ms` and `< 8×` ratio (guards against `O(N²)` regressions).
+  - **320px Reflow & Target Size:** `0 px` horizontal overflow at `320px` width (WCAG 2.2 SC 1.4.10) and `≥ 24×24px` interactive hit targets (WCAG 2.2 SC 2.5.8).
   - **Clean Teardown:** `0` lingering `overflow: hidden` scroll locks or `inert` attributes after overlay disconnect.
-  - **CI Supply-Chain Gate:** `100%` of external GitHub Actions `uses:` references pinned to 40-char commit SHAs, read-only top-level workflow `permissions`, and `referrerpolicy="no-referrer"` on all component `<img>` tags.
+  - **Adversarial Complexity / ReDoS Gate:** `bidi.ts` (`32–36 KB` unclosed brackets, deep nested RTL parentheticals, technical path storm) `< 150 ms` each; `audit-lustrous.mjs` (`30.5 KB` crafted HTML) `< 250 ms`.
+  - **CI Supply-Chain & Link/Image Gate:** `100%` of external GitHub Actions `uses:` references pinned to 40-char commit SHAs, read-only top-level workflow `permissions`, `referrerpolicy="no-referrer"` on all component `<img>` tags, `rel=` on all `<a>` tags with `target=`, and `sanitizeHref()` on all dynamic `href=` bindings.
 
 ---
 
@@ -105,14 +109,24 @@ When auditing or reviewing an external repository—whether a consumer applicati
 
 ---
 
-## 4. Running Self-Assessment Locally
+## 4. Running Self-Assessment Locally & Periodic Cadence
 
 ```bash
 # Static self-assessment: Color contrast (WCAG 2.2 + APCA), Lit component separation,
-# bundle & coupling budgets, and CI/security supply-chain hygiene
+# bundle & coupling budgets, link/CI security hygiene, and adversarial ReDoS timing
 pnpm assess
 pnpm assess --json
 
-# Runtime performance & layout-thrash benchmarks in headless Chromium
+# Runtime performance, closed-overlay laziness, N-vs-4N scaling, 320px reflow,
+# WCAG 2.2 target size, and overlay teardown benchmarks in headless Chromium
 pnpm assess:perf
+
+# Full self-contained Markdown scorecard (runs check:clean + sync-plugin + assess + assess:perf)
+pnpm assess:report
+pnpm assess:report --out /tmp/lustrous-scorecard.md
 ```
+
+### Recommended Periodic Cadence
+- **Every PR (Automated CI):** `pnpm check:clean`, `pnpm assess`, `pnpm assess:perf`, `pnpm test:ssr`, `pnpm test`.
+- **Pre-Release / Bi-Weekly Manual Self-Audit:** Run `pnpm assess:report` to produce a full self-contained Markdown scorecard across all static, security, complexity, and runtime pillars.
+- **Monthly / Quarterly Fleet Hygiene:** Run the global `repo-health-audit` workflow for dependency/CVE upgrades, Node/pnpm/Playwright toolchain freshness, and companion repository (`agent-skills`) sync.

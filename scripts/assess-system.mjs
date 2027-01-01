@@ -14,7 +14,9 @@
  *   node scripts/assess-system.mjs [--json]
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -31,6 +33,8 @@ const BUDGETS = {
   maxComponentGzipBytes: 28.0 * 1024,
   maxComponentFanOut: 10,
   minLeafRatio: 0.4,
+  bidiAdversarialMs: 150,
+  auditorAdversarialMs: 250,
 };
 
 // ---------------------------------------------------------------------------
@@ -390,35 +394,57 @@ function assessSecurity() {
   }
 
   const missingReferrerPolicy = [];
+  const missingRelOnTarget = [];
+  const unsanitizedHref = [];
+
+  function findOpeningTagEnd(src, fromIdx) {
+    let braceDepth = 0;
+    let quote = null;
+    for (let j = fromIdx; j < src.length; j++) {
+      const ch = src[j];
+      if (quote) {
+        if (ch === "\\") { j++; continue; }
+        if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === "'" || ch === '"' || ch === "`") { quote = ch; continue; }
+      if (ch === "{" && src[j - 1] === "$") { braceDepth++; continue; }
+      if (braceDepth > 0) {
+        if (ch === "{") braceDepth++;
+        else if (ch === "}") braceDepth--;
+        continue;
+      }
+      if (ch === ">") return j;
+    }
+    return -1;
+  }
+
   for (const file of walkTs(join(ROOT, "src/components"))) {
     const raw = readFileSync(file, "utf8");
     const stripped = raw
       .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
       .replace(/(^|[^:])\/\/.*$/gm, "$1");
+    const relFile = relative(ROOT, file);
+
     for (const m of stripped.matchAll(/<img\b/g)) {
-      let braceDepth = 0;
-      let quote = null;
-      let end = -1;
-      for (let j = m.index + 4; j < stripped.length; j++) {
-        const ch = stripped[j];
-        if (quote) {
-          if (ch === "\\") { j++; continue; }
-          if (ch === quote) quote = null;
-          continue;
-        }
-        if (ch === "'" || ch === '"' || ch === "`") { quote = ch; continue; }
-        if (ch === "{" && stripped[j - 1] === "$") { braceDepth++; continue; }
-        if (braceDepth > 0) {
-          if (ch === "{") braceDepth++;
-          else if (ch === "}") braceDepth--;
-          continue;
-        }
-        if (ch === ">") { end = j; break; }
-      }
+      const end = findOpeningTagEnd(stripped, m.index + 4);
       if (end > m.index) {
         const attrs = stripped.slice(m.index + 4, end);
         if (!/\breferrerpolicy\s*=/i.test(attrs)) {
-          missingReferrerPolicy.push(relative(ROOT, file));
+          missingReferrerPolicy.push(relFile);
+        }
+      }
+    }
+
+    for (const m of stripped.matchAll(/<a\b(?=[\s>])/g)) {
+      const end = findOpeningTagEnd(stripped, m.index + 2);
+      if (end > m.index) {
+        const attrs = stripped.slice(m.index + 2, end);
+        if (/\btarget\s*=/.test(attrs) && !/\brel\s*=/.test(attrs)) {
+          missingRelOnTarget.push(relFile);
+        }
+        if (/\bhref\s*=\s*\$\{/.test(attrs) && !/\bsanitizeHref\s*\(/.test(attrs)) {
+          unsanitizedHref.push(relFile);
         }
       }
     }
@@ -428,12 +454,72 @@ function assessSecurity() {
   if (unpinnedActions.length > 0) violations.push(`Unpinned GitHub Actions: ${unpinnedActions.join(", ")}`);
   if (writableTopPerms.length > 0) violations.push(`Top-level write permissions in workflows: ${writableTopPerms.join(", ")}`);
   if (missingReferrerPolicy.length > 0) violations.push(`<img> missing referrerpolicy: ${missingReferrerPolicy.join(", ")}`);
+  if (missingRelOnTarget.length > 0) violations.push(`<a> with target= missing rel=: ${missingRelOnTarget.join(", ")}`);
+  if (unsanitizedHref.length > 0) violations.push(`<a> dynamic href= missing sanitizeHref(): ${unsanitizedHref.join(", ")}`);
 
   return {
     totalExternalUses,
     unpinnedActions,
     writableTopPerms,
     missingReferrerPolicy,
+    missingRelOnTarget,
+    unsanitizedHref,
+    violations,
+    pass: violations.length === 0,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 4. Adversarial Algorithmic Complexity / ReDoS Gate
+// ---------------------------------------------------------------------------
+
+async function assessComplexity() {
+  const bidiDist = join(ROOT, "dist/internal/bidi.js");
+  if (!existsSync(bidiDist)) {
+    throw new Error("Missing dist/internal/bidi.js — run `pnpm build` before `pnpm assess`.");
+  }
+  const { estimateProseDirection, findTechnicalLtrRanges, renderIsolatedTechnicalTokens } = await import(bidiDist);
+
+  const bidiCases = [
+    { name: "unclosed-brackets (36 KB)", input: "(".repeat(18000) + "مرحبا" },
+    { name: "nested-rtl-parens (32 KB)", input: "(مرحبا ".repeat(4000) + ")".repeat(4000) },
+    { name: "tech-path-storm (35 KB)", input: "/a/b/c-".repeat(5000) + "שלום" },
+  ];
+
+  const cases = [];
+  const violations = [];
+
+  for (const c of bidiCases) {
+    const t0 = performance.now();
+    estimateProseDirection(c.input);
+    findTechnicalLtrRanges(c.input);
+    renderIsolatedTechnicalTokens(c.input);
+    const ms = Number((performance.now() - t0).toFixed(1));
+    const pass = ms < BUDGETS.bidiAdversarialMs;
+    cases.push({ name: `bidi: ${c.name}`, ms, budgetMs: BUDGETS.bidiAdversarialMs, pass });
+    if (!pass) violations.push(`bidi ${c.name} took ${ms} ms (budget < ${BUDGETS.bidiAdversarialMs} ms)`);
+  }
+
+  // Adversarial audit-lustrous.mjs A11Y-04 timing test (30.5 KB)
+  const dir = mkdtempSync(join(tmpdir(), "lustrous-redos-"));
+  try {
+    const crafted = join(dir, "crafted.html");
+    const payload = '<div role="navigation"></div>'.repeat(400) + '<lustrous-link underline="none">x</lustrous-link>'.repeat(400);
+    writeFileSync(crafted, payload, "utf8");
+    const auditor = join(ROOT, "plugins/lustrous-lit/skills/lustrous-reviewer/scripts/audit-lustrous.mjs");
+    const t0 = performance.now();
+    execFileSync(process.execPath, [auditor, crafted], { stdio: "pipe", maxBuffer: 10 * 1024 * 1024 });
+    const ms = Number((performance.now() - t0).toFixed(1));
+    const pass = ms < BUDGETS.auditorAdversarialMs;
+    cases.push({ name: "audit-lustrous: A11Y-04 (30.5 KB)", ms, budgetMs: BUDGETS.auditorAdversarialMs, pass });
+    if (!pass) violations.push(`audit-lustrous.mjs took ${ms} ms on 30.5 KB input (budget < ${BUDGETS.auditorAdversarialMs} ms)`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+
+  return {
+    cases,
+    maxMs: Math.max(...cases.map((c) => c.ms)),
     violations,
     pass: violations.length === 0,
   };
@@ -446,14 +532,16 @@ function assessSecurity() {
 const colors = await assessColors();
 const components = assessComponents();
 const security = assessSecurity();
+const complexity = await assessComplexity();
 
-const allPassed = colors.pass && components.pass && security.pass;
+const allPassed = colors.pass && components.pass && security.pass && complexity.pass;
 const report = {
   status: allPassed ? "PASS" : "FAIL",
   budgets: BUDGETS,
   colors,
   components,
   security,
+  complexity,
 };
 
 if (AS_JSON) {
@@ -488,9 +576,16 @@ if (AS_JSON) {
 
   console.log(
     `[${icon(security.pass)}] 3. Security & Supply-Chain Hygiene: ${security.totalExternalUses} Actions SHA-pinned, ` +
-      `${security.writableTopPerms.length} top-level write perms, ${security.missingReferrerPolicy.length} <img> missing referrerpolicy`,
+      `${security.writableTopPerms.length} top-level write perms, ${security.missingReferrerPolicy.length} <img> missing referrerpolicy, ` +
+      `${security.missingRelOnTarget.length} <a> missing rel, ${security.unsanitizedHref.length} unsanitized href`,
   );
   for (const v of security.violations) console.log(`       - VIOLATION: ${v}`);
+
+  console.log(
+    `[${icon(complexity.pass)}] 4. Adversarial Complexity / ReDoS Gate: ${complexity.cases.filter((c) => c.pass).length}/${complexity.cases.length} pass (max ${complexity.maxMs} ms)`,
+  );
+  console.log(`       Timings: ${complexity.cases.map((c) => `${c.name} ${c.ms} ms`).join(" | ")}`);
+  for (const v of complexity.violations) console.log(`       - VIOLATION: ${v}`);
 
   console.log(`\nOverall: ${report.status}`);
 }
