@@ -22,6 +22,7 @@ import {
   grid,
   link,
   package as packageIcon,
+  refresh,
   registerLustrousIcons,
   replay,
   scale,
@@ -43,6 +44,7 @@ registerLustrousIcons({
   encrypted,
   formatListBulleted,
   grid,
+  refresh,
   link,
   package: packageIcon,
   replay,
@@ -284,14 +286,21 @@ export class MeridianServicesPage extends LustrousElement {
   @state() private topologyLightboxOpen = false;
   @state() private policyPopoverReady = false;
   @state() private policyPopoverOpen = false;
+  @state() private syncingService = false;
+  @state() private restartReason = "";
   @state() private filterAnnouncement = "";
   @state() private filterAnnouncementKey = 0;
 
   private panelReturnFocus: HTMLElement | null = null;
   private searchAnnounceTimer?: ReturnType<typeof setTimeout>;
+  private syncTimer?: ReturnType<typeof setTimeout>;
 
   override disconnectedCallback(): void {
     this.clearSearchAnnounceTimer();
+    if (this.syncTimer !== undefined) {
+      clearTimeout(this.syncTimer);
+      this.syncTimer = undefined;
+    }
     super.disconnectedCallback();
   }
 
@@ -402,9 +411,13 @@ export class MeridianServicesPage extends LustrousElement {
 
   private async openRestartService(serviceId: string): Promise<void> {
     if (!this.restartDialogReady) {
-      await import("@ghchinoy/lustrous-lit/components/lustrous-dialog");
+      await Promise.all([
+        import("@ghchinoy/lustrous-lit/components/lustrous-dialog"),
+        import("@ghchinoy/lustrous-lit/components/lustrous-text-input"),
+      ]);
       this.restartDialogReady = true;
     }
+    this.restartReason = "";
     this.restartServiceId = serviceId;
   }
 
@@ -432,7 +445,26 @@ export class MeridianServicesPage extends LustrousElement {
     void this.openRestartService(e.detail.serviceId);
   }
 
-  private confirmRestart(): void {
+  private syncSelectedService(service: ServiceRecord): void {
+    if (this.syncingService) return;
+    this.syncingService = true;
+    this.syncTimer = setTimeout(() => {
+      this.syncTimer = undefined;
+      this.syncingService = false;
+      showSnack(`Synced live mesh telemetry for ${service.name}.`, { variant: "default" });
+    }, 900);
+  }
+
+  private handleRestartSubmit(e: Event): void {
+    e.preventDefault();
+    const form = e.currentTarget as HTMLFormElement;
+    if (!form.reportValidity()) return;
+    const data = new FormData(form);
+    const reason = String(data.get("reason") ?? "").trim();
+    this.confirmRestart(reason);
+  }
+
+  private confirmRestart(reason = ""): void {
     const target = this.restartService;
     if (!target) return;
     const previousSnapshot = this.services;
@@ -447,8 +479,10 @@ export class MeridianServicesPage extends LustrousElement {
         : s,
     );
     this.restartServiceId = null;
+    this.restartReason = "";
 
-    showSnack(`Rolling restart started for ${target.name}.`, {
+    const suffix = reason ? ` (${reason})` : "";
+    showSnack(`Rolling restart started for ${target.name}${suffix}.`, {
       variant: "positive",
       action: {
         label: "Undo",
@@ -487,15 +521,29 @@ export class MeridianServicesPage extends LustrousElement {
                       ${selected.owner} · ${selected.region}
                     </lustrous-text>
                   </lustrous-flex>
-                  <lustrous-icon-button
-                    icon="close"
-                    size="s"
-                    variant="on-surface"
-                    aria-label="Close service details"
-                    @click=${() => {
-                      this.closeSidePanel();
-                    }}
-                  ></lustrous-icon-button>
+                  <lustrous-flex align="center" gap="xs">
+                    <lustrous-icon-button
+                      icon="refresh"
+                      size="s"
+                      variant="on-surface"
+                      touch-target
+                      ?loading=${this.syncingService}
+                      aria-label="Refresh ${selected.name} telemetry"
+                      @click=${() => {
+                        this.syncSelectedService(selected);
+                      }}
+                    ></lustrous-icon-button>
+                    <lustrous-icon-button
+                      icon="close"
+                      size="s"
+                      variant="on-surface"
+                      touch-target
+                      aria-label="Close service details"
+                      @click=${() => {
+                        this.closeSidePanel();
+                      }}
+                    ></lustrous-icon-button>
+                  </lustrous-flex>
                 </lustrous-flex>
               </lustrous-box>
 
@@ -508,6 +556,7 @@ export class MeridianServicesPage extends LustrousElement {
                           .open=${this.topologyLightboxOpen}
                           .src=${diagramUrl}
                           heading="${selected.name} mesh topology"
+                          aria-description="High-resolution regional ingress and availability-zone mesh diagram"
                           @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
                             if (e.target === e.currentTarget) {
                               this.topologyLightboxOpen = e.detail.open;
@@ -524,6 +573,7 @@ export class MeridianServicesPage extends LustrousElement {
                           >
                             <lustrous-image
                               .src=${diagramUrl}
+                              crossorigin="anonymous"
                               alt="${selected.name} mesh topology (${selected.status}) — activate to expand"
                               aspect-ratio="16/9"
                               object-fit="cover"
@@ -542,6 +592,7 @@ export class MeridianServicesPage extends LustrousElement {
                         >
                           <lustrous-image
                             .src=${diagramUrl}
+                            crossorigin="anonymous"
                             alt="${selected.name} mesh topology (${selected.status}) — activate to expand"
                             aspect-ratio="16/9"
                             object-fit="cover"
@@ -659,6 +710,7 @@ export class MeridianServicesPage extends LustrousElement {
                       size="m"
                       side="bottom"
                       align="end"
+                      collision-padding="16"
                       mobile-drawer
                       close-label="Close SLO policy inspector"
                       @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
@@ -801,6 +853,7 @@ export class MeridianServicesPage extends LustrousElement {
             .open=${Boolean(shareTarget)}
             default-snap-point="1"
             label=${shareTarget ? `Share ${shareTarget.name}` : "Share service endpoint"}
+            aria-description="Internal mesh healthz curl command for on-call handoffs."
             @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
               if (e.target === e.currentTarget && !e.detail.open) {
                 this.shareServiceId = null;
@@ -857,7 +910,11 @@ export class MeridianServicesPage extends LustrousElement {
             dismissible
             size="m"
             heading=${restartTarget ? `Restart ${restartTarget.name}?` : "Restart service?"}
+            aria-description="Drains active connections across the region with a 45-second grace period before cycling pods."
+            actions-layout="split"
             primary-action="Restart Rolling Pods"
+            primary-action-type="submit"
+            primary-action-form="meridian-restart-form"
             secondary-action="Cancel"
             .open=${Boolean(restartTarget)}
             @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
@@ -867,26 +924,37 @@ export class MeridianServicesPage extends LustrousElement {
             }}
             @lustrous-action=${(e: CustomEvent<{ action: "primary" | "secondary" }>) => {
               if (e.target !== e.currentTarget) return;
-              if (e.detail.action === "primary") {
-                this.confirmRestart();
-              } else {
+              if (e.detail.action === "secondary") {
                 this.restartServiceId = null;
               }
             }}
           >
             ${restartTarget
               ? html`
-                  <lustrous-flex direction="column" gap="m">
-                    <lustrous-text variant="body-medium">
-                      This drains existing connections across <strong>${restartTarget.region}</strong> with a 45-second
-                      grace period and cycles pods on revision <strong>${restartTarget.version}</strong>.
-                    </lustrous-text>
-                    <lustrous-box background="warning-container" border-radius="m" padding="m">
-                      <lustrous-text variant="body-small">
-                        Active canary observers will pause automatic promotion until all replacement pods pass readiness.
+                  <form id="meridian-restart-form" @submit=${this.handleRestartSubmit}>
+                    <lustrous-flex direction="column" gap="m">
+                      <lustrous-text variant="body-medium">
+                        This drains existing connections across <strong>${restartTarget.region}</strong> with a 45-second
+                        grace period and cycles pods on revision <strong>${restartTarget.version}</strong>.
                       </lustrous-text>
-                    </lustrous-box>
-                  </lustrous-flex>
+                      <lustrous-text-input
+                        name="reason"
+                        label="Change Ticket or Reason"
+                        placeholder="e.g. CHG-4812 — mitigate tail latency"
+                        supporting-text="Recorded in the rollout audit log via cross-shadow form submission"
+                        required
+                        .value=${this.restartReason}
+                        @input=${(e: Event) => {
+                          this.restartReason = (e.currentTarget as HTMLElement & { value: string }).value;
+                        }}
+                      ></lustrous-text-input>
+                      <lustrous-box background="warning-container" border-radius="m" padding="m">
+                        <lustrous-text variant="body-small">
+                          Active canary observers will pause automatic promotion until all replacement pods pass readiness.
+                        </lustrous-text>
+                      </lustrous-box>
+                    </lustrous-flex>
+                  </form>
                 `
               : nothing}
           </lustrous-dialog>`

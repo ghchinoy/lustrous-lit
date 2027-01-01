@@ -291,10 +291,17 @@ export class MeridianThemingPage extends LustrousElement {
 
                 <lustrous-tabs
                   label="Specimen preview tabs"
+                  size="s"
+                  overflow-controls
+                  scroll-left-label="Scroll specimen tabs left"
+                  scroll-right-label="Scroll specimen tabs right"
                   .value=${this.specimenTab}
                   .tabs=${[
                     { value: "controls", label: "Controls", icon: "sliders" },
                     { value: "metrics", label: "Telemetry", icon: "activity", badge: "3" },
+                    { value: "tokens", label: "Tokens", icon: "palette" },
+                    { value: "surfaces", label: "Surfaces", icon: "layers" },
+                    { value: "motion", label: "Motion", icon: "bolt" },
                   ]}
                   @lustrous-change=${(e: LustrousChangeEvent) => {
                     if (e.target !== e.currentTarget) return;
@@ -325,6 +332,7 @@ export class MeridianThemingPage extends LustrousElement {
                       <lustrous-popover
                         heading="Top-Layer Token Inheritance"
                         content="Popovers render in the browser top layer while inheriting active --lustrous-* tokens from their DOM position."
+                        collision-padding="16"
                         primary-action="Got it"
                       >
                         <lustrous-button variant="on-surface" size="s" icon="info">Inspect Popover</lustrous-button>
@@ -343,6 +351,43 @@ export class MeridianThemingPage extends LustrousElement {
                       <lustrous-badge tone="violet">Violet</lustrous-badge>
                       <lustrous-badge tone="teal">Teal</lustrous-badge>
                     </lustrous-flex>
+                  </lustrous-flex>
+
+                  <lustrous-flex slot="tokens" direction="column" gap="s" padding-top="m">
+                    <lustrous-text variant="body-small" muted>
+                      Every component reads semantic <span class="token-pill">--lustrous-color-*</span> tokens declared
+                      inside <span class="token-pill">@layer lustrous</span> — unlayered overrides win without
+                      <span class="token-pill">!important</span>.
+                    </lustrous-text>
+                    <lustrous-flex wrap="wrap" gap="xs">
+                      <lustrous-badge tone="cobalt">--lustrous-color-primary</lustrous-badge>
+                      <lustrous-badge tone="emerald">--lustrous-radius-m</lustrous-badge>
+                      <lustrous-badge tone="violet">--lustrous-space-l</lustrous-badge>
+                    </lustrous-flex>
+                  </lustrous-flex>
+
+                  <lustrous-flex slot="surfaces" direction="column" gap="s" padding-top="m">
+                    <lustrous-box background="surface-container-low" border border-radius="m" padding="m">
+                      <lustrous-text variant="body-small-emphasized">Surface Container Low</lustrous-text>
+                      <lustrous-text variant="caption" muted>
+                        Quiet architectural container step beneath elevated cards.
+                      </lustrous-text>
+                    </lustrous-box>
+                    <lustrous-box background="surface-container-high" border border-radius="m" padding="m">
+                      <lustrous-text variant="body-small-emphasized">Surface Container High</lustrous-text>
+                      <lustrous-text variant="caption" muted>
+                        Recessed emphasis tier for active tabs and control wells.
+                      </lustrous-text>
+                    </lustrous-box>
+                  </lustrous-flex>
+
+                  <lustrous-flex slot="motion" direction="column" gap="s" padding-top="m">
+                    <lustrous-text variant="body-small" muted>
+                      Duration tokens (<span class="token-pill">--lustrous-duration-short200</span> /
+                      <span class="token-pill">--lustrous-duration-medium300</span>) collapse to
+                      <span class="token-pill">0.01ms</span> under
+                      <span class="token-pill">prefers-reduced-motion: reduce</span>.
+                    </lustrous-text>
                   </lustrous-flex>
                 </lustrous-tabs>
               </lustrous-flex>

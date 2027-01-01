@@ -4,6 +4,7 @@ import "@ghchinoy/lustrous-lit/components/lustrous-box";
 import "@ghchinoy/lustrous-lit/components/lustrous-button";
 import "@ghchinoy/lustrous-lit/components/lustrous-checkbox";
 import type { LustrousCheckbox } from "@ghchinoy/lustrous-lit/components/lustrous-checkbox";
+import "@ghchinoy/lustrous-lit/components/lustrous-collapsible-container";
 import "@ghchinoy/lustrous-lit/components/lustrous-flex";
 import "@ghchinoy/lustrous-lit/components/lustrous-grid";
 import "@ghchinoy/lustrous-lit/components/lustrous-radio-group";
@@ -375,6 +376,37 @@ export class MeridianSettingsPage extends LustrousElement {
                 </lustrous-segmented-list-item>
               </lustrous-segmented-list>
             </lustrous-flex>
+
+            <lustrous-box background="surface-bright" border border-radius="xl" padding="xl" shadow="1">
+              <lustrous-collapsible-container searchable-when-collapsed>
+                <lustrous-flex slot="trigger" align="center" justify="space-between" gap="m">
+                  <lustrous-flex direction="column" gap="xs">
+                    <lustrous-text heading="2" variant="headline-small">
+                      Compliance &amp; Data Residency Reference
+                    </lustrous-text>
+                    <lustrous-text variant="body-small" muted>
+                      Uses <code>hidden="until-found"</code> — press Cmd/Ctrl+F for SLSA, GDPR, or ISO 27001 to
+                      auto-expand.
+                    </lustrous-text>
+                  </lustrous-flex>
+                  <lustrous-button type="button" variant="outline" size="s">Details</lustrous-button>
+                </lustrous-flex>
+                <lustrous-box background="surface-container-low" border border-radius="m" padding="m" margin-top="m">
+                  <lustrous-flex direction="column" gap="xs">
+                    <lustrous-text variant="body-small">
+                      <strong>Build Provenance:</strong> SLSA Level 3 cryptographic attestations verified at admission.
+                    </lustrous-text>
+                    <lustrous-text variant="body-small">
+                      <strong>Regional Residency:</strong> GDPR sovereign ledger snapshots remain pinned inside eu-west1
+                      for 90-day audit retention.
+                    </lustrous-text>
+                    <lustrous-text variant="body-small">
+                      <strong>Certifications:</strong> SOC 2 Type II &amp; ISO 27001 continuous control monitoring active.
+                    </lustrous-text>
+                  </lustrous-flex>
+                </lustrous-box>
+              </lustrous-collapsible-container>
+            </lustrous-box>
 
             <lustrous-box background="surface-bright" border border-radius="xl" padding="l">
               <lustrous-checkbox

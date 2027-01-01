@@ -276,6 +276,7 @@ export class MeridianOverviewPage extends LustrousElement {
             badge="Canary Active"
             description="Artifact signatures verified and staging accessibility audits completed with zero violations. Inspect regional service health before promoting."
             primary-action="Inspect Services"
+            primary-action-href="#services"
             secondary-action="Preflight Summary"
             dismissible
             @lustrous-action=${this.handleBannerAction}

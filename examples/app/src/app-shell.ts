@@ -694,6 +694,7 @@ export class MeridianAppShell extends LustrousElement {
 
               <lustrous-sidebar-drawer
                 label="Meridian Studio navigation drawer"
+                aria-description="Primary navigation drawer for Meridian Studio routes and theme controls."
                 .open=${this.drawerOpen}
                 @lustrous-toggle=${(e: CustomEvent<{ open: boolean }>) => {
                   if (e.target === e.currentTarget) {
@@ -729,7 +730,7 @@ export class MeridianAppShell extends LustrousElement {
           ></lustrous-keyboard-shortcuts-modal>`
         : nothing}
 
-      <lustrous-snackbar position="bottom-end"></lustrous-snackbar>
+      <lustrous-snackbar position="bottom-end" offset="20px"></lustrous-snackbar>
     `;
   }
 }
