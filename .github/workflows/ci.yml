@@ -56,6 +56,11 @@ jobs:
       - name: Run SSR smoke & Chromium hydration checks
         run: pnpm test:ssr
 
+      - name: Run design-system & runtime self-assessment gates
+        run: |
+          pnpm assess
+          pnpm assess:perf
+
       - name: Run unit tests (Chromium)
         run: pnpm test
 

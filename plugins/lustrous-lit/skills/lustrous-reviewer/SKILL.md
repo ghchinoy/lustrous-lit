@@ -20,6 +20,7 @@ Audit frontend codebases, Lit 3 templates, HTML/JSX/Vue/Svelte views, and styles
   ./scripts/audit-lustrous.mjs src/ --allow-custom-icons webhook,pipelineStep --json
   ```
 - [`references/review-checklist.md`](references/review-checklist.md) — Complete rule catalog (`CSP-01`, `TOK-01`–`TOK-03`, `ICO-01`, `A11Y-01`–`A11Y-04`, `OVR-01`–`OVR-02`, `SSR-01`) with bad/good examples and remediation steps.
+- **External Review Charter & Principles:** Follow the 3-mode external review posture (Consumer App Audit, Migration/Adoption Assessment, Companion Repo Review) and severity tiers (`P0`–`P3`) defined in [`docs/principles.md`](https://github.com/ghchinoy/lustrous-lit/blob/main/docs/principles.md) — measure first with deterministic tooling, enforce design-system invariants (CSP, tokens, WCAG 2.2 AA, overlay/focus lifecycle, SSR), and respect host-application boundaries.
 - **Companion skills:** Pair with `lustrous-lit` for idiomatic primitive composition and `lustrous-component-author` when refactoring custom `LustrousElement` classes. When Chrome's [Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance) is also installed, run `lustrous-reviewer` as the final design-system gate so platform patterns still satisfy `CSP-01` (zero inline `style=`), `TOK-01`–`TOK-03` (`--lustrous-*` tokens), `SSR-01`, and existing `<lustrous-*>` component preference.
 
 ---

@@ -10,12 +10,14 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   update-baselines:
     name: Regenerate Visual Baselines (Linux)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
     steps:

@@ -69,6 +69,8 @@ This project's Baseline target is Baseline 2024.
 | `pnpm example` | `vite examples/app` | Start the **Meridian Studio** reference application (`pnpm build:example` for production build) |
 | `pnpm test:visual` | `playwright test -c playwright.visual.config.ts` | Run Playwright screenshot regression checks across `light`, `dark`, and `forced-colors` (`test:visual:update` refreshes baselines; `test:visual:ci` disables updates) |
 | `pnpm test:a11y` | `playwright test -c playwright.a11y.config.ts` | Run `@axe-core/playwright` WCAG 2.1 AA accessibility audits |
+| `pnpm assess` | `node scripts/assess-system.mjs` | Run quantitative self-assessment (WCAG 2.2 + APCA contrast, Lit component separation/coupling/gzip budgets, CI supply-chain hygiene; see `docs/principles.md`) |
+| `pnpm assess:perf` | `node scripts/assess-perf.mjs` | Run headless Chromium runtime performance & overlay teardown benchmarks |
 
 ---
 

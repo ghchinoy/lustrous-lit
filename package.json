@@ -104,7 +104,9 @@
     "build:example": "vite build examples/app",
     "test:a11y": "playwright test -c playwright.a11y.config.ts",
     "test:ssr": "node scripts/ssr-smoke.mjs && node scripts/ssr-hydrate.mjs",
-    "check:clean": "node scripts/check-clean.mjs"
+    "check:clean": "node scripts/check-clean.mjs",
+    "assess": "node scripts/assess-system.mjs",
+    "assess:perf": "node scripts/assess-perf.mjs"
   },
   "peerDependencies": {
     "lit": "^3.0.0"
