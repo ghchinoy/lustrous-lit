@@ -108,4 +108,25 @@ describe("lustrous-collapsible-container", () => {
     const bleed = el.querySelector<HTMLElement>("#bleed")!;
     expect(Math.round(bleed.getBoundingClientRect().width)).toBe(332);
   });
+
+  it("supports searchable-when-collapsed via hidden='until-found' and expands on beforematch", async () => {
+    const el = await fixture<LustrousCollapsibleContainer>(`
+      <lustrous-collapsible-container searchable-when-collapsed>
+        <button slot="trigger">FAQ</button>
+        <p>Findable secret answer</p>
+      </lustrous-collapsible-container>
+    `);
+    await el.updateComplete;
+    expect(content(el).getAttribute("hidden")).toBe("until-found");
+    expect(content(el).inert).toBe(false);
+
+    const toggled = vi.fn();
+    el.addEventListener("lustrous-toggle", ((e: LustrousCollapsibleToggleEvent) => toggled(e.detail)) as EventListener);
+    content(el).dispatchEvent(new Event("beforematch", { bubbles: true }));
+    await el.updateComplete;
+
+    expect(el.expanded).toBe(true);
+    expect(content(el).hasAttribute("hidden")).toBe(false);
+    expect(toggled).toHaveBeenCalledWith({ open: true, expanded: true });
+  });
 });

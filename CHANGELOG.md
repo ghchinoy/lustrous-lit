@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2027-01-01
+
+_Minor ergonomics, accessibility, and governance release: adds collapsible Find-in-Page (`until-found`) expansion, dialog form-submission actions, icon-button loading and 44px touch-target expansion, overlay `aria-description` forwarding, image CORS support, snackbar/popover positioning ergonomics, banner action links and slots, horizontal tab overflow scroll controls, and built-in quantitative self-assessment gates (`docs/principles.md`, `pnpm assess`, `pnpm assess:perf`, `pnpm assess:report`)._
+
+### Added
+
+- **Collapsible disclosure (`<lustrous-collapsible-container>`):** Added `searchable-when-collapsed` (`hidden="until-found"` + `beforematch` listener) so browser Find-in-Page automatically expands collapsed sections and emits `lustrous-toggle`.
+- **Dialog form submission & layout (`<lustrous-dialog>`, `LustrousButtonBase`):** Added `form` attribute association on `LustrousButtonBase` (resolving `<form id="...">` across Shadow DOM boundaries) plus `primary-action-type`, `secondary-action-type`, `primary-action-form`, `secondary-action-form`, and `actions-layout` (`"end" | "stacked" | "split"`) on `<lustrous-dialog>`.
+- **Icon-button loading & WCAG 2.2 touch targets (`<lustrous-icon-button>`, `<lustrous-togglable-icon-button>`):** Added `loading` (renders `<lustrous-spinner size="xs">`, sets `aria-busy="true"`, suppresses clicks while busy) and `touch-target` (expands invisible hit area via `::before` to `44×44px` on compact `s`/`xs` buttons without shifting visual layout, WCAG 2.2 SC 2.5.8).
+- **Overlay `aria-description` forwarding (`<lustrous-modal>`, `<lustrous-dialog>`, `<lustrous-bottom-sheet>`, `<lustrous-sidebar-drawer>`, `<lustrous-photo-lightbox>`, `<lustrous-video-lightbox>`):** Forwarded `aria-description` onto inner `<dialog>` / inline dialog surfaces.
+- **Media & overlay positioning (`<lustrous-image>`, `<lustrous-snackbar>`, `<lustrous-popover>`):** Added reflected `crossorigin` on `<lustrous-image>` (preserving `referrerpolicy="no-referrer"`), CSSOM-backed `offset` on `<lustrous-snackbar>`, and `collision-padding` on `<lustrous-popover>`.
+- **Banner action links & slots (`<lustrous-banner>`):** Added `primary-action-href` / `secondary-action-href` (sanitized via `sanitizeHref()`), `target`, `rel` (auto-applying `noopener noreferrer` on `_blank`), `disabled` props, and optional `heading`, `media`, and `actions` slots.
+- **Tabs overflow scroll controls (`<lustrous-tabs>`):** Added `size="s"` compact variant and `overflow-controls` (`scroll-left-label`, `scroll-right-label`) backed by `ResizeObserver` + rAF-batched overflow measurement with RTL and `prefers-reduced-motion` support.
+- **Design-system charter & self-assessment gates (`docs/principles.md`, `scripts/assess-*.mjs`):** Added `pnpm assess`, `pnpm assess:perf`, and `pnpm assess:report` covering WCAG 2.2 + APCA color contrast, Lit component separation/coupling/gzip budgets, link/CI supply-chain hygiene, adversarial ReDoS timing, closed-overlay laziness, `N`-vs-`4N` scaling, 320px reflow, target size, and overlay teardown.
+
 ## [0.8.4] - 2027-01-01
 
 _Accessibility and security hardening patch: prevents `ModalTriggerController` from nesting interactive wrappers or overriding disabled controls, eliminates cubic tag-scanning in `audit-lustrous.mjs` `A11Y-04`, and scopes GitHub Pages write permissions strictly to the `deploy` job._
@@ -391,6 +406,7 @@ _Initial release._
 [#29]: https://github.com/ghchinoy/lustrous-lit/pull/29
 [#30]: https://github.com/ghchinoy/lustrous-lit/pull/30
 [#31]: https://github.com/ghchinoy/lustrous-lit/issues/31
+[0.9.0]: https://github.com/ghchinoy/lustrous-lit/compare/v0.8.4...v0.9.0
 [0.8.4]: https://github.com/ghchinoy/lustrous-lit/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/ghchinoy/lustrous-lit/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/ghchinoy/lustrous-lit/compare/v0.8.1...v0.8.2

@@ -71,6 +71,8 @@ export class LustrousImage extends LustrousBox {
   @property() decoding: "async" | "sync" | "auto" = "async";
   /** Referrer policy forwarded to `<img>`. @default "no-referrer" */
   @property({ attribute: "referrerpolicy" }) referrerPolicy: ReferrerPolicy = "no-referrer";
+  /** Optional CORS mode forwarded to `<img>` (`"anonymous"` or `"use-credentials"`). */
+  @property({ reflect: true }) crossorigin?: "" | "anonymous" | "use-credentials";
   @property({ type: Boolean, attribute: "draggable" }) imgDraggable?: boolean;
   @property() srcset?: string;
   @property() sizes?: string;
@@ -88,6 +90,7 @@ export class LustrousImage extends LustrousBox {
       loading=${ifDefined(this.loading)}
       decoding=${this.decoding}
       referrerpolicy=${this.referrerPolicy}
+      crossorigin=${ifDefined(this.crossorigin)}
       srcset=${ifDefined(this.srcset)}
       sizes=${ifDefined(this.sizes)}
       draggable=${ifDefined(this.imgDraggable === undefined ? undefined : String(this.imgDraggable))}

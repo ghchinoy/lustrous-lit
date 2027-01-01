@@ -254,4 +254,36 @@ describe("lustrous-banner", () => {
     }
     expect(css(inlineTonal.shadowRoot!.querySelector("[part=button]")!, "background-color")).toBe("rgb(255, 255, 255)");
   });
+
+  it("supports action link/disabled props (sanitized href + noopener) and custom heading/actions/media slots", async () => {
+    const el = await fixture<LustrousBanner>(`
+      <lustrous-banner
+        heading="Upgrade"
+        primary-action="Docs"
+        primary-action-href="https://example.com/docs"
+        primary-action-target="_blank"
+        secondary-action="Disabled"
+        secondary-action-disabled
+      ></lustrous-banner>
+    `);
+    await el.updateComplete;
+    const buttons = [...el.shadowRoot!.querySelectorAll<HTMLElement>("lustrous-button")];
+    const secondaryBtn = buttons[0]!.shadowRoot!.querySelector<HTMLButtonElement>("button")!;
+    const primaryLink = buttons[1]!.shadowRoot!.querySelector<HTMLAnchorElement>("a")!;
+    expect(secondaryBtn.disabled).toBe(true);
+    expect(primaryLink.getAttribute("href")).toBe("https://example.com/docs");
+    expect(primaryLink.getAttribute("rel")).toContain("noopener");
+
+    const slotted = await fixture<LustrousBanner>(`
+      <lustrous-banner>
+        <span slot="heading" id="custom-h">Custom Heading</span>
+        <span slot="media" id="custom-m">M</span>
+        <button slot="actions" id="custom-a">Act</button>
+      </lustrous-banner>
+    `);
+    await slotted.updateComplete;
+    expect(slotted.shadowRoot!.querySelector<HTMLSlotElement>('slot[name="heading"]')?.assignedElements()).toHaveLength(1);
+    expect(slotted.shadowRoot!.querySelector<HTMLSlotElement>('slot[name="actions"]')?.assignedElements()).toHaveLength(1);
+    expect(slotted.shadowRoot!.querySelector<HTMLSlotElement>('slot[name="media"]')?.assignedElements()).toHaveLength(1);
+  });
 });

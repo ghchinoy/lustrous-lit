@@ -302,4 +302,22 @@ describe("lustrous-tabs", () => {
     // Native `change` still bubbles in light DOM for <form> delegation, without piercing Shadow DOM.
     expect(onNativeChange).toHaveBeenCalledTimes(2);
   });
+
+  it("renders compact size='s' and accessible overflow-controls buttons when tabs overflow", async () => {
+    const wrap = await fixture<HTMLElement>(
+      `<div style="width: 220px"><lustrous-tabs size="s" overflow-controls scroll-left-label="Previous tabs" scroll-right-label="Next tabs" label="Many"></lustrous-tabs></div>`,
+    );
+    const el = wrap.querySelector<LustrousTabs>("lustrous-tabs")!;
+    el.tabs = ["Overview", "Deployments", "Observability", "Security", "Quotas", "Audit"].map((label) => ({ label }));
+    await el.updateComplete;
+    const startBtn = el.shadowRoot!.querySelector<HTMLButtonElement>("[part=scroll-start]")!;
+    const endBtn = el.shadowRoot!.querySelector<HTMLButtonElement>("[part=scroll-end]")!;
+    expect(startBtn.getAttribute("aria-label")).toBe("Previous tabs");
+    expect(endBtn.getAttribute("aria-label")).toBe("Next tabs");
+    await expect.poll(() => endBtn.hidden).toBe(false);
+    expect(startBtn.hidden).toBe(true);
+
+    endBtn.click();
+    await expect.poll(() => startBtn.hidden).toBe(false);
+  });
 });

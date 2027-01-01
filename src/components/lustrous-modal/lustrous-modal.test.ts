@@ -418,4 +418,12 @@ describe("lustrous-modal", () => {
     await closed;
     expect(document.activeElement).toBe(innerBtn);
   });
+
+  it("forwards aria-description to the inner dialog element", async () => {
+    const el = await fixture<LustrousModal>(
+      `<lustrous-modal label="Confirm" aria-description="Permanent action"></lustrous-modal>`,
+    );
+    await el.updateComplete;
+    expect(dlg(el).getAttribute("aria-description")).toBe("Permanent action");
+  });
 });

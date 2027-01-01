@@ -37,4 +37,13 @@ describe("lustrous-image", () => {
     el.src = "data:image/png;base64,broken";
     await failed;
   });
+
+  it("forwards reflected crossorigin while preserving default no-referrer policy", async () => {
+    const el = await fixture<LustrousImage>(
+      `<lustrous-image src="${PIXEL}" alt="CORS asset" crossorigin="anonymous"></lustrous-image>`,
+    );
+    expect(el.crossorigin).toBe("anonymous");
+    expect(img(el).getAttribute("crossorigin")).toBe("anonymous");
+    expect(img(el).referrerPolicy).toBe("no-referrer");
+  });
 });

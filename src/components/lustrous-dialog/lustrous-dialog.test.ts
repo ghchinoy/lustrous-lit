@@ -362,4 +362,36 @@ describe("lustrous-dialog", () => {
     expect(dialogCloseRequests).toEqual(["escape", "escape"]);
     expect(el.open).toBe(false);
   });
+
+  it("supports primary/secondary action form submission, actions-layout, and aria-description forwarding", async () => {
+    const submitted = vi.fn((e: Event) => e.preventDefault());
+    const wrap = await fixture<HTMLElement>(`
+      <div>
+        <form id="dlg-form"><input name="title" value="Release" /></form>
+        <lustrous-dialog
+          heading="Publish"
+          aria-description="Publishes package to registry"
+          actions-layout="split"
+          primary-action="Submit"
+          primary-action-type="submit"
+          primary-action-form="dlg-form"
+          secondary-action="Reset"
+          secondary-action-type="reset"
+          secondary-action-form="dlg-form"
+        ></lustrous-dialog>
+      </div>
+    `);
+    const form = wrap.querySelector<HTMLFormElement>("#dlg-form")!;
+    form.addEventListener("submit", submitted);
+    const dlgEl = wrap.querySelector<LustrousDialog>("lustrous-dialog")!;
+    await dlgEl.updateComplete;
+
+    expect(dlgEl.shadowRoot!.querySelector("[part=card]")!.getAttribute("aria-description")).toBe(
+      "Publishes package to registry",
+    );
+    const buttons = [...dlgEl.shadowRoot!.querySelectorAll<HTMLElement>("lustrous-button")];
+    const primary = buttons[1]!;
+    primary.shadowRoot!.querySelector<HTMLButtonElement>("button")!.click();
+    expect(submitted).toHaveBeenCalledTimes(1);
+  });
 });

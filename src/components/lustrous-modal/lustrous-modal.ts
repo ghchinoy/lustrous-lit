@@ -693,13 +693,17 @@ export class LustrousModal extends LustrousElement {
   }
 
   static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, "aria-label"];
+    return [...super.observedAttributes, "aria-label", "aria-description"];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
-    if (name === "aria-label") this.requestUpdate();
+    if (name === "aria-label" || name === "aria-description") this.requestUpdate();
   }
+
+  /** Accessible description forwarded to the inner `<dialog>` element. */
+  @property({ attribute: "aria-description", reflect: true })
+  override ariaDescription: string | null = null;
 
   protected override render() {
     return html`<slot name="trigger" @slotchange=${this.onTriggerSlotChange}></slot>
@@ -711,6 +715,7 @@ export class LustrousModal extends LustrousElement {
         data-lustrous-shortcut-scope=""
         data-lustrous-prose-direction-reset=""
         aria-label=${this.label || this.getAttribute("aria-label") || nothing}
+        aria-description=${this.ariaDescription || nothing}
         @cancel=${this.onCancel}
         @close=${this.onNativeClose}
         @pointerdown=${this.onPointerDown}

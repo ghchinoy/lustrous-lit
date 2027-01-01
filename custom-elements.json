@@ -2446,6 +2446,80 @@
             },
             {
               "kind": "field",
+              "name": "primaryActionHref",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional link URL for the primary action button (sanitized via `sanitizeHref()` in `<lustrous-button>`).",
+              "attribute": "primary-action-href"
+            },
+            {
+              "kind": "field",
+              "name": "primaryActionTarget",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional link target for the primary action button.",
+              "attribute": "primary-action-target"
+            },
+            {
+              "kind": "field",
+              "name": "primaryActionRel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional link `rel` for the primary action button (defaults to `noopener noreferrer` for `_blank`).",
+              "attribute": "primary-action-rel"
+            },
+            {
+              "kind": "field",
+              "name": "primaryActionDisabled",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disables the primary action button.",
+              "attribute": "primary-action-disabled"
+            },
+            {
+              "kind": "field",
+              "name": "secondaryActionHref",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional link URL for the secondary action button (sanitized via `sanitizeHref()` in `<lustrous-button>`).",
+              "attribute": "secondary-action-href"
+            },
+            {
+              "kind": "field",
+              "name": "secondaryActionTarget",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional link target for the secondary action button.",
+              "attribute": "secondary-action-target"
+            },
+            {
+              "kind": "field",
+              "name": "secondaryActionRel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional link `rel` for the secondary action button (defaults to `noopener noreferrer` for `_blank`).",
+              "attribute": "secondary-action-rel"
+            },
+            {
+              "kind": "field",
+              "name": "secondaryActionDisabled",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disables the secondary action button.",
+              "attribute": "secondary-action-disabled"
+            },
+            {
+              "kind": "field",
               "name": "clickable",
               "type": {
                 "text": "boolean"
@@ -2488,6 +2562,24 @@
             {
               "kind": "field",
               "name": "hasLeadingMediaSlot",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "hasActionsSlot",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "hasHeadingSlot",
               "type": {
                 "text": "boolean"
               },
@@ -2565,6 +2657,31 @@
             },
             {
               "kind": "method",
+              "name": "syncNamedSlot",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "\"actions\" | \"heading\" | \"media\""
+                  }
+                },
+                {
+                  "name": "slot",
+                  "optional": true,
+                  "type": {
+                    "text": "HTMLSlotElement | null"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "syncSlots",
               "privacy": "private",
               "return": {
@@ -2618,6 +2735,42 @@
             {
               "kind": "method",
               "name": "onLeadingMediaSlotChange",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "Event"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "onActionsSlotChange",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "Event"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "onHeadingSlotChange",
               "privacy": "private",
               "return": {
                 "type": {
@@ -2896,6 +3049,72 @@
               "default": "\"\"",
               "description": "Accessible description for the secondary action button, forwarded via `aria-description` onto `<lustrous-button>`.",
               "fieldName": "secondaryActionDescription"
+            },
+            {
+              "name": "primary-action-href",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional link URL for the primary action button (sanitized via `sanitizeHref()` in `<lustrous-button>`).",
+              "fieldName": "primaryActionHref"
+            },
+            {
+              "name": "primary-action-target",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional link target for the primary action button.",
+              "fieldName": "primaryActionTarget"
+            },
+            {
+              "name": "primary-action-rel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional link `rel` for the primary action button (defaults to `noopener noreferrer` for `_blank`).",
+              "fieldName": "primaryActionRel"
+            },
+            {
+              "name": "primary-action-disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disables the primary action button.",
+              "fieldName": "primaryActionDisabled"
+            },
+            {
+              "name": "secondary-action-href",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional link URL for the secondary action button (sanitized via `sanitizeHref()` in `<lustrous-button>`).",
+              "fieldName": "secondaryActionHref"
+            },
+            {
+              "name": "secondary-action-target",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional link target for the secondary action button.",
+              "fieldName": "secondaryActionTarget"
+            },
+            {
+              "name": "secondary-action-rel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional link `rel` for the secondary action button (defaults to `noopener noreferrer` for `_blank`).",
+              "fieldName": "secondaryActionRel"
+            },
+            {
+              "name": "secondary-action-disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disables the secondary action button.",
+              "fieldName": "secondaryActionDisabled"
             },
             {
               "name": "clickable",
@@ -4143,6 +4362,21 @@
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
               }
+            },
+            {
+              "kind": "field",
+              "name": "ariaDescription",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "Accessible description forwarded to the inner `<dialog>` element.",
+              "attribute": "aria-description",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
             }
           ],
           "events": [
@@ -4234,6 +4468,19 @@
             },
             {
               "name": "aria-label",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "name": "aria-description",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "Accessible description forwarded to the inner `<dialog>` element.",
+              "fieldName": "ariaDescription",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -5418,6 +5665,16 @@
             },
             {
               "kind": "field",
+              "name": "formId",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional external `<form id=\"...\">` target for `type=\"submit\"` or `type=\"reset\"` across Shadow DOM boundaries.",
+              "attribute": "form",
+              "reflects": true
+            },
+            {
+              "kind": "field",
               "name": "name",
               "type": {
                 "text": "string | undefined"
@@ -5545,6 +5802,16 @@
             },
             {
               "kind": "method",
+              "name": "isBusy",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
               "name": "activate",
               "privacy": "protected",
               "return": {
@@ -5647,6 +5914,14 @@
               },
               "default": "\"button\"",
               "fieldName": "type"
+            },
+            {
+              "name": "form",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional external `<form id=\"...\">` target for `type=\"submit\"` or `type=\"reset\"` across Shadow DOM boundaries.",
+              "fieldName": "formId"
             },
             {
               "name": "name",
@@ -5887,6 +6162,20 @@
             },
             {
               "kind": "field",
+              "name": "formId",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional external `<form id=\"...\">` target for `type=\"submit\"` or `type=\"reset\"` across Shadow DOM boundaries.",
+              "attribute": "form",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "name",
               "type": {
                 "text": "string | undefined"
@@ -6063,6 +6352,20 @@
                 "text": "HTMLFormElement | null"
               },
               "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "isBusy",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
               "inheritedFrom": {
                 "name": "LustrousButtonBase",
                 "module": "src/components/lustrous-button/button-base.ts"
@@ -6254,6 +6557,18 @@
               },
               "default": "\"button\"",
               "fieldName": "type",
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "name": "form",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional external `<form id=\"...\">` target for `type=\"submit\"` or `type=\"reset\"` across Shadow DOM boundaries.",
+              "fieldName": "formId",
               "inheritedFrom": {
                 "name": "LustrousButtonBase",
                 "module": "src/components/lustrous-button/button-base.ts"
@@ -8277,6 +8592,17 @@
             },
             {
               "kind": "field",
+              "name": "searchableWhenCollapsed",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "When true, collapsed content uses `hidden=\"until-found\"` and listens for `beforematch`\nso browser Find-in-Page automatically reveals and expands matching content.",
+              "attribute": "searchable-when-collapsed",
+              "reflects": true
+            },
+            {
+              "kind": "field",
               "name": "inlineBleed",
               "type": {
                 "text": "LustrousPaddingValue | undefined"
@@ -8352,6 +8678,11 @@
                   "text": "void"
                 }
               }
+            },
+            {
+              "kind": "field",
+              "name": "onBeforeMatch",
+              "privacy": "private"
             }
           ],
           "events": [
@@ -8372,6 +8703,15 @@
               "default": "false",
               "description": "Whether the collapsible content region is expanded.",
               "fieldName": "expanded"
+            },
+            {
+              "name": "searchable-when-collapsed",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "When true, collapsed content uses `hidden=\"until-found\"` and listens for `beforematch`\nso browser Find-in-Page automatically reveals and expands matching content.",
+              "fieldName": "searchableWhenCollapsed"
             },
             {
               "name": "inline-bleed",
@@ -8521,6 +8861,66 @@
               },
               "default": "\"\"",
               "attribute": "secondary-action"
+            },
+            {
+              "kind": "field",
+              "name": "primaryActionType",
+              "type": {
+                "text": "\"button\" | \"submit\" | \"reset\""
+              },
+              "default": "\"button\"",
+              "description": "Button `type` forwarded to the primary action (`\"button\"`, `\"submit\"`, or `\"reset\"`).",
+              "attribute": "primary-action-type"
+            },
+            {
+              "kind": "field",
+              "name": "secondaryActionType",
+              "type": {
+                "text": "\"button\" | \"submit\" | \"reset\""
+              },
+              "default": "\"button\"",
+              "description": "Button `type` forwarded to the secondary action (`\"button\"`, `\"submit\"`, or `\"reset\"`).",
+              "attribute": "secondary-action-type"
+            },
+            {
+              "kind": "field",
+              "name": "primaryActionForm",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "External `<form id=\"...\">` associated with the primary action button.",
+              "attribute": "primary-action-form"
+            },
+            {
+              "kind": "field",
+              "name": "secondaryActionForm",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "External `<form id=\"...\">` associated with the secondary action button.",
+              "attribute": "secondary-action-form"
+            },
+            {
+              "kind": "field",
+              "name": "actionsLayout",
+              "type": {
+                "text": "\"end\" | \"stacked\" | \"split\""
+              },
+              "default": "\"end\"",
+              "description": "Layout alignment for the actions footer (`\"end\"`, `\"stacked\"`, or `\"split\"`).",
+              "attribute": "actions-layout",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "ariaDescription",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "Accessible description forwarded to the inner `<dialog>` or inline dialog card.",
+              "attribute": "aria-description",
+              "reflects": true
             },
             {
               "kind": "field",
@@ -9068,6 +9468,58 @@
               },
               "default": "\"\"",
               "fieldName": "secondaryAction"
+            },
+            {
+              "name": "primary-action-type",
+              "type": {
+                "text": "\"button\" | \"submit\" | \"reset\""
+              },
+              "default": "\"button\"",
+              "description": "Button `type` forwarded to the primary action (`\"button\"`, `\"submit\"`, or `\"reset\"`).",
+              "fieldName": "primaryActionType"
+            },
+            {
+              "name": "secondary-action-type",
+              "type": {
+                "text": "\"button\" | \"submit\" | \"reset\""
+              },
+              "default": "\"button\"",
+              "description": "Button `type` forwarded to the secondary action (`\"button\"`, `\"submit\"`, or `\"reset\"`).",
+              "fieldName": "secondaryActionType"
+            },
+            {
+              "name": "primary-action-form",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "External `<form id=\"...\">` associated with the primary action button.",
+              "fieldName": "primaryActionForm"
+            },
+            {
+              "name": "secondary-action-form",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "External `<form id=\"...\">` associated with the secondary action button.",
+              "fieldName": "secondaryActionForm"
+            },
+            {
+              "name": "actions-layout",
+              "type": {
+                "text": "\"end\" | \"stacked\" | \"split\""
+              },
+              "default": "\"end\"",
+              "description": "Layout alignment for the actions footer (`\"end\"`, `\"stacked\"`, or `\"split\"`).",
+              "fieldName": "actionsLayout"
+            },
+            {
+              "name": "aria-description",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "Accessible description forwarded to the inner `<dialog>` or inline dialog card.",
+              "fieldName": "ariaDescription"
             },
             {
               "name": "primary-disabled",
@@ -15977,6 +16429,42 @@
               "attribute": "badge-label"
             },
             {
+              "kind": "field",
+              "name": "loading",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Shows an inline spinner, sets `aria-busy=\"true\"`, and suppresses click activation while busy.",
+              "attribute": "loading",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "touchTarget",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Expands the invisible hit target to `44x44px` on compact `s`/`xs` buttons without shifting visual layout.",
+              "attribute": "touch-target",
+              "reflects": true
+            },
+            {
+              "kind": "method",
+              "name": "isBusy",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "stateClasses",
               "privacy": "protected",
@@ -16064,6 +16552,20 @@
               },
               "default": "\"button\"",
               "attribute": "type",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "formId",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional external `<form id=\"...\">` target for `type=\"submit\"` or `type=\"reset\"` across Shadow DOM boundaries.",
+              "attribute": "form",
               "reflects": true,
               "inheritedFrom": {
                 "name": "LustrousButtonBase",
@@ -16403,6 +16905,24 @@
               "fieldName": "badgeLabel"
             },
             {
+              "name": "loading",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Shows an inline spinner, sets `aria-busy=\"true\"`, and suppresses click activation while busy.",
+              "fieldName": "loading"
+            },
+            {
+              "name": "touch-target",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Expands the invisible hit target to `44x44px` on compact `s`/`xs` buttons without shifting visual layout.",
+              "fieldName": "touchTarget"
+            },
+            {
               "name": "disabled",
               "type": {
                 "text": "boolean"
@@ -16421,6 +16941,18 @@
               },
               "default": "\"button\"",
               "fieldName": "type",
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "name": "form",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional external `<form id=\"...\">` target for `type=\"submit\"` or `type=\"reset\"` across Shadow DOM boundaries.",
+              "fieldName": "formId",
               "inheritedFrom": {
                 "name": "LustrousButtonBase",
                 "module": "src/components/lustrous-button/button-base.ts"
@@ -16913,6 +17445,16 @@
               "default": "\"no-referrer\"",
               "description": "Referrer policy forwarded to `<img>`.",
               "attribute": "referrerpolicy"
+            },
+            {
+              "kind": "field",
+              "name": "crossorigin",
+              "type": {
+                "text": "\"\" | \"anonymous\" | \"use-credentials\" | undefined"
+              },
+              "description": "Optional CORS mode forwarded to `<img>` (`\"anonymous\"` or `\"use-credentials\"`).",
+              "attribute": "crossorigin",
+              "reflects": true
             },
             {
               "kind": "field",
@@ -17785,6 +18327,14 @@
               "default": "\"no-referrer\"",
               "description": "Referrer policy forwarded to `<img>`.",
               "fieldName": "referrerPolicy"
+            },
+            {
+              "name": "crossorigin",
+              "type": {
+                "text": "\"\" | \"anonymous\" | \"use-credentials\" | undefined"
+              },
+              "description": "Optional CORS mode forwarded to `<img>` (`\"anonymous\"` or `\"use-credentials\"`).",
+              "fieldName": "crossorigin"
             },
             {
               "name": "draggable",
@@ -20001,6 +20551,21 @@
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
               }
+            },
+            {
+              "kind": "field",
+              "name": "ariaDescription",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "Accessible description forwarded to the inner `<dialog>` element.",
+              "attribute": "aria-description",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
             }
           ],
           "events": [
@@ -20079,6 +20644,19 @@
             },
             {
               "name": "aria-label",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "name": "aria-description",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "Accessible description forwarded to the inner `<dialog>` element.",
+              "fieldName": "ariaDescription",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -25828,6 +26406,17 @@
               "kind": "field",
               "name": "onDefaultSlotChange",
               "privacy": "protected"
+            },
+            {
+              "kind": "field",
+              "name": "ariaDescription",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "Accessible description forwarded to the inner `<dialog>` element.",
+              "attribute": "aria-description",
+              "reflects": true
             }
           ],
           "events": [
@@ -25853,6 +26442,15 @@
           "attributes": [
             {
               "name": "aria-label"
+            },
+            {
+              "name": "aria-description",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "Accessible description forwarded to the inner `<dialog>` element.",
+              "fieldName": "ariaDescription"
             },
             {
               "name": "open",
@@ -27251,6 +27849,21 @@
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
               }
+            },
+            {
+              "kind": "field",
+              "name": "ariaDescription",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "Accessible description forwarded to the inner `<dialog>` element.",
+              "attribute": "aria-description",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
             }
           ],
           "events": [
@@ -27391,6 +28004,19 @@
             },
             {
               "name": "aria-label",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "name": "aria-description",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "Accessible description forwarded to the inner `<dialog>` element.",
+              "fieldName": "ariaDescription",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -27692,6 +28318,16 @@
               },
               "default": "0",
               "attribute": "align-offset"
+            },
+            {
+              "kind": "field",
+              "name": "collisionPadding",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Minimum viewport edge padding (px) used when flipping/clamping the floating panel.",
+              "default": "8",
+              "attribute": "collision-padding"
             },
             {
               "kind": "field",
@@ -28686,6 +29322,15 @@
               },
               "default": "0",
               "fieldName": "alignOffset"
+            },
+            {
+              "name": "collision-padding",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Minimum viewport edge padding (px) used when flipping/clamping the floating panel.",
+              "default": "8",
+              "fieldName": "collisionPadding"
             },
             {
               "name": "size",
@@ -42786,6 +43431,20 @@
             },
             {
               "kind": "field",
+              "name": "formId",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional external `<form id=\"...\">` target for `type=\"submit\"` or `type=\"reset\"` across Shadow DOM boundaries.",
+              "attribute": "form",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "name",
               "type": {
                 "text": "string | undefined"
@@ -42962,6 +43621,20 @@
                 "text": "HTMLFormElement | null"
               },
               "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "isBusy",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
               "inheritedFrom": {
                 "name": "LustrousButtonBase",
                 "module": "src/components/lustrous-button/button-base.ts"
@@ -43162,6 +43835,18 @@
               },
               "default": "\"button\"",
               "fieldName": "type",
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "name": "form",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional external `<form id=\"...\">` target for `type=\"submit\"` or `type=\"reset\"` across Shadow DOM boundaries.",
+              "fieldName": "formId",
               "inheritedFrom": {
                 "name": "LustrousButtonBase",
                 "module": "src/components/lustrous-button/button-base.ts"
@@ -47612,6 +48297,21 @@
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
               }
+            },
+            {
+              "kind": "field",
+              "name": "ariaDescription",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "Accessible description forwarded to the inner `<dialog>` element.",
+              "attribute": "aria-description",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
             }
           ],
           "events": [
@@ -47655,6 +48355,19 @@
           "attributes": [
             {
               "name": "aria-label",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "name": "aria-description",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "Accessible description forwarded to the inner `<dialog>` element.",
+              "fieldName": "ariaDescription",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
@@ -48162,6 +48875,15 @@
             },
             {
               "kind": "field",
+              "name": "offset",
+              "type": {
+                "text": "string | number | undefined"
+              },
+              "description": "Optional viewport edge offset (e.g. `64` or `\"4rem\"`) applied via CSSOM for bottom/top chrome clearance.",
+              "attribute": "offset"
+            },
+            {
+              "kind": "field",
               "name": "snacks",
               "type": {
                 "text": "SnackItem[]"
@@ -48429,6 +49151,14 @@
               "default": "\"\"",
               "description": "Accessible label for each close button (defaults to `getLustrousLabels().close`).",
               "fieldName": "closeLabel"
+            },
+            {
+              "name": "offset",
+              "type": {
+                "text": "string | number | undefined"
+              },
+              "description": "Optional viewport edge offset (e.g. `64` or `\"4rem\"`) applied via CSSOM for bottom/top chrome clearance.",
+              "fieldName": "offset"
             }
           ],
           "superclass": {
@@ -49984,12 +50714,80 @@
             },
             {
               "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "LustrousTabsSize"
+              },
+              "default": "\"m\"",
+              "description": "Tab pill size (`\"m\"` default or `\"s\"` compact).",
+              "attribute": "size",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "overflowControls",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Shows accessible start/end horizontal scroll buttons whenever the tab list overflows.",
+              "attribute": "overflow-controls",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "scrollLeftLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Scroll tabs left\"",
+              "description": "Accessible label for the scroll-start overflow button.",
+              "attribute": "scroll-left-label"
+            },
+            {
+              "kind": "field",
+              "name": "scrollRightLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Scroll tabs right\"",
+              "description": "Accessible label for the scroll-end overflow button.",
+              "attribute": "scroll-right-label"
+            },
+            {
+              "kind": "field",
               "name": "panelSlots",
               "type": {
                 "text": "ReadonlySet<string>"
               },
               "privacy": "private",
               "default": "new Set()"
+            },
+            {
+              "kind": "field",
+              "name": "canScrollStart",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "canScrollEnd",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "listEl",
+              "type": {
+                "text": "HTMLDivElement | undefined"
+              },
+              "privacy": "private"
             },
             {
               "kind": "field",
@@ -50006,6 +50804,23 @@
                 "text": "MutationObserver | undefined"
               },
               "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "resizeObserver",
+              "type": {
+                "text": "ResizeObserver | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "overflowRaf",
+              "type": {
+                "text": "number | null"
+              },
+              "privacy": "private",
+              "default": "null"
             },
             {
               "kind": "method",
@@ -50039,6 +50854,44 @@
               },
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "syncOverflowObserver",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "scheduleOverflowMeasure",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "scrollByStep",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "direction",
+                  "type": {
+                    "text": "-1 | 1"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -50116,6 +50969,42 @@
               "default": "\"start\"",
               "description": "Horizontal alignment of the tab pills within the container (`start` or `center`).",
               "fieldName": "align"
+            },
+            {
+              "name": "size",
+              "type": {
+                "text": "LustrousTabsSize"
+              },
+              "default": "\"m\"",
+              "description": "Tab pill size (`\"m\"` default or `\"s\"` compact).",
+              "fieldName": "size"
+            },
+            {
+              "name": "overflow-controls",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Shows accessible start/end horizontal scroll buttons whenever the tab list overflows.",
+              "fieldName": "overflowControls"
+            },
+            {
+              "name": "scroll-left-label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Scroll tabs left\"",
+              "description": "Accessible label for the scroll-start overflow button.",
+              "fieldName": "scrollLeftLabel"
+            },
+            {
+              "name": "scroll-right-label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Scroll tabs right\"",
+              "description": "Accessible label for the scroll-end overflow button.",
+              "fieldName": "scrollRightLabel"
             }
           ],
           "superclass": {
@@ -55959,6 +56848,20 @@
             },
             {
               "kind": "field",
+              "name": "formId",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional external `<form id=\"...\">` target for `type=\"submit\"` or `type=\"reset\"` across Shadow DOM boundaries.",
+              "attribute": "form",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "name",
               "type": {
                 "text": "string | undefined"
@@ -56135,6 +57038,20 @@
                 "text": "HTMLFormElement | null"
               },
               "readonly": true,
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "isBusy",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
               "inheritedFrom": {
                 "name": "LustrousButtonBase",
                 "module": "src/components/lustrous-button/button-base.ts"
@@ -56333,6 +57250,18 @@
               },
               "default": "\"button\"",
               "fieldName": "type",
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "name": "form",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional external `<form id=\"...\">` target for `type=\"submit\"` or `type=\"reset\"` across Shadow DOM boundaries.",
+              "fieldName": "formId",
               "inheritedFrom": {
                 "name": "LustrousButtonBase",
                 "module": "src/components/lustrous-button/button-base.ts"
@@ -56710,6 +57639,50 @@
               }
             },
             {
+              "kind": "field",
+              "name": "loading",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Shows an inline spinner, sets `aria-busy=\"true\"`, and suppresses click activation while busy.",
+              "attribute": "loading",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "LustrousIconButton",
+                "module": "src/components/lustrous-icon-button/lustrous-icon-button.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "touchTarget",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Expands the invisible hit target to `44x44px` on compact `s`/`xs` buttons without shifting visual layout.",
+              "attribute": "touch-target",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "LustrousIconButton",
+                "module": "src/components/lustrous-icon-button/lustrous-icon-button.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "isBusy",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "buttonAriaDescribedBy",
               "privacy": "protected",
@@ -56787,6 +57760,20 @@
               },
               "default": "\"button\"",
               "attribute": "type",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "formId",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional external `<form id=\"...\">` target for `type=\"submit\"` or `type=\"reset\"` across Shadow DOM boundaries.",
+              "attribute": "form",
               "reflects": true,
               "inheritedFrom": {
                 "name": "LustrousButtonBase",
@@ -57145,6 +58132,32 @@
               }
             },
             {
+              "name": "loading",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Shows an inline spinner, sets `aria-busy=\"true\"`, and suppresses click activation while busy.",
+              "fieldName": "loading",
+              "inheritedFrom": {
+                "name": "LustrousIconButton",
+                "module": "src/components/lustrous-icon-button/lustrous-icon-button.ts"
+              }
+            },
+            {
+              "name": "touch-target",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Expands the invisible hit target to `44x44px` on compact `s`/`xs` buttons without shifting visual layout.",
+              "fieldName": "touchTarget",
+              "inheritedFrom": {
+                "name": "LustrousIconButton",
+                "module": "src/components/lustrous-icon-button/lustrous-icon-button.ts"
+              }
+            },
+            {
               "name": "disabled",
               "type": {
                 "text": "boolean"
@@ -57163,6 +58176,18 @@
               },
               "default": "\"button\"",
               "fieldName": "type",
+              "inheritedFrom": {
+                "name": "LustrousButtonBase",
+                "module": "src/components/lustrous-button/button-base.ts"
+              }
+            },
+            {
+              "name": "form",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Optional external `<form id=\"...\">` target for `type=\"submit\"` or `type=\"reset\"` across Shadow DOM boundaries.",
+              "fieldName": "formId",
               "inheritedFrom": {
                 "name": "LustrousButtonBase",
                 "module": "src/components/lustrous-button/button-base.ts"
@@ -59123,6 +60148,21 @@
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"
               }
+            },
+            {
+              "kind": "field",
+              "name": "ariaDescription",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "Accessible description forwarded to the inner `<dialog>` element.",
+              "attribute": "aria-description",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
             }
           ],
           "events": [
@@ -59316,6 +60356,19 @@
             },
             {
               "name": "aria-label",
+              "inheritedFrom": {
+                "name": "LustrousModal",
+                "module": "src/components/lustrous-modal/lustrous-modal.ts"
+              }
+            },
+            {
+              "name": "aria-description",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "Accessible description forwarded to the inner `<dialog>` element.",
+              "fieldName": "ariaDescription",
               "inheritedFrom": {
                 "name": "LustrousModal",
                 "module": "src/components/lustrous-modal/lustrous-modal.ts"

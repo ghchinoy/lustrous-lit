@@ -179,6 +179,8 @@ export class LustrousButtonBase extends LustrousElement {
 
   @property({ type: Boolean, reflect: true }) disabled = false;
   @property({ reflect: true }) type: "button" | "submit" | "reset" = "button";
+  /** Optional external `<form id="...">` target for `type="submit"` or `type="reset"` across Shadow DOM boundaries. */
+  @property({ attribute: "form", reflect: true }) formId?: string;
   @property({ reflect: true }) name?: string;
   @property({ reflect: true }) value?: string;
   @property({ reflect: true }) href?: string;
@@ -226,7 +228,18 @@ export class LustrousButtonBase extends LustrousElement {
   }
 
   get form(): HTMLFormElement | null {
+    if (this.formId) {
+      const root = this.getRootNode() as Document | ShadowRoot;
+      const byId =
+        root?.getElementById?.(this.formId) ??
+        (typeof document !== "undefined" ? document.getElementById(this.formId) : null);
+      return byId instanceof HTMLFormElement ? byId : null;
+    }
     return this.internals?.form ?? null;
+  }
+
+  protected isBusy(): boolean {
+    return false;
   }
 
   protected activate(_e: MouseEvent): void {
@@ -241,7 +254,7 @@ export class LustrousButtonBase extends LustrousElement {
   }
 
   private handleClick(e: MouseEvent) {
-    if (this.disabled) {
+    if (this.disabled || this.isBusy()) {
       e.preventDefault();
       e.stopImmediatePropagation();
       return;
@@ -296,6 +309,7 @@ export class LustrousButtonBase extends LustrousElement {
         type="button"
         ?disabled=${this.disabled}
         aria-disabled=${this.disabled ? (this.isAriaDisabled ? "true" : nothing) : (this.getAttribute("aria-disabled") ?? nothing)}
+        aria-busy=${this.isBusy() ? "true" : nothing}
         aria-label=${this.label || nothing}
         aria-describedby=${describedBy}
         aria-pressed=${ifDefined(this.buttonAriaPressed())}

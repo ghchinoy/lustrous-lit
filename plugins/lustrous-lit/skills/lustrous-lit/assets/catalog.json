@@ -1,6 +1,6 @@
 {
   "package": "@ghchinoy/lustrous-lit",
-  "version": "0.8.4",
+  "version": "0.9.0",
   "breakpoints": {
     "mobile": "(max-width: 768px)",
     "aboveMobile": "(width > 768px)",
@@ -334,6 +334,56 @@
           "type": "string",
           "default": "\"\"",
           "description": "Accessible description for the secondary action button, forwarded via `aria-description` onto `<lustrous-button>`."
+        },
+        {
+          "name": "primaryActionHref",
+          "attribute": "primary-action-href",
+          "type": "string | undefined",
+          "description": "Optional link URL for the primary action button (sanitized via `sanitizeHref()` in `<lustrous-button>`)."
+        },
+        {
+          "name": "primaryActionTarget",
+          "attribute": "primary-action-target",
+          "type": "string | undefined",
+          "description": "Optional link target for the primary action button."
+        },
+        {
+          "name": "primaryActionRel",
+          "attribute": "primary-action-rel",
+          "type": "string | undefined",
+          "description": "Optional link `rel` for the primary action button (defaults to `noopener noreferrer` for `_blank`)."
+        },
+        {
+          "name": "primaryActionDisabled",
+          "attribute": "primary-action-disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the primary action button."
+        },
+        {
+          "name": "secondaryActionHref",
+          "attribute": "secondary-action-href",
+          "type": "string | undefined",
+          "description": "Optional link URL for the secondary action button (sanitized via `sanitizeHref()` in `<lustrous-button>`)."
+        },
+        {
+          "name": "secondaryActionTarget",
+          "attribute": "secondary-action-target",
+          "type": "string | undefined",
+          "description": "Optional link target for the secondary action button."
+        },
+        {
+          "name": "secondaryActionRel",
+          "attribute": "secondary-action-rel",
+          "type": "string | undefined",
+          "description": "Optional link `rel` for the secondary action button (defaults to `noopener noreferrer` for `_blank`)."
+        },
+        {
+          "name": "secondaryActionDisabled",
+          "attribute": "secondary-action-disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the secondary action button."
         },
         {
           "name": "clickable",
@@ -1236,6 +1286,14 @@
           "description": "Whether the collapsible content region is expanded."
         },
         {
+          "name": "searchableWhenCollapsed",
+          "attribute": "searchable-when-collapsed",
+          "type": "boolean",
+          "default": "false",
+          "reflects": true,
+          "description": "When true, collapsed content uses `hidden=\"until-found\"` and listens for `beforematch` so browser Find-in-Page automatically reveals and expands matching content."
+        },
+        {
           "name": "inlineBleed",
           "attribute": "inline-bleed",
           "type": "LustrousPaddingValue | undefined",
@@ -1312,6 +1370,48 @@
           "attribute": "secondary-action",
           "type": "string",
           "default": "\"\""
+        },
+        {
+          "name": "primaryActionType",
+          "attribute": "primary-action-type",
+          "type": "\"button\" | \"submit\" | \"reset\"",
+          "default": "\"button\"",
+          "description": "Button `type` forwarded to the primary action (`\"button\"`, `\"submit\"`, or `\"reset\"`)."
+        },
+        {
+          "name": "secondaryActionType",
+          "attribute": "secondary-action-type",
+          "type": "\"button\" | \"submit\" | \"reset\"",
+          "default": "\"button\"",
+          "description": "Button `type` forwarded to the secondary action (`\"button\"`, `\"submit\"`, or `\"reset\"`)."
+        },
+        {
+          "name": "primaryActionForm",
+          "attribute": "primary-action-form",
+          "type": "string | undefined",
+          "description": "External `<form id=\"...\">` associated with the primary action button."
+        },
+        {
+          "name": "secondaryActionForm",
+          "attribute": "secondary-action-form",
+          "type": "string | undefined",
+          "description": "External `<form id=\"...\">` associated with the secondary action button."
+        },
+        {
+          "name": "actionsLayout",
+          "attribute": "actions-layout",
+          "type": "\"end\" | \"stacked\" | \"split\"",
+          "default": "\"end\"",
+          "reflects": true,
+          "description": "Layout alignment for the actions footer (`\"end\"`, `\"stacked\"`, or `\"split\"`)."
+        },
+        {
+          "name": "ariaDescription",
+          "attribute": "aria-description",
+          "type": "string | null",
+          "default": "null",
+          "reflects": true,
+          "description": "Accessible description forwarded to the inner `<dialog>` or inline dialog card."
         },
         {
           "name": "primaryDisabled",
@@ -1966,6 +2066,22 @@
           "type": "string",
           "default": "\"\"",
           "description": "Accessible description exposed via `aria-describedby` when `badge` is set (defaults to `getLustrousLabels().unreadNotification`)."
+        },
+        {
+          "name": "loading",
+          "attribute": "loading",
+          "type": "boolean",
+          "default": "false",
+          "reflects": true,
+          "description": "Shows an inline spinner, sets `aria-busy=\"true\"`, and suppresses click activation while busy."
+        },
+        {
+          "name": "touchTarget",
+          "attribute": "touch-target",
+          "type": "boolean",
+          "default": "false",
+          "reflects": true,
+          "description": "Expands the invisible hit target to `44x44px` on compact `s`/`xs` buttons without shifting visual layout."
         }
       ],
       "events": [],
@@ -2046,6 +2162,13 @@
           "type": "ReferrerPolicy",
           "default": "\"no-referrer\"",
           "description": "Referrer policy forwarded to `<img>`."
+        },
+        {
+          "name": "crossorigin",
+          "attribute": "crossorigin",
+          "type": "\"\" | \"anonymous\" | \"use-credentials\" | undefined",
+          "reflects": true,
+          "description": "Optional CORS mode forwarded to `<img>` (`\"anonymous\"` or `\"use-credentials\"`)."
         },
         {
           "name": "imgDraggable",
@@ -2785,6 +2908,14 @@
           "name": "initialFocus",
           "type": "HTMLElement | (() => HTMLElement | null | undefined) | null | undefined",
           "description": "Element (or resolver) focused when the modal opens. Takes priority over `[autofocus]` and the first focusable element. Property only."
+        },
+        {
+          "name": "ariaDescription",
+          "attribute": "aria-description",
+          "type": "string | null",
+          "default": "null",
+          "reflects": true,
+          "description": "Accessible description forwarded to the inner `<dialog>` element."
         }
       ],
       "events": [
@@ -2951,6 +3082,13 @@
           "attribute": "align-offset",
           "type": "number",
           "default": "0"
+        },
+        {
+          "name": "collisionPadding",
+          "attribute": "collision-padding",
+          "type": "number | undefined",
+          "default": "8",
+          "description": "Minimum viewport edge padding (px) used when flipping/clamping the floating panel."
         },
         {
           "name": "size",
@@ -5131,6 +5269,12 @@
           "type": "string",
           "default": "\"\"",
           "description": "Accessible label for each close button (defaults to `getLustrousLabels().close`)."
+        },
+        {
+          "name": "offset",
+          "attribute": "offset",
+          "type": "string | number | undefined",
+          "description": "Optional viewport edge offset (e.g. `64` or `\"4rem\"`) applied via CSSOM for bottom/top chrome clearance."
         }
       ],
       "events": [
@@ -5417,6 +5561,36 @@
           "default": "\"start\"",
           "reflects": true,
           "description": "Horizontal alignment of the tab pills within the container (`start` or `center`)."
+        },
+        {
+          "name": "size",
+          "attribute": "size",
+          "type": "LustrousTabsSize",
+          "default": "\"m\"",
+          "reflects": true,
+          "description": "Tab pill size (`\"m\"` default or `\"s\"` compact)."
+        },
+        {
+          "name": "overflowControls",
+          "attribute": "overflow-controls",
+          "type": "boolean",
+          "default": "false",
+          "reflects": true,
+          "description": "Shows accessible start/end horizontal scroll buttons whenever the tab list overflows."
+        },
+        {
+          "name": "scrollLeftLabel",
+          "attribute": "scroll-left-label",
+          "type": "string",
+          "default": "\"Scroll tabs left\"",
+          "description": "Accessible label for the scroll-start overflow button."
+        },
+        {
+          "name": "scrollRightLabel",
+          "attribute": "scroll-right-label",
+          "type": "string",
+          "default": "\"Scroll tabs right\"",
+          "description": "Accessible label for the scroll-end overflow button."
         }
       ],
       "events": [

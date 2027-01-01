@@ -355,6 +355,22 @@ export class LustrousBanner extends LustrousElement {
   @property({ attribute: "primary-action-description" }) primaryActionDescription = "";
   /** Accessible description for the secondary action button, forwarded via `aria-description` onto `<lustrous-button>`. */
   @property({ attribute: "secondary-action-description" }) secondaryActionDescription = "";
+  /** Optional link URL for the primary action button (sanitized via `sanitizeHref()` in `<lustrous-button>`). */
+  @property({ attribute: "primary-action-href" }) primaryActionHref?: string;
+  /** Optional link target for the primary action button. */
+  @property({ attribute: "primary-action-target" }) primaryActionTarget?: string;
+  /** Optional link `rel` for the primary action button (defaults to `noopener noreferrer` for `_blank`). */
+  @property({ attribute: "primary-action-rel" }) primaryActionRel?: string;
+  /** Disables the primary action button. */
+  @property({ type: Boolean, attribute: "primary-action-disabled" }) primaryActionDisabled = false;
+  /** Optional link URL for the secondary action button (sanitized via `sanitizeHref()` in `<lustrous-button>`). */
+  @property({ attribute: "secondary-action-href" }) secondaryActionHref?: string;
+  /** Optional link target for the secondary action button. */
+  @property({ attribute: "secondary-action-target" }) secondaryActionTarget?: string;
+  /** Optional link `rel` for the secondary action button (defaults to `noopener noreferrer` for `_blank`). */
+  @property({ attribute: "secondary-action-rel" }) secondaryActionRel?: string;
+  /** Disables the secondary action button. */
+  @property({ type: Boolean, attribute: "secondary-action-disabled" }) secondaryActionDisabled = false;
   /** Makes the entire banner surface a keyboard-operable `<button>` firing `lustrous-click`. */
   @property({ type: Boolean, reflect: true }) clickable = false;
   /** Shows a dismiss icon button. */
@@ -364,6 +380,8 @@ export class LustrousBanner extends LustrousElement {
 
   @state() private hasSlotted = false;
   @state() private hasLeadingMediaSlot = false;
+  @state() private hasActionsSlot = false;
+  @state() private hasHeadingSlot = false;
   private readonly arrivedWithShadowRoot = Boolean(this.shadowRoot);
 
   private static hasMeaningfulNodes(nodes: Iterable<Node>, mode: "default-raw" | "leading-raw" | "assigned"): boolean {
@@ -409,9 +427,29 @@ export class LustrousBanner extends LustrousElement {
     }
   }
 
+  private syncNamedSlot(name: "actions" | "heading" | "media", slot?: HTMLSlotElement | null): boolean {
+    if (isServer) return false;
+    const target =
+      slot ?? (this.shadowRoot ? this.renderRoot.querySelector<HTMLSlotElement>(`slot[name="${name}"]`) : null);
+    if (target && typeof target.assignedNodes === "function") {
+      return LustrousBanner.hasMeaningfulNodes(target.assignedNodes({ flatten: true }), "assigned");
+    }
+    if (this.childNodes && typeof this.childNodes[Symbol.iterator] === "function") {
+      for (const n of this.childNodes) {
+        if (n.nodeType === 1 && (n as Element).getAttribute?.("slot") === name) return true;
+      }
+    }
+    return false;
+  }
+
   private syncSlots(): void {
     this.syncDefaultSlot();
     this.syncLeadingMediaSlot();
+    this.hasActionsSlot = this.syncNamedSlot("actions");
+    this.hasHeadingSlot = this.syncNamedSlot("heading");
+    if (!this.hasLeadingMediaSlot) {
+      this.hasLeadingMediaSlot = this.syncNamedSlot("media");
+    }
   }
 
   override connectedCallback(): void {
@@ -454,8 +492,26 @@ export class LustrousBanner extends LustrousElement {
   private onLeadingMediaSlotChange(e: Event): void {
     if (!this.isConnected) return;
     const slot = this.resolveLiveSlot(e, 'slot[name="leading-media"]');
-    if (!slot) return;
-    this.syncLeadingMediaSlot(slot);
+    if (slot) {
+      this.syncLeadingMediaSlot(slot);
+      if (!this.hasLeadingMediaSlot) {
+        this.hasLeadingMediaSlot = this.syncNamedSlot("media");
+      }
+      return;
+    }
+    this.hasLeadingMediaSlot = this.syncNamedSlot("media");
+  }
+
+  private onActionsSlotChange(e: Event): void {
+    if (!this.isConnected) return;
+    const slot = this.resolveLiveSlot(e, 'slot[name="actions"]');
+    this.hasActionsSlot = this.syncNamedSlot("actions", slot);
+  }
+
+  private onHeadingSlotChange(e: Event): void {
+    if (!this.isConnected) return;
+    const slot = this.resolveLiveSlot(e, 'slot[name="heading"]');
+    this.hasHeadingSlot = this.syncNamedSlot("heading", slot);
   }
 
   private onAction(action: LustrousBannerAction) {
@@ -514,7 +570,7 @@ export class LustrousBanner extends LustrousElement {
 
   protected override render() {
     const labels = getLustrousLabels();
-    const hasActions = !this.clickable && !!(this.primaryAction || this.secondaryAction);
+    const hasActions = !this.clickable && !!(this.primaryAction || this.secondaryAction || this.hasActionsSlot);
     const autoRow = this.layout === "auto" && !this.description && !hasActions && !this.hasSlotted;
     const isRowLayout = this.layout === "row" || autoRow;
     const isResponsiveRow = isRowLayout && this.mobileLayout === "column";
@@ -523,10 +579,11 @@ export class LustrousBanner extends LustrousElement {
     const hasMedia = this.hasLeadingMediaSlot || !!(this.icon || this.imageUrl);
     const separate = this.mediaPlacement === "separate" || isRowLayout;
     const showLeadingMediaSeparate = this.hasLeadingMediaSlot && separate;
-    const showLeadingMediaInline = this.hasLeadingMediaSlot && !separate && Boolean(this.heading || this.badge);
-    const leadingMediaSlot = html`<slot name="leading-media" @slotchange=${this.onLeadingMediaSlotChange}></slot>`;
+    const showLeadingMediaInline =
+      this.hasLeadingMediaSlot && !separate && Boolean(this.heading || this.hasHeadingSlot || this.badge);
+    const leadingMediaSlot = html`<slot name="leading-media" @slotchange=${this.onLeadingMediaSlotChange}></slot><slot name="media" @slotchange=${this.onLeadingMediaSlotChange}></slot>`;
     const brightControls = this.variant !== "overlay";
-    const hasHeading = Boolean(this.heading.trim());
+    const hasHeading = Boolean(this.heading.trim()) || this.hasHeadingSlot;
     const hasDescription = Boolean(this.description.trim());
 
     const layoutClasses = [
@@ -550,18 +607,19 @@ export class LustrousBanner extends LustrousElement {
         ? html`<span class="media">${showLeadingMediaSeparate ? leadingMediaSlot : this.renderMedia(false)}</span>`
         : nothing}
       ${!showLeadingMediaSeparate && !showLeadingMediaInline
-        ? html`<slot name="leading-media" hidden @slotchange=${this.onLeadingMediaSlotChange}></slot>`
+        ? html`<slot name="leading-media" hidden @slotchange=${this.onLeadingMediaSlotChange}></slot><slot name="media" hidden @slotchange=${this.onLeadingMediaSlotChange}></slot>`
         : nothing}
       <div class="text">
-        ${this.heading || this.badge
+        ${this.heading || this.hasHeadingSlot || this.badge
           ? html`<div class="title-row">
               ${hasMedia && !separate
                 ? html`<span class="media">${showLeadingMediaInline ? leadingMediaSlot : this.renderMedia(true)}</span>`
                 : nothing}
               ${this.heading ? this.renderHeading() : nothing}
+              <slot name="heading" @slotchange=${this.onHeadingSlotChange}></slot>
               ${this.badge ? html`<lustrous-badge class="title-badge">${this.badge}</lustrous-badge>` : nothing}
             </div>`
-          : nothing}
+          : html`<slot name="heading" hidden @slotchange=${this.onHeadingSlotChange}></slot>`}
         ${this.description ? html`<p id="description" class="description">${this.description}</p>` : nothing}
         <slot @slotchange=${this.onDefaultSlotChange}></slot>
       </div>
@@ -606,26 +664,36 @@ export class LustrousBanner extends LustrousElement {
       ${topContent}
       ${hasActions
         ? html`<div class="actions">
-            ${this.secondaryAction
-              ? html`<lustrous-button
-                  size="m"
-                  variant=${this.secondaryActionVariant}
-                  aria-description=${secondaryDesc || nothing}
-                  @click=${() => this.onAction("secondary")}
-                  >${this.secondaryAction}</lustrous-button
-                >`
-              : nothing}
-            ${this.primaryAction
-              ? html`<lustrous-button
-                  size="m"
-                  variant=${resolvedPrimaryVariant}
-                  aria-description=${primaryDesc || nothing}
-                  @click=${() => this.onAction("primary")}
-                  >${this.primaryAction}</lustrous-button
-                >`
-              : nothing}
+            <slot name="actions" @slotchange=${this.onActionsSlotChange}>
+              ${this.secondaryAction
+                ? html`<lustrous-button
+                    size="m"
+                    variant=${this.secondaryActionVariant}
+                    href=${this.secondaryActionHref ?? nothing}
+                    target=${this.secondaryActionTarget ?? nothing}
+                    rel=${this.secondaryActionRel ?? nothing}
+                    ?disabled=${this.secondaryActionDisabled}
+                    aria-description=${secondaryDesc || nothing}
+                    @click=${() => this.onAction("secondary")}
+                    >${this.secondaryAction}</lustrous-button
+                  >`
+                : nothing}
+              ${this.primaryAction
+                ? html`<lustrous-button
+                    size="m"
+                    variant=${resolvedPrimaryVariant}
+                    href=${this.primaryActionHref ?? nothing}
+                    target=${this.primaryActionTarget ?? nothing}
+                    rel=${this.primaryActionRel ?? nothing}
+                    ?disabled=${this.primaryActionDisabled}
+                    aria-description=${primaryDesc || nothing}
+                    @click=${() => this.onAction("primary")}
+                    >${this.primaryAction}</lustrous-button
+                  >`
+                : nothing}
+            </slot>
           </div>`
-        : nothing}
+        : html`<slot name="actions" hidden @slotchange=${this.onActionsSlotChange}></slot>`}
       ${dismissButton}
     </section>`;
   }

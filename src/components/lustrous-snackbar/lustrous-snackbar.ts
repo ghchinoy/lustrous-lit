@@ -102,7 +102,7 @@ export class LustrousSnackbar extends LustrousElement {
         width: auto;
         max-width: 100%;
         padding: var(--lustrous-space-l);
-        bottom: var(--lustrous-snackbar-bottom-offset);
+        bottom: var(--_lustrous-snackbar-offset, var(--lustrous-snackbar-bottom-offset));
         inset-inline-start: 0;
         pointer-events: none;
         z-index: var(--lustrous-z-snackbar);
@@ -111,7 +111,7 @@ export class LustrousSnackbar extends LustrousElement {
         display: none;
       }
       :host([position^="top"]) .viewport {
-        top: var(--lustrous-snackbar-top-offset);
+        top: var(--_lustrous-snackbar-offset, var(--lustrous-snackbar-top-offset));
         bottom: auto;
         flex-direction: column;
       }
@@ -229,6 +229,21 @@ export class LustrousSnackbar extends LustrousElement {
   @property() label = "";
   /** Accessible label for each close button (defaults to `getLustrousLabels().close`). */
   @property({ attribute: "close-label" }) closeLabel = "";
+  /** Optional viewport edge offset (e.g. `64` or `"4rem"`) applied via CSSOM for bottom/top chrome clearance. */
+  @property() offset?: string | number;
+
+  protected override updated(changed: Map<PropertyKey, unknown>): void {
+    super.updated(changed);
+    if (changed.has("offset") && this.style) {
+      const raw = this.offset === undefined || this.offset === null ? "" : String(this.offset).trim();
+      if (!raw) {
+        this.style.removeProperty("--_lustrous-snackbar-offset");
+      } else {
+        const cssVal = /^\d+(?:\.\d+)?$/.test(raw) ? `${raw}px` : raw;
+        this.style.setProperty("--_lustrous-snackbar-offset", cssVal);
+      }
+    }
+  }
 
   @state() private snacks: SnackItem[] = [];
   @state() private politeText = "";

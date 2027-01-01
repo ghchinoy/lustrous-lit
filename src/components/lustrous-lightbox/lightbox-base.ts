@@ -565,6 +565,7 @@ export class LustrousLightboxBase extends LustrousModal {
         part="dialog"
         tabindex="-1"
         aria-label=${this.label || nothing}
+        aria-description=${this.ariaDescription || nothing}
         @cancel=${this.onCancel}
         @close=${this.onNativeClose}
         @pointerdown=${this.onPointerDown}

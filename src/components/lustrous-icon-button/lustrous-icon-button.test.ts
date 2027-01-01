@@ -81,4 +81,26 @@ describe("lustrous-icon-button", () => {
     expect(btn.hasAttribute("aria-describedby")).toBe(false);
     expect(el.shadowRoot!.getElementById("badge-desc")).toBeNull();
   });
+
+  it("supports loading state (spinner, aria-busy, click suppression) and touch-target hit-area expansion", async () => {
+    const el = await fixture<LustrousIconButton>(
+      `<lustrous-icon-button icon="bolt" size="xs" loading touch-target aria-label="Syncing"></lustrous-icon-button>`,
+    );
+    const btn = el.shadowRoot!.querySelector<HTMLButtonElement>("[part=button]")!;
+    expect(el.shadowRoot!.querySelector("lustrous-spinner")).not.toBeNull();
+    expect(btn.getAttribute("aria-busy")).toBe("true");
+    expect(el.hasAttribute("touch-target")).toBe(true);
+
+    let clicked = false;
+    el.addEventListener("click", () => {
+      clicked = true;
+    });
+    btn.click();
+    expect(clicked).toBe(false);
+
+    el.loading = false;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("lustrous-spinner")).toBeNull();
+    expect(btn.hasAttribute("aria-busy")).toBe(false);
+  });
 });

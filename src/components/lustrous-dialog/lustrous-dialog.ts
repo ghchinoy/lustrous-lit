@@ -181,6 +181,13 @@ export class LustrousDialog extends LustrousElement {
       .actions[hidden] {
         display: none;
       }
+      :host([actions-layout="stacked"]) .actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+      :host([actions-layout="split"]) .actions {
+        justify-content: space-between;
+      }
       @media (forced-colors: active) {
         .card {
           border: 1px solid CanvasText;
@@ -201,6 +208,19 @@ export class LustrousDialog extends LustrousElement {
   @property({ reflect: true }) size: LustrousDialogSize = "m";
   @property({ attribute: "primary-action" }) primaryAction = "";
   @property({ attribute: "secondary-action" }) secondaryAction = "";
+  /** Button `type` forwarded to the primary action (`"button"`, `"submit"`, or `"reset"`). @default "button" */
+  @property({ attribute: "primary-action-type" }) primaryActionType: "button" | "submit" | "reset" = "button";
+  /** Button `type` forwarded to the secondary action (`"button"`, `"submit"`, or `"reset"`). @default "button" */
+  @property({ attribute: "secondary-action-type" }) secondaryActionType: "button" | "submit" | "reset" = "button";
+  /** External `<form id="...">` associated with the primary action button. */
+  @property({ attribute: "primary-action-form" }) primaryActionForm?: string;
+  /** External `<form id="...">` associated with the secondary action button. */
+  @property({ attribute: "secondary-action-form" }) secondaryActionForm?: string;
+  /** Layout alignment for the actions footer (`"end"`, `"stacked"`, or `"split"`). @default "end" */
+  @property({ reflect: true, attribute: "actions-layout" }) actionsLayout: "end" | "stacked" | "split" = "end";
+  /** Accessible description forwarded to the inner `<dialog>` or inline dialog card. */
+  @property({ attribute: "aria-description", reflect: true })
+  override ariaDescription: string | null = null;
   @property({ type: Boolean, attribute: "primary-disabled" }) primaryDisabled = false;
   @property({ type: Boolean, attribute: "secondary-disabled" }) secondaryDisabled = false;
   /** Marks the primary action button `aria-disabled="true"` (visually disabled while staying focusable and emitting observable click events). */
@@ -509,6 +529,8 @@ export class LustrousDialog extends LustrousElement {
           ${this.secondaryAction
             ? html`<lustrous-button
                 variant="on-surface"
+                type=${this.secondaryActionType}
+                form=${this.secondaryActionForm ?? nothing}
                 ?disabled=${this.secondaryDisabled}
                 aria-disabled=${this.secondaryAriaDisabled ? "true" : nothing}
                 @click=${() => this.onAction("secondary")}
@@ -518,6 +540,8 @@ export class LustrousDialog extends LustrousElement {
           ${this.primaryAction
             ? html`<lustrous-button
                 variant="accent"
+                type=${this.primaryActionType}
+                form=${this.primaryActionForm ?? nothing}
                 ?disabled=${this.primaryDisabled}
                 aria-disabled=${this.primaryAriaDisabled ? "true" : nothing}
                 @click=${() => this.onAction("primary")}
@@ -540,6 +564,7 @@ export class LustrousDialog extends LustrousElement {
       role=${this.modal ? nothing : this.dialogRole}
       aria-labelledby=${this.modal || !hasTitle ? nothing : "heading"}
       aria-label=${this.modal || hasTitle || !fallbackLabel ? nothing : fallbackLabel}
+      aria-description=${this.modal || !this.ariaDescription ? nothing : this.ariaDescription}
     >
       <div part="scroller" class="scroller" tabindex=${this.scrollFocus.tabIndex("scroller")}>${this.renderDialogInner()}</div>
     </div>`;
@@ -564,6 +589,7 @@ export class LustrousDialog extends LustrousElement {
           .fallbackReturnFocus=${fallbackFocus}
           .initialFocus=${initialFocus}
           label=${modalLabel}
+          aria-description=${this.ariaDescription || nothing}
           @lustrous-close-request=${this.onModalCloseRequest}
           @lustrous-toggle=${this.onModalToggle}
           @lustrous-open-change-complete=${this.onModalOpenChangeComplete}
@@ -581,6 +607,7 @@ export class LustrousDialog extends LustrousElement {
         .fallbackReturnFocus=${fallbackFocus}
         .initialFocus=${initialFocus}
         label=${modalLabel}
+        aria-description=${this.ariaDescription || nothing}
         @lustrous-close-request=${this.onModalCloseRequest}
         @lustrous-toggle=${this.onModalToggle}
         @lustrous-open-change-complete=${this.onModalOpenChangeComplete}

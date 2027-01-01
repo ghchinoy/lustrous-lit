@@ -273,4 +273,18 @@ describe("lustrous-snackbar", () => {
       outside.remove();
     }
   });
+
+  it("applies viewport edge offset via CSSOM custom property without inline style leakage", async () => {
+    const el = await fixture<LustrousSnackbar>(`<lustrous-snackbar offset="64"></lustrous-snackbar>`);
+    await el.updateComplete;
+    expect(el.style.getPropertyValue("--_lustrous-snackbar-offset")).toBe("64px");
+
+    el.offset = "4rem";
+    await el.updateComplete;
+    expect(el.style.getPropertyValue("--_lustrous-snackbar-offset")).toBe("4rem");
+
+    el.offset = undefined;
+    await el.updateComplete;
+    expect(el.style.getPropertyValue("--_lustrous-snackbar-offset")).toBe("");
+  });
 });

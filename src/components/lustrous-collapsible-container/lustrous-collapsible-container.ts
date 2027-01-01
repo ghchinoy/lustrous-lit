@@ -1,4 +1,4 @@
-import { css, html, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { attrRules, paddingValues, toCss } from "../../internal/style-gen.js";
 import "../../theme/events.js";
@@ -83,6 +83,14 @@ export class LustrousCollapsibleContainer extends LustrousElement {
 
   /** Whether the collapsible content region is expanded. @default false */
   @property({ type: Boolean, reflect: true }) expanded = false;
+
+  /**
+   * When true, collapsed content uses `hidden="until-found"` and listens for `beforematch`
+   * so browser Find-in-Page automatically reveals and expands matching content.
+   * @default false
+   */
+  @property({ type: Boolean, reflect: true, attribute: "searchable-when-collapsed" })
+  searchableWhenCollapsed = false;
 
   /**
    * Spacing token matching children that bleed horizontally past the content box
@@ -175,9 +183,23 @@ export class LustrousCollapsibleContainer extends LustrousElement {
     }
   }
 
+  private onBeforeMatch = (): void => {
+    if (!this.expanded) {
+      this.toggle(true);
+    }
+  };
+
   protected override render() {
+    const untilFound = !this.expanded && this.searchableWhenCollapsed;
     return html`<slot name="trigger" @slotchange=${this.onTriggerSlotChange}></slot>
-      <div part="content" class="content" ?inert=${!this.expanded} aria-hidden=${this.expanded ? "false" : "true"}>
+      <div
+        part="content"
+        class="content"
+        hidden=${untilFound ? "until-found" : nothing}
+        ?inert=${!this.expanded && !untilFound}
+        aria-hidden=${this.expanded || untilFound ? nothing : "true"}
+        @beforematch=${this.onBeforeMatch}
+      >
         <div class="inner"><slot></slot></div>
       </div>`;
   }

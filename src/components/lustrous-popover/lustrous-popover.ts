@@ -261,6 +261,8 @@ export class LustrousPopover extends LustrousElement {
   @property({ reflect: true }) align: FloatingAlign = "center";
   @property({ type: Number }) offset?: number;
   @property({ type: Number, attribute: "align-offset" }) alignOffset = 0;
+  /** Minimum viewport edge padding (px) used when flipping/clamping the floating panel. @default 8 */
+  @property({ type: Number, attribute: "collision-padding" }) collisionPadding?: number;
   @property({ reflect: true }) size?: LustrousPopoverSize;
   @property({ reflect: true }) padding?: LustrousPaddingValue;
   @property({ attribute: "max-height" }) maxHeight?: string;
@@ -856,6 +858,7 @@ export class LustrousPopover extends LustrousElement {
         offset: this.resolvedOffset,
         alignOffset: this.resolvedAlignOffset(),
         originPadding: this.resolvedOriginPadding(),
+        ...(this.collisionPadding !== undefined ? { padding: this.collisionPadding } : {}),
       }),
       (placement) => this.onPlaced(placement),
     );

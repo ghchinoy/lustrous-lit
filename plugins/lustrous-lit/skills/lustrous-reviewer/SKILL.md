@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Requires Node.js >= 22.23.4 to execute scripts/audit-lustrous.mjs.
 metadata:
   author: ghchinoy
-  version: "0.8.4"
+  version: "0.9.0"
 ---
 
 # Lustrous Design System Code & Accessibility Reviewer (`lustrous-reviewer`)

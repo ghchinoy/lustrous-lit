@@ -1,5 +1,5 @@
-import { css, html, nothing, unsafeCSS } from "lit";
-import { customElement, property, queryAll, state } from "lit/decorators.js";
+import { css, html, nothing, unsafeCSS, type PropertyValues } from "lit";
+import { customElement, property, query, queryAll, state } from "lit/decorators.js";
 import "../../theme/events.js";
 import { LustrousElement } from "../../theme/lustrous-element.js";
 import {
@@ -10,10 +10,15 @@ import {
   lustrousType,
 } from "../../theme/theme.js";
 import { breakpoints } from "../../theme/tokens.js";
-import { renderIcon, type LustrousIconName } from "../../icons/runtime.js";
+import { chevronLeft } from "../../icons/chevronLeft.js";
+import { chevronRight } from "../../icons/chevronRight.js";
+import { registerCoreLustrousIcons, renderIcon, type LustrousIconName } from "../../icons/runtime.js";
+
+registerCoreLustrousIcons({ chevronLeft, chevronRight });
 
 export type LustrousTabsVariant = "pill" | "underline";
 export type LustrousTabsAlign = "start" | "center";
+export type LustrousTabsSize = "m" | "s";
 
 export interface LustrousTabItem {
   label: string;
@@ -135,7 +140,54 @@ export class LustrousTabs extends LustrousElement {
         outline: 2.5px solid var(--lustrous-color-on-surface);
         outline-offset: 2px;
       }
+      :host([size="s"]) .tab {
+        min-height: 36px;
+        padding-inline: var(--lustrous-space-m);
+        ${lustrousType("body-small-emphasized")}
+      }
+      .bar-shell {
+        position: relative;
+        display: flex;
+        align-items: center;
+        min-width: 0;
+      }
+      .bar-shell > .list,
+      .bar-shell > .list-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .scroll-btn {
+        all: unset;
+        box-sizing: border-box;
+        position: relative;
+        isolation: isolate;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: var(--lustrous-icon-button-size-s);
+        height: var(--lustrous-icon-button-size-s);
+        border-radius: var(--lustrous-radius-full);
+        background-color: var(--lustrous-color-surface-bright);
+        color: var(--lustrous-color-on-surface);
+        box-shadow: var(--lustrous-elevation-level1);
+        cursor: pointer;
+        user-select: none;
+      }
+      .scroll-btn[hidden] {
+        display: none;
+      }
+      .scroll-btn.start {
+        margin-inline-end: var(--lustrous-space-xs);
+      }
+      .scroll-btn.end {
+        margin-inline-start: var(--lustrous-space-xs);
+      }
       @media (forced-colors: active) {
+        .scroll-btn {
+          border: 1px solid ButtonBorder;
+          box-shadow: none;
+        }
         .tab[aria-selected="true"] {
           border: 1px solid Highlight;
         }
@@ -165,10 +217,23 @@ export class LustrousTabs extends LustrousElement {
   @property({ reflect: true }) variant: LustrousTabsVariant = "pill";
   /** Horizontal alignment of the tab pills within the container (`start` or `center`). @default "start" */
   @property({ reflect: true }) align: LustrousTabsAlign = "start";
+  /** Tab pill size (`"m"` default or `"s"` compact). @default "m" */
+  @property({ reflect: true }) size: LustrousTabsSize = "m";
+  /** Shows accessible start/end horizontal scroll buttons whenever the tab list overflows. @default false */
+  @property({ type: Boolean, reflect: true, attribute: "overflow-controls" }) overflowControls = false;
+  /** Accessible label for the scroll-start overflow button. */
+  @property({ attribute: "scroll-left-label" }) scrollLeftLabel = "Scroll tabs left";
+  /** Accessible label for the scroll-end overflow button. */
+  @property({ attribute: "scroll-right-label" }) scrollRightLabel = "Scroll tabs right";
 
   @state() private panelSlots: ReadonlySet<string> = new Set();
+  @state() private canScrollStart = false;
+  @state() private canScrollEnd = false;
+  @query(".list") private listEl?: HTMLDivElement;
   @queryAll("button.tab") private buttons!: NodeListOf<HTMLButtonElement>;
   private observer?: MutationObserver;
+  private resizeObserver?: ResizeObserver;
+  private overflowRaf: number | null = null;
 
   private tabValue(tab: LustrousTabItem, i: number): string {
     return tab.value ?? String(i);
@@ -194,6 +259,68 @@ export class LustrousTabs extends LustrousElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.observer?.disconnect();
+    this.resizeObserver?.disconnect();
+    if (this.overflowRaf !== null && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(this.overflowRaf);
+      this.overflowRaf = null;
+    }
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    if (changed.has("overflowControls") || changed.has("tabs") || changed.has("size") || changed.has("variant")) {
+      this.syncOverflowObserver();
+      this.scheduleOverflowMeasure();
+    }
+  }
+
+  private syncOverflowObserver(): void {
+    if (!this.overflowControls || !this.listEl || typeof ResizeObserver === "undefined") {
+      this.resizeObserver?.disconnect();
+      if (!this.overflowControls) {
+        this.canScrollStart = false;
+        this.canScrollEnd = false;
+      }
+      return;
+    }
+    this.resizeObserver ??= new ResizeObserver(() => this.scheduleOverflowMeasure());
+    this.resizeObserver.disconnect();
+    this.resizeObserver.observe(this.listEl);
+  }
+
+  private scheduleOverflowMeasure(): void {
+    if (!this.overflowControls || !this.listEl) return;
+    if (this.overflowRaf !== null) return;
+    const measure = () => {
+      this.overflowRaf = null;
+      const el = this.listEl;
+      if (!el || !this.overflowControls) return;
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      if (maxScroll <= 1) {
+        this.canScrollStart = false;
+        this.canScrollEnd = false;
+        return;
+      }
+      const pos = Math.abs(el.scrollLeft);
+      this.canScrollStart = pos > 1;
+      this.canScrollEnd = pos < maxScroll - 1;
+    };
+    if (typeof requestAnimationFrame === "function") {
+      this.overflowRaf = requestAnimationFrame(measure);
+    } else {
+      measure();
+    }
+  }
+
+  private scrollByStep(direction: -1 | 1): void {
+    const el = this.listEl;
+    if (!el) return;
+    const rtl = typeof getComputedStyle === "function" && getComputedStyle(this).direction === "rtl";
+    const step = Math.max(120, Math.round(el.clientWidth * 0.7)) * direction * (rtl ? -1 : 1);
+    const reduced =
+      typeof globalThis.matchMedia === "function" && globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy?.({ left: step, behavior: reduced ? "instant" : "smooth" });
+    this.scheduleOverflowMeasure();
   }
 
   private updatePanels() {
@@ -255,6 +382,7 @@ export class LustrousTabs extends LustrousElement {
       role="tablist"
       aria-label=${this.label || nothing}
       @keydown=${this.onKeydown}
+      @scroll=${this.overflowControls ? () => this.scheduleOverflowMeasure() : nothing}
     >
       ${this.tabs.map((tab, i) => {
         const v = this.tabValue(tab, i);
@@ -277,7 +405,33 @@ export class LustrousTabs extends LustrousElement {
         </button>`;
       })}
     </div>`;
-    return html`${centered ? html`<div class="list-wrap">${tabList}</div>` : tabList}
+    const bar = centered ? html`<div class="list-wrap">${tabList}</div>` : tabList;
+    const barWithControls = this.overflowControls
+      ? html`<div class="bar-shell">
+          <button
+            type="button"
+            part="scroll-start"
+            class="scroll-btn start focus-ring state-layer"
+            aria-label=${this.scrollLeftLabel}
+            ?hidden=${!this.canScrollStart}
+            @click=${() => this.scrollByStep(-1)}
+          >
+            ${renderIcon("chevronLeft", "s")}
+          </button>
+          ${bar}
+          <button
+            type="button"
+            part="scroll-end"
+            class="scroll-btn end focus-ring state-layer"
+            aria-label=${this.scrollRightLabel}
+            ?hidden=${!this.canScrollEnd}
+            @click=${() => this.scrollByStep(1)}
+          >
+            ${renderIcon("chevronRight", "s")}
+          </button>
+        </div>`
+      : bar;
+    return html`${barWithControls}
       ${activePanelExists
         ? html`<div
             part="panel"
