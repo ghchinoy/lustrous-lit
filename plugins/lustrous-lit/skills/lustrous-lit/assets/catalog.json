@@ -1,6 +1,6 @@
 {
   "package": "@ghchinoy/lustrous-lit",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "breakpoints": {
     "mobile": "(max-width: 768px)",
     "aboveMobile": "(width > 768px)",

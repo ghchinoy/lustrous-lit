@@ -1,6 +1,6 @@
 {
   "package": "@ghchinoy/lustrous-lit",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "tokens": [
     "--lustrous-color-accent",
     "--lustrous-color-accent-container",

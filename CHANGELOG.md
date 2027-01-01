@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.4] - 2027-01-01
+
+_Accessibility and security hardening patch: prevents `ModalTriggerController` from nesting interactive wrappers or overriding disabled controls, eliminates cubic tag-scanning in `audit-lustrous.mjs` `A11Y-04`, and scopes GitHub Pages write permissions strictly to the `deploy` job._
+
+### Fixed
+
+- **Accessibility (`ModalTriggerController`): prevent nested interactive wrappers and disabled control overrides (WCAG 2.2 SC 4.1.2 & SC 2.4.3):** Updated `ModalTriggerController` (`src/internal/modal-trigger.ts`) to recognize native and Lustrous interactive controls regardless of `disabled` or `tabindex="-1"`, detect interactive descendants inside wrapper elements without adding `role="button"` or `tabindex="0"` to the wrapper, place `aria-haspopup="dialog"` on the resolved interactive target (cleaning it up on unbind), and ignore clicks originating from disabled controls or descendants.
+
+### Security
+
+- **CLI hardening (`plugins/lustrous-lit/skills/lustrous-reviewer/scripts/audit-lustrous.mjs`): single-pass $O(N)$ `A11Y-04` landmark scan:** Replaced the per-link prefix rescans in `A11Y-04` with a single linear forward tag pass tracking prose and `nav` / `role="navigation"` depths (plus incremental line counting), reducing a 30.5 KB adversarial input from ~3.65 s to ~30 ms.
+- **CI/CD hardening (`.github/workflows/pages.yml`): least-privilege `build` job permissions:** Restricted top-level `permissions` in `pages.yml` to `contents: read` and moved `pages: write` and `id-token: write` strictly onto `jobs.deploy.permissions` so third-party build steps cannot mint OIDC tokens or call Pages APIs.
+
 ## [0.8.3] - 2026-12-31
 
 _Accessibility and security hardening release: ensures keyboard access for non-interactive modal triggers, sends `no-referrer` on banner and snackbar images, eliminates polynomial ReDoS in `audit-lustrous.mjs`, and hardens GitHub Actions workflows with least-privilege permissions and commit SHA pinning._
@@ -378,6 +391,7 @@ _Initial release._
 [#29]: https://github.com/ghchinoy/lustrous-lit/pull/29
 [#30]: https://github.com/ghchinoy/lustrous-lit/pull/30
 [#31]: https://github.com/ghchinoy/lustrous-lit/issues/31
+[0.8.4]: https://github.com/ghchinoy/lustrous-lit/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/ghchinoy/lustrous-lit/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/ghchinoy/lustrous-lit/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/ghchinoy/lustrous-lit/compare/v0.8.0...v0.8.1

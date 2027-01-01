@@ -358,8 +358,64 @@ describe("lustrous-modal", () => {
     expect(imgTrigger.hasAttribute("tabindex")).toBe(false);
     expect(imgTrigger.hasAttribute("role")).toBe(false);
     expect(imgTrigger.hasAttribute("aria-label")).toBe(false);
+    expect(imgTrigger.hasAttribute("aria-haspopup")).toBe(false);
     expect(nativeBtn.hasAttribute("tabindex")).toBe(false);
     expect(nativeBtn.hasAttribute("role")).toBe(false);
     expect(nativeBtn.getAttribute("aria-haspopup")).toBe("dialog");
+  });
+
+  it("does not add button roles or tabindex to disabled triggers or interactive wrappers", async () => {
+    const wrap = await fixture<HTMLElement>(`
+      <div>
+        <lustrous-modal id="disabled-native" label="Disabled Native">
+          <button slot="trigger" id="btn-disabled" disabled>Disabled</button>
+          <div><button>Close</button></div>
+        </lustrous-modal>
+        <lustrous-modal id="disabled-lustrous" label="Disabled Lustrous">
+          <lustrous-button slot="trigger" id="lbtn-disabled" disabled>Disabled</lustrous-button>
+          <div><button>Close</button></div>
+        </lustrous-modal>
+        <lustrous-modal id="wrapper-modal" label="Wrapper Modal">
+          <div slot="trigger" id="wrapper-trigger">
+            <button id="inner-btn">Open via wrapper</button>
+          </div>
+          <div><button id="wrapper-inside">Inside</button></div>
+        </lustrous-modal>
+      </div>
+    `);
+    const mDisabledNative = wrap.querySelector<LustrousModal>("#disabled-native")!;
+    const mDisabledLustrous = wrap.querySelector<LustrousModal>("#disabled-lustrous")!;
+    const mWrapper = wrap.querySelector<LustrousModal>("#wrapper-modal")!;
+    await Promise.all([mDisabledNative.updateComplete, mDisabledLustrous.updateComplete, mWrapper.updateComplete]);
+
+    const btnDisabled = wrap.querySelector<HTMLButtonElement>("#btn-disabled")!;
+    expect(btnDisabled.hasAttribute("tabindex")).toBe(false);
+    expect(btnDisabled.hasAttribute("role")).toBe(false);
+    expect(btnDisabled.getAttribute("aria-haspopup")).toBe("dialog");
+
+    const lbtnDisabled = wrap.querySelector<HTMLElement>("#lbtn-disabled")!;
+    expect(lbtnDisabled.hasAttribute("tabindex")).toBe(false);
+    expect(lbtnDisabled.hasAttribute("role")).toBe(false);
+    expect(lbtnDisabled.getAttribute("aria-haspopup")).toBe("dialog");
+
+    const wrapperTrigger = wrap.querySelector<HTMLElement>("#wrapper-trigger")!;
+    const innerBtn = wrap.querySelector<HTMLButtonElement>("#inner-btn")!;
+    expect(wrapperTrigger.hasAttribute("tabindex")).toBe(false);
+    expect(wrapperTrigger.hasAttribute("role")).toBe(false);
+    expect(wrapperTrigger.hasAttribute("aria-haspopup")).toBe(false);
+    expect(innerBtn.getAttribute("aria-haspopup")).toBe("dialog");
+
+    // Clicking the inner button opens the modal and Escape restores focus to the inner button.
+    innerBtn.focus();
+    await userEvent.click(innerBtn);
+    await mWrapper.updateComplete;
+    expect(mWrapper.open).toBe(true);
+    expect(document.activeElement).toBe(wrap.querySelector("#wrapper-inside"));
+
+    const closed = waitComplete(mWrapper, false);
+    await userEvent.keyboard("{Escape}");
+    await mWrapper.updateComplete;
+    await closed;
+    expect(document.activeElement).toBe(innerBtn);
   });
 });

@@ -281,58 +281,93 @@ function scanFile(fullPath) {
   }
 
   // Multi-line check A11Y-04: <lustrous-link ... underline="none"> inside prose containers or outside <nav>
-  for (const m of cleanContent.matchAll(/(?<!["'])<lustrous-link\b([\s\S]*?)>/g)) {
-    const attrs = m[1];
-    if (!/\bunderline\s*=\s*["']none["']/.test(attrs)) continue;
-    const before = cleanContent.slice(0, m.index);
-    const isInside = (tag) => {
-      const openRe = new RegExp(`<${tag}\\b[^>]*>`, "gi");
-      const closeRe = new RegExp(`</${tag}\\s*>`, "gi");
-      let depth = 0;
-      const tokens = [];
-      for (const o of before.matchAll(openRe)) {
-        if (!o[0].endsWith("/>")) tokens.push({ idx: o.index, delta: 1 });
+  // Single-pass O(N) scanner to prevent polynomial/cubic stalls on crafted inputs.
+  if (cleanContent.includes("<lustrous-link") && /\bunderline\s*=\s*["']none["']/.test(cleanContent)) {
+    const depthByTag = new Map();
+    const roleNavDepths = new Map();
+    let roleNavActive = 0;
+    let pos = 0;
+    let curLine = 1;
+    let lastLineOffset = 0;
+    const advanceLineTo = (offset) => {
+      for (let j = lastLineOffset; j < offset; j++) {
+        if (cleanContent.charCodeAt(j) === 10) curLine++;
       }
-      for (const c of before.matchAll(closeRe)) tokens.push({ idx: c.index, delta: -1 });
-      tokens.sort((a, b) => a.idx - b.idx);
-      for (const t of tokens) depth = Math.max(0, depth + t.delta);
-      return depth > 0;
+      lastLineOffset = offset;
+      return curLine;
     };
-    const isInsideRoleNavigation = (slice) => {
-      const navMatches = [...slice.matchAll(/<([a-zA-Z0-9-]+)\b[^>]*\brole\s*=\s*["']navigation["'][^>]*>/g)];
-      for (let idx = navMatches.length - 1; idx >= 0; idx--) {
-        const navMatch = navMatches[idx];
-        const tag = navMatch[1];
-        const afterOpen = slice.slice(navMatch.index + navMatch[0].length);
-        const openRe = new RegExp(`<${tag}\\b[^>]*>`, "gi");
-        const closeRe = new RegExp(`</${tag}\\s*>`, "gi");
-        let depth = 1;
-        const tokens = [];
-        for (const o of afterOpen.matchAll(openRe)) {
-          if (!o[0].endsWith("/>")) tokens.push({ idx: o.index, delta: 1 });
-        }
-        for (const c of afterOpen.matchAll(closeRe)) tokens.push({ idx: c.index, delta: -1 });
-        tokens.sort((a, b) => a.idx - b.idx);
-        for (const t of tokens) {
-          depth += t.delta;
-          if (depth <= 0) break;
-        }
-        if (depth > 0) return true;
+
+    while (pos < cleanContent.length) {
+      const lt = cleanContent.indexOf("<", pos);
+      if (lt === -1) break;
+      const nextCh = cleanContent[lt + 1] ?? "";
+      if (!/[a-zA-Z/]/.test(nextCh)) {
+        pos = lt + 1;
+        continue;
       }
-      return false;
-    };
-    const inProse = isInside("p") || isInside("lustrous-text") || isInside("lustrous-prose-text");
-    const inNav = isInside("nav") || isInsideRoleNavigation(before);
-    if (inProse || !inNav) {
-      findings.push({
-        severity: "WARN",
-        rule: "A11Y-04",
-        file: rel,
-        line: lineAt(cleanContent, m.index),
-        message: inProse
-          ? '<lustrous-link underline="none"> used inside body prose; inline links must retain underlines (use underline="always" or "hover", WCAG 2.2 SC 1.4.1 / F73).'
-          : '<lustrous-link underline="none"> used outside a <nav> landmark; reserve underline="none" for standalone navigation lists (WCAG 2.2 SC 1.4.1 / G182).',
-      });
+      const gt = cleanContent.indexOf(">", lt + 1);
+      if (gt === -1) break;
+      const nestedLt = cleanContent.indexOf("<", lt + 1);
+      if (nestedLt !== -1 && nestedLt < gt) {
+        pos = nestedLt;
+        continue;
+      }
+      pos = gt + 1;
+
+      const raw = cleanContent.slice(lt + 1, gt);
+      const tagMatch = /^(\/?)([a-zA-Z][a-zA-Z0-9-]*)(?:[\s/]|$)/.exec(raw);
+      if (!tagMatch) continue;
+      const isClose = tagMatch[1] === "/";
+      const tag = tagMatch[2].toLowerCase();
+      const selfClosing = !isClose && raw.trimEnd().endsWith("/");
+
+      if (isClose) {
+        const cur = depthByTag.get(tag) ?? 0;
+        if (cur > 0) {
+          const stack = roleNavDepths.get(tag);
+          if (stack && stack.length > 0 && stack[stack.length - 1] === cur) {
+            stack.pop();
+            roleNavActive--;
+          }
+          depthByTag.set(tag, cur - 1);
+        }
+        continue;
+      }
+
+      const attrs = raw.slice(tagMatch[2].length);
+      const prevChar = lt > 0 ? cleanContent[lt - 1] : "";
+      if (tag === "lustrous-link" && prevChar !== '"' && prevChar !== "'" && /\bunderline\s*=\s*["']none["']/.test(attrs)) {
+        const inProse =
+          (depthByTag.get("p") ?? 0) > 0 ||
+          (depthByTag.get("lustrous-text") ?? 0) > 0 ||
+          (depthByTag.get("lustrous-prose-text") ?? 0) > 0;
+        const inNav = (depthByTag.get("nav") ?? 0) > 0 || roleNavActive > 0;
+        if (inProse || !inNav) {
+          findings.push({
+            severity: "WARN",
+            rule: "A11Y-04",
+            file: rel,
+            line: advanceLineTo(lt),
+            message: inProse
+              ? '<lustrous-link underline="none"> used inside body prose; inline links must retain underlines (use underline="always" or "hover", WCAG 2.2 SC 1.4.1 / F73).'
+              : '<lustrous-link underline="none"> used outside a <nav> landmark; reserve underline="none" for standalone navigation lists (WCAG 2.2 SC 1.4.1 / G182).',
+          });
+        }
+      }
+
+      if (!selfClosing) {
+        const nextDepth = (depthByTag.get(tag) ?? 0) + 1;
+        depthByTag.set(tag, nextDepth);
+        if (/\brole\s*=\s*["']navigation["']/i.test(attrs)) {
+          let stack = roleNavDepths.get(tag);
+          if (!stack) {
+            stack = [];
+            roleNavDepths.set(tag, stack);
+          }
+          stack.push(nextDepth);
+          roleNavActive++;
+        }
+      }
     }
   }
 
